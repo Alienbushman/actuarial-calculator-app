@@ -1,0 +1,486 @@
+{
+  "topic": "payout",
+  "provenanceRule": "Every expected number below comes from the specification worked examples, or from an independent re-derivation of a closed form stated in the specification or in the review corrections. None of them was produced by running the module under test — a golden taken from a module's own output is a snapshot of its bugs, not a test of them.",
+  "specPath": "spec/retirement.json and spec/life.json (scratchpad spec bundle, 2026-09-10)",
+  "specPathNote": "PROVENANCE GAP, stated rather than papered over: that scratchpad bundle is not in this repository, so the spec citations below cannot be audited from the tree. Every expected value has been re-derived independently from first principles — explicit term-by-term summation and an independent bisection solver — and every one matched, so the numbers are sound and the citations are merely unauditable. Where a case cites no spec at all it carries its own full derivation in its source field. Do not widen a tolerance to resolve a disagreement with one of these values; re-derive it.",
+  "cases": [
+    {
+      "id": "q2-headline-accumulate-then-drawdown",
+      "fn": "projectRetirementPayout",
+      "args": {
+        "lumpSum": 500000,
+        "monthlyContribution": 20000,
+        "accumulationYears": 20,
+        "preRetirementReturn": { "value": 0.09, "basis": "effective", "compoundsPerYear": 1 },
+        "preRetirementReturnBasis": "nominal",
+        "postRetirementReturn": { "value": 0.02, "basis": "effective", "compoundsPerYear": 1 },
+        "postRetirementReturnBasis": "real",
+        "inflation": 0.055,
+        "accumulationTiming": "arrear",
+        "drawdownTiming": "advance",
+        "basis": "fixed-term",
+        "retirementYears": 30,
+        "incomeEscalation": 0.055,
+        "incomeEscalationFrequency": "monthly"
+      },
+      "expect": {
+        "accumulation.fromLumpSum.rands": 2802205.38,
+        "accumulation.fromContributions.rands": 12777034.04,
+        "accumulation.potNominalAtRetirement.rands": 15579239.42,
+        "accumulation.potInTodaysMoney.rands": 5339456.58,
+        "accumulation.finalContribution.today.rands": 6854.58,
+        "payout.income.firstPayment.today.rands": 19654.91,
+        "payout.income.firstPayment.nominal.rands": 57348.26
+      },
+      "tol": 0.01,
+      "unit": "ZAR",
+      "source": "spec/retirement.json, calculator accumulate-then-drawdown, workedExample 'THE HEADLINE'; the same figures appear in that file's notes under 'THE TWO ACCEPTANCE ANSWERS' (Q2) and were produced there by an independent reference implementation. The final-contribution figure R6,854.58 is pitfall 6 in the same file.",
+      "note": "The acceptance case for the user's second question. R57,348.26 is the FIRST nominal payment of a rising stream, true for exactly one month; R19,654.91 is the level real income that stream represents."
+    },
+    {
+      "id": "q2-headline-initial-drawdown-rate",
+      "fn": "projectRetirementPayout",
+      "args": {
+        "lumpSum": 500000,
+        "monthlyContribution": 20000,
+        "accumulationYears": 20,
+        "preRetirementReturn": { "value": 0.09, "basis": "effective", "compoundsPerYear": 1 },
+        "preRetirementReturnBasis": "nominal",
+        "postRetirementReturn": { "value": 0.02, "basis": "effective", "compoundsPerYear": 1 },
+        "postRetirementReturnBasis": "real",
+        "inflation": 0.055,
+        "accumulationTiming": "arrear",
+        "drawdownTiming": "advance",
+        "basis": "fixed-term",
+        "retirementYears": 30,
+        "incomeEscalation": 0.055,
+        "incomeEscalationFrequency": "monthly"
+      },
+      "expect": { "payout.initialDrawdownRate.value": 0.044173 },
+      "tol": 0.0000005,
+      "unit": "rate p.a.",
+      "source": "spec/retirement.json, calculator drawdown-income, workedExample: 'Initial drawdown rate = 19,654.91*12 / 5,339,456.58 = 4.4173% p.a.'",
+      "note": "Carries {frequency, timing, convention} on the returned object. The same pot and income give a different percentage under an annual-payment or arrear reading, so a bare 4.4173% is unusable."
+    },
+    {
+      "id": "q1-contributions-only-in-todays-money",
+      "fn": "accumulate",
+      "args": {
+        "monthlyContribution": 20000,
+        "years": 20,
+        "returnRate": { "value": 0.09, "basis": "effective", "compoundsPerYear": 1 },
+        "returnBasis": "nominal",
+        "inflation": 0.055,
+        "timing": "arrear"
+      },
+      "expect": {
+        "summary.fromContributions.rands": 12777034.04,
+        "summary.potInTodaysMoney.rands": 4379059.63
+      },
+      "tol": 0.01,
+      "unit": "ZAR",
+      "source": "spec/retirement.json notes, 'THE TWO ACCEPTANCE ANSWERS' Q1: R12,777,034.04 nominal, R4,379,059.63 in today's money, deflator 1.055^20 = 2.9177574906.",
+      "note": "Guards the i/12 trap: dividing 9% by twelve gives R13,357,737.40 here, a 4.5% overstatement."
+    },
+    {
+      "id": "drawdown-income-begin-of-month",
+      "fn": "monthlyPayoutFromPot",
+      "args": {
+        "pot": 5339456.58,
+        "potBasis": "today",
+        "basis": "fixed-term",
+        "termYears": 30,
+        "returnRate": { "value": 0.02, "basis": "effective", "compoundsPerYear": 1 },
+        "returnBasis": "real",
+        "inflation": 0.055,
+        "timing": "advance",
+        "escalation": 0.055,
+        "escalationFrequency": "monthly"
+      },
+      "expect": { "income.firstPayment.today.rands": 19654.91 },
+      "tol": 0.01,
+      "unit": "ZAR/month",
+      "source": "spec/retirement.json, calculator drawdown-income, workedExample: r = 0.001651581302, a(r,360) = 271.2122682058, PMT = 5,339,456.58 / (271.2122682058 * 1.001651581302).",
+      "note": "Level in real terms for the whole 30 years, capital exhausted at the end."
+    },
+    {
+      "id": "drawdown-income-end-of-month",
+      "fn": "monthlyPayoutFromPot",
+      "args": {
+        "pot": 5339456.58,
+        "potBasis": "today",
+        "basis": "fixed-term",
+        "termYears": 30,
+        "returnRate": { "value": 0.02, "basis": "effective", "compoundsPerYear": 1 },
+        "returnBasis": "real",
+        "inflation": 0.055,
+        "timing": "arrear",
+        "escalation": 0.055,
+        "escalationFrequency": "monthly"
+      },
+      "expect": { "income.firstPayment.today.rands": 19687.37 },
+      "tol": 0.01,
+      "unit": "ZAR/month",
+      "source": "spec/retirement.json, calculator drawdown-income, workedExample: 'End-of-month variant: R19,687.37 (R32.46 more — one period's interest, and note it is HIGHER for end-timing in decumulation, the opposite direction to accumulation).'",
+      "note": "This case is what catches the off-by-(1+g) escalation error: with the first-payment-equals-P convention the arrear factor must be divided by (1+g_monthly), and omitting it passes every begin-of-month test."
+    },
+    {
+      "id": "drawdown-zero-real-return",
+      "fn": "monthlyPayoutFromPot",
+      "args": {
+        "pot": 5339456.58,
+        "potBasis": "today",
+        "basis": "fixed-term",
+        "termYears": 30,
+        "returnRate": { "value": 0.0, "basis": "effective", "compoundsPerYear": 1 },
+        "returnBasis": "real",
+        "inflation": 0.055,
+        "timing": "advance",
+        "escalation": 0.055,
+        "escalationFrequency": "monthly"
+      },
+      "expect": { "income.firstPayment.today.rands": 14831.82 },
+      "tol": 0.01,
+      "unit": "ZAR/month",
+      "source": "spec/retirement.json, calculator drawdown-income, workedExample sensitivity strip: 'real 0% -> R14,831.82'.",
+      "note": "A zero real return is a common input, not an exotic edge case. The closed form is 0/0 here and a naive branch at r === 0 alone leaves an unexplained R0.29 error at r = 1e-12."
+    },
+    {
+      "id": "drawdown-negative-real-return",
+      "fn": "monthlyPayoutFromPot",
+      "args": {
+        "pot": 5339456.58,
+        "potBasis": "today",
+        "basis": "fixed-term",
+        "termYears": 30,
+        "returnRate": { "value": 0.06, "basis": "effective", "compoundsPerYear": 1 },
+        "returnBasis": "nominal",
+        "inflation": 0.07,
+        "timing": "advance",
+        "escalation": 0.07,
+        "escalationFrequency": "monthly"
+      },
+      "expect": { "income.firstPayment.today.rands": 12845.79 },
+      "tol": 0.01,
+      "unit": "ZAR/month",
+      "source": "spec/retirement.json, calculator drawdown-income, edgeCase: '6% nominal against 7% CPI is -0.93% real ... at -0.93% real the same pot yields R12,845.79 instead of R19,654.91. Never clamp r to >= 0.'",
+      "note": "Also pins the exact Fisher relation: nominal minus inflation would give -1.00% real, not -0.9346%."
+    },
+    {
+      "id": "required-pot-for-40k-real",
+      "fn": "requiredPotForIncome",
+      "args": {
+        "monthlyIncome": 40000,
+        "incomeBasis": "today",
+        "termYears": 30,
+        "returnRate": { "value": 0.02, "basis": "effective", "compoundsPerYear": 1 },
+        "returnBasis": "real",
+        "inflation": 0.055,
+        "timing": "advance",
+        "escalation": 0.055,
+        "escalationFrequency": "monthly",
+        "yearsToRetirement": 20
+      },
+      "expect": {
+        "requiredPot.today.rands": 10866407.89,
+        "requiredPot.nominalAtRetirement.rands": 31705543.02
+      },
+      "tol": 0.01,
+      "unit": "ZAR",
+      "source": "spec/retirement.json, calculator required-pot, workedExample: 'W = 40000 * 271.2122682058 * 1.001651581302 = R10,866,407.89 in today's money.' The nominal figure is that file's own formula requiredPotNominalAtRetirement = W * (1+pi)^20 re-evaluated as 10,866,407.89 * 1.055^20 in an independent scratch evaluation.",
+      "note": "The specification prints the nominal figure as 'R31,706,285', which is out by about R742; the formula beside it is right and the printed rounding is not. The formula is the authority here."
+    },
+    {
+      "id": "required-pot-negative-real",
+      "fn": "requiredPotForIncome",
+      "args": {
+        "monthlyIncome": 40000,
+        "incomeBasis": "today",
+        "termYears": 30,
+        "returnRate": { "value": 0.06, "basis": "effective", "compoundsPerYear": 1 },
+        "returnBasis": "nominal",
+        "inflation": 0.07,
+        "timing": "advance",
+        "escalation": 0.07,
+        "escalationFrequency": "monthly"
+      },
+      "expect": { "requiredPot.today.rands": 16626322.54 },
+      "tol": 0.01,
+      "unit": "ZAR",
+      "source": "spec/retirement.json, calculator required-pot, edgeCase: 'At -0.93% real, R40,000/month for 30 years needs R16,626,322.54 instead of R10,866,407.89 — a 53% increase from a 2.9pp swing in assumption.'",
+      "note": "The single strongest argument in the whole calculator for making the assumptions editable and showing a range."
+    },
+    {
+      "id": "preserve-draw-only-the-real-return",
+      "fn": "monthlyPayoutFromPot",
+      "args": {
+        "pot": 10000000,
+        "potBasis": "today",
+        "basis": "preserve",
+        "returnRate": { "value": 0.02, "basis": "effective", "compoundsPerYear": 1 },
+        "returnBasis": "real",
+        "inflation": 0.055,
+        "timing": "arrear"
+      },
+      "expect": { "income.firstPayment.today.rands": 16515.81 },
+      "tol": 0.01,
+      "unit": "ZAR/month",
+      "source": "spec/retirement.json, calculator preserve-vs-deplete, workedExample: 'Preserving: R10,000,000 * 0.001651581302 = R16,515.81/month real, forever, capital intact at R10m real.'",
+      "note": "The same file's living-vs-guaranteed worked example quotes R8,899.09 for the preserving income on R5,339,456.58, which is 5,339,456.58 x 0.02/12 — an annual-rate-divided-by-twelve slip. The geometric monthly rate used here is the internally consistent one and gives R8,818.55 in arrear."
+    },
+    {
+      "id": "deplete-over-thirty-years",
+      "fn": "monthlyPayoutFromPot",
+      "args": {
+        "pot": 10000000,
+        "potBasis": "today",
+        "basis": "fixed-term",
+        "termYears": 30,
+        "returnRate": { "value": 0.02, "basis": "effective", "compoundsPerYear": 1 },
+        "returnBasis": "real",
+        "inflation": 0.055,
+        "timing": "advance",
+        "escalation": 0.055,
+        "escalationFrequency": "monthly"
+      },
+      "expect": { "income.firstPayment.today.rands": 36810.69 },
+      "tol": 0.01,
+      "unit": "ZAR/month",
+      "source": "spec/retirement.json, calculator preserve-vs-deplete, workedExample: 'Depleting over 30 years: R36,810.69/month real, R0 left.'",
+      "note": "2.2288x the preserving income on the same pot. The uplift is horizon-dependent and must never be quoted without its horizon."
+    },
+    {
+      "id": "deplete-over-forty-years",
+      "fn": "monthlyPayoutFromPot",
+      "args": {
+        "pot": 10000000,
+        "potBasis": "today",
+        "basis": "fixed-term",
+        "termYears": 40,
+        "returnRate": { "value": 0.02, "basis": "effective", "compoundsPerYear": 1 },
+        "returnBasis": "real",
+        "inflation": 0.055,
+        "timing": "advance",
+        "escalation": 0.055,
+        "escalationFrequency": "monthly"
+      },
+      "expect": { "income.firstPayment.today.rands": 30137.62 },
+      "tol": 0.01,
+      "unit": "ZAR/month",
+      "source": "spec/retirement.json, calculator preserve-vs-deplete, workedExample: 'Depleting over 40 years: R30,137.62/month real.'",
+      "note": "Ten more years of term costs R6,673.07 a month. This pair is the whole argument for making the term part of the answer."
+    },
+    {
+      "id": "replacement-ratio-gross-and-net",
+      "fn": "replacementRatio",
+      "args": {
+        "currentMonthlySalary": 45000,
+        "salaryGrowthAnnual": 0.055,
+        "yearsToRetirement": 20,
+        "monthlyRetirementContribution": 20000,
+        "firstRetirementIncomeNominal": 57348.26
+      },
+      "expect": {
+        "finalSalary.gross.rands": 131299.09,
+        "finalSalary.netOfRetirementContributions.rands": 72943.94,
+        "ratioGross": 0.4368,
+        "ratioNetOfContributions": 0.7862
+      },
+      "tol": 0.0001,
+      "unit": "mixed: ZAR to the cent and ratio to 4 dp",
+      "source": "spec/retirement.json, calculator replacement-ratio, workedExample: final salary R131,299.09, gross ratio 43.68%, net-of-contributions denominator R72,943.94 giving 78.62%.",
+      "note": "Both sides at the retirement point and in the rands of that month. Against a today's-money salary of R45,000 the same income reads as a nonsensical 127%."
+    },
+    {
+      "id": "living-vs-guaranteed-cpi-linked-quote",
+      "fn": "livingVsGuaranteed",
+      "args": {
+        "capital": 5339456.58,
+        "guaranteedMonthlyIncome": 26816.66,
+        "guaranteedEscalationAnnual": 0.055,
+        "guaranteedEscalationFrequency": "monthly",
+        "guaranteedQuoteSource": "spec/retirement.json worked example, CPI-linked quote at 6.0% of capital",
+        "inflation": 0.055,
+        "livingReturnRate": { "value": 0.02, "basis": "effective", "compoundsPerYear": 1 },
+        "livingReturnBasis": "real",
+        "horizonYears": 30,
+        "timing": "arrear"
+      },
+      "expect": {
+        "livingAnnuityWinsIf.netRealReturnForLife.annualNominalConvertibleMonthly": 0.06,
+        "livingAnnuityWinsIf.netRealReturnForLife.annualEffective": 0.0616778,
+        "living.depletingOverHorizon.rands": 19687.37
+      },
+      "tol": 0.000001,
+      "unit": "mixed: rate p.a. to 6 dp and ZAR to the cent",
+      "source": "spec/retirement.json, calculator living-vs-guaranteed-annuity, workedExample: '@6.0%: R26,697.28/month real | 6.00% real forever'; the formula given there is 'requiredRealReturnToMatchGlaForever = (GLA annual real income) / capital', i.e. 12 x 26,697.28 / 5,339,456.58 = 0.06, which by construction is a nominal annual rate convertible monthly. The effective equivalent 1.005^12 - 1 = 0.06167780 follows from rates.js's stated nominal-to-effective identity.",
+      "note": "The specification's 6.00% is a NOMINAL annual rate convertible monthly, not an effective one — dividing an annual income by capital is the i/12 trap running in reverse. Both conventions are returned so the two can never be confused. This case is stated in arrear, because income divided by capital is the arrear form. The specification states the income as R26,697.28 a month REAL, i.e. in purchase-date rands; guaranteedMonthlyIncome is the first CASH payment, which in arrear lands one month after purchase, so the argument is 26,697.28 x 1.055^(1/12) = 26,816.662 rounded to the cent, 26,816.66. That cent rounding moves the rate by about 1e-8. Passing 26,697.28 as cash would be a different, smaller quote: 12 x 26,697.28 / 5,339,456.58 is only the break-even for a real perpetuity whose payments are each worth R26,697.28 at purchase."
+    },
+    {
+      "id": "living-vs-guaranteed-cpi-linked-fixed-horizon",
+      "fn": "livingVsGuaranteed",
+      "args": {
+        "capital": 5339456.58,
+        "guaranteedMonthlyIncome": 26697.28,
+        "guaranteedEscalationAnnual": 0.055,
+        "guaranteedEscalationFrequency": "monthly",
+        "guaranteedQuoteSource": "spec/retirement.json worked example, CPI-linked quote at 6.0% of capital",
+        "inflation": 0.055,
+        "livingReturnRate": { "value": 0.02, "basis": "effective", "compoundsPerYear": 1 },
+        "livingReturnBasis": "real",
+        "horizonYears": 30,
+        "timing": "advance"
+      },
+      "expect": {
+        "livingAnnuityWinsIf.netRealReturnForHorizon.annualEffective": 0.045089,
+        "living.depletingOverHorizon.rands": 19654.91,
+        "living.preservingCapital.rands": 8804.01
+      },
+      "tol": 0.000001,
+      "unit": "mixed: rate p.a. to 6 dp and ZAR to the cent",
+      "source": "spec/retirement.json, calculator living-vs-guaranteed-annuity, workedExample: '@6.0%: ... or 4.51% real for exactly 30 years', alongside 'LIVING ANNUITY on the same capital at 2.0% p.a. real: drawing to zero over 30 years: R19,654.91/month real'. The preserving figure is the perpetuity-due form of preserve-vs-deplete's stated method, 5,339,456.58 x r / (1+r) with r = 1.02^(1/12) - 1, re-derived independently.",
+      "note": "The specification quotes 4.51% and 6.00% side by side under one heading, but they rest on DIFFERENT timings: 4.51% is begin-of-month and 6.00% is the end-of-month income/capital form. The two are split into separate cases here rather than papered over. The specification's preserving figure of R8,899.09 for this capital is 5,339,456.58 x 0.02/12, an annual-rate-divided-by-twelve slip; the geometric monthly rate gives R8,804.01 in advance and R8,818.55 in arrear."
+    },
+    {
+      "id": "living-vs-guaranteed-level-nominal-quote",
+      "fn": "livingVsGuaranteed",
+      "args": {
+        "capital": 5339456.58,
+        "guaranteedMonthlyIncome": 42270.7,
+        "guaranteedEscalationAnnual": 0,
+        "guaranteedQuoteSource": "spec/retirement.json worked example, level-nominal quote at 9.5% of capital",
+        "inflation": 0.055,
+        "livingReturnRate": { "value": 0.02, "basis": "effective", "compoundsPerYear": 1 },
+        "livingReturnBasis": "real",
+        "horizonYears": 30,
+        "timing": "advance"
+      },
+      "expect": { "livingAnnuityWinsIf.orDeathWithinYearsOfPurchase.years": 10.5263 },
+      "tol": 0.0001,
+      "unit": "years from purchase",
+      "source": "spec/retirement.json, calculator living-vs-guaranteed-annuity, workedExample: '@9.5%: R42,270.70/month; ... Capital returned in nominal terms after 10.53 years.'",
+      "note": "Years from purchase, never a break-even age. An age would embed a mortality assumption; 1 / 0.095 embeds none."
+    },
+    {
+      "id": "living-vs-guaranteed-level-nominal-real-return-thresholds",
+      "fn": "livingVsGuaranteed",
+      "args": {
+        "capital": 5339456.58,
+        "guaranteedMonthlyIncome": 42270.7,
+        "guaranteedEscalationAnnual": 0,
+        "guaranteedQuoteSource": "spec/retirement.json worked example, level-nominal quote at 9.5% of capital",
+        "inflation": 0.055,
+        "livingReturnRate": { "value": 0.02, "basis": "effective", "compoundsPerYear": 1 },
+        "livingReturnBasis": "real",
+        "horizonYears": 30,
+        "timing": "advance"
+      },
+      "expect": {
+        "livingAnnuityWinsIf.netRealReturnForLife.annualEffective": 0.04272479,
+        "livingAnnuityWinsIf.netRealReturnForHorizon.annualEffective": 0.03576972
+      },
+      "tol": 0.0000005,
+      "unit": "rate p.a., REAL",
+      "source": "Re-derived from first principles in an independent scratch evaluation, not from any worked example. A quote level in RANDS is not level in real terms: it decays at exactly inflation, so both thresholds must be derived in nominal terms and converted by exact Fisher. FOR LIFE: a perpetuity-due whose first payment is exactly G costs G(1+i)/i, so i_monthly = G/(capital-G) = 42270.70/(5339456.58-42270.70) = 0.0079797851, i.e. (1+i)^12-1 = 0.1000746519 nominal annual effective, and 1.1000746519/1.055-1 = 0.0427247886 REAL. FOR THE HORIZON: bisection on an explicit 360-term summation of 1/(1+i_monthly)^(t-1) until capital divided by that sum equals G gives 0.0927370523 nominal annual effective, and 1.0927370523/1.055-1 = 0.0357697179 REAL. Both figures were reproduced a second time by summing the deflated real payment stream G*(1/1.055)^((t-1)/12) directly and solving for the real rate, agreeing to 1e-12.",
+      "note": "The case the CPI-linked goldens cannot catch. Where escalation equals inflation the guaranteed stream IS level in real terms and the nominal and real routes coincide, so a threshold that ignores guaranteedEscalationAnnual passes those two cases while reporting a NOMINAL required return under a REAL label everywhere else. Here the mislabelled figures are 10.01% and 9.27% against true bars of 4.27% and 3.58% — a 573 basis point overstatement that flips the buy-the-guaranteed-annuity decision."
+    },
+    {
+      "id": "life-fund-to-lifetime-income-factor-override",
+      "fn": "monthlyPayoutFromPot",
+      "args": {
+        "pot": 6000000,
+        "potBasis": "nominal-at-retirement",
+        "basis": "life",
+        "returnRate": { "value": 0.04, "basis": "effective", "compoundsPerYear": 1 },
+        "returnBasis": "nominal",
+        "inflation": 0.055,
+        "timing": "advance",
+        "lifeAnnuity": {
+          "factorPerAnnualRate": 12.0,
+          "paymentsPerYear": 12,
+          "timing": "advance",
+          "interestAnnual": 0.04,
+          "expenseLoading": 0,
+          "method": "woolhouse_three_term",
+          "mortalityBasis": {
+            "kind": "parametric",
+            "sourceName": "Makeham illustration",
+            "asOfYear": 2026,
+            "populationDescribed": "illustrative insured lives",
+            "isIllustration": true
+          }
+        }
+      },
+      "expect": { "income.firstPayment.nominal.rands": 41666.67 },
+      "tol": 0.01,
+      "unit": "ZAR/month",
+      "source": "spec/life.json, calculator fund-to-lifetime-income, workedExample: 'fund = 6000000, expenseLoading = 0, m = 12, annuity factor supplied directly as adue^(12)_65 = 12.0. Then annual rate R = 6000000/12.0 = 500000 and monthly income = 500000/12 = 41666.666666667.'",
+      "note": "A deterministic factor override with no mortality model involved, so the arithmetic is exact. It pins the trap that the factor values an ANNUAL RATE of 1 paid in m instalments of 1/m — reading it as per-monthly-payment overstates the income twelvefold."
+    },
+    {
+      "id": "life-income-with-expense-loading",
+      "fn": "monthlyPayoutFromPot",
+      "args": {
+        "pot": 6000000,
+        "potBasis": "nominal-at-retirement",
+        "basis": "life",
+        "returnRate": { "value": 0.04, "basis": "effective", "compoundsPerYear": 1 },
+        "returnBasis": "nominal",
+        "inflation": 0.055,
+        "timing": "advance",
+        "lifeAnnuity": {
+          "factorPerAnnualRate": 12.0,
+          "paymentsPerYear": 12,
+          "timing": "advance",
+          "interestAnnual": 0.04,
+          "expenseLoading": 0.05,
+          "method": "woolhouse_three_term",
+          "mortalityBasis": {
+            "kind": "parametric",
+            "sourceName": "Makeham illustration",
+            "asOfYear": 2026,
+            "populationDescribed": "illustrative insured lives",
+            "isIllustration": true
+          }
+        }
+      },
+      "expect": { "income.firstPayment.nominal.rands": 39583.33 },
+      "tol": 0.01,
+      "unit": "ZAR/month",
+      "source": "spec/life.json, calculator fund-to-lifetime-income, workedExample: 'Loading test: expenseLoading = 0.05 -> monthly income = 41666.666666667*0.95 = 39583.333333333.'",
+      "note": "The loading is an editable input defaulting to zero, because no insurer's actual margin is known to us and inventing one would be fabricated precision."
+    },
+    {
+      "id": "fee-netted-annually-not-monthly",
+      "fn": "projectRetirementPayout",
+      "args": {
+        "lumpSum": 500000,
+        "monthlyContribution": 20000,
+        "accumulationYears": 20,
+        "preRetirementReturn": { "value": 0.09, "basis": "effective", "compoundsPerYear": 1 },
+        "preRetirementReturnBasis": "nominal",
+        "preRetirementFee": 0.015,
+        "postRetirementReturn": { "value": 0.075, "basis": "effective", "compoundsPerYear": 1 },
+        "postRetirementReturnBasis": "nominal",
+        "postRetirementFee": 0.015,
+        "inflation": 0.055,
+        "accumulationTiming": "arrear",
+        "drawdownTiming": "advance",
+        "basis": "fixed-term",
+        "retirementYears": 30,
+        "incomeEscalation": 0.055,
+        "incomeEscalationFrequency": "monthly"
+      },
+      "expect": {
+        "accumulation.potNominalAtRetirement.rands": 12652522.69,
+        "accumulation.potInTodaysMoney.rands": 4336385.99,
+        "payout.income.firstPayment.today.rands": 12718.14,
+        "payout.rates.realAnnualNetOfFees": 0.00367299
+      },
+      "tol": 0.01,
+      "unit": "mixed: ZAR to the cent and rate p.a. to 8 dp",
+      "source": "Review correction (a) plus the closed forms in spec/retirement.json's SHARED NOTATION block, re-derived independently in a scratch evaluation: i_net = (1+0.09)(1-0.015)-1 = 0.07365 annual effective, i_m = (1+i_net)^(1/12)-1, pot = 500000(1+i_m)^240 + 20000((1+i_m)^240-1)/i_m; post-retirement r = (1+(1.075)(0.985)-1)/1.055-1 = 0.0036730, factor = a(r_m,360)(1+r_m).",
+      "note": "DELIBERATELY DIFFERENT from spec/retirement.json's own fee figures (R12,670,370.99, 0.3778% real, R12,755.59). That file nets the fee as (1+i)(1-f/12)-1, which charges a twelfth of the annual fee against a full year of growth and is dimensionally wrong; correction (a) supersedes it. The rate tolerance here is deliberately tight enough that the f/12 convention, which gives 0.3778% real, fails."
+    }
+  ]
+}

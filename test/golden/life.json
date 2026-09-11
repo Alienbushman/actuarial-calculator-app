@@ -1,0 +1,670 @@
+{
+  "topic": "life",
+  "readMe": [
+    "One worked example per exported function of src/lib/life.js.",
+    "`source` names where the expected number came from and is never this module's own output.",
+    "TOY TABLE T is the spec's fixture: q = [0.2, 0.375, 1.0] from age 0 at radix 1000,",
+    "so l = [1000, 800, 500, 0] and, at i = 0.25 (v = 0.8, d = 0.2), every factor in this",
+    "area is an exact terminating decimal. That is what makes it possible to check the",
+    "arithmetic by hand rather than against a previous run.",
+    "Argument hydration: {\"$rate\": x} becomes rates.annualEffective(x); {\"$basis\": name}",
+    "becomes one of the named fixtures built in life.test.js."
+  ],
+  "cases": [
+    {
+      "id": "life-table-build-toy-T",
+      "fn": "buildLifeTable",
+      "args": [{ "mode": "from_q", "rows": "0,0.2\n1,0.375\n2,1.0", "radix": 1000 }],
+      "path": "l",
+      "expect": [1000, 800, 500, 0],
+      "tol": 0,
+      "unit": "survivors (an arbitrary scale, not a headcount)",
+      "source": "spec/life.json workedExample for calculator id 'life-table-build' — toy table T, l_{x+1} = l_x*(1-q_x) from radix 1000",
+      "note": "Exact: 1000*0.8 = 800, 800*0.625 = 500, and q = 1 closes the table at omega = 3."
+    },
+    {
+      "id": "life-table-columns-L0-udd",
+      "fn": "lifeTableColumns",
+      "args": [{ "$basis": "toyT" }],
+      "path": "rows.0.L",
+      "expect": 900,
+      "tol": 0,
+      "unit": "person-years lived between ages 0 and 1",
+      "source": "spec/life.json workedExample for 'life-table-build': under UDD, L_x = l_x - 0.5*d_x = 1000 - 0.5*200",
+      "note": "Under constant force the same row would be 200/(-ln 0.8) = 896.4, which is why the assumption is recorded on the basis."
+    },
+    {
+      "id": "life-expectancy-curtate-0",
+      "fn": "lifeExpectancy",
+      "args": [{ "$basis": "toyT" }, 0],
+      "path": "curtate",
+      "expect": 1.3,
+      "tol": 1e-15,
+      "unit": "years",
+      "source": "spec/life.json workedExample for 'life-expectancy': e_0 = (800 + 500 + 0)/1000",
+      "note": "Complete expectation under UDD is T_0/l_0 = 1800/1000 = 1.8, i.e. e_0 + 0.5."
+    },
+    {
+      "id": "parametric-force-gompertz-65",
+      "fn": "parametricForce",
+      "args": [{ "A": 0, "B": 0.00002, "c": 1.1 }, 65],
+      "expect": 0.009807415,
+      "tol": 1e-8,
+      "unit": "force of mortality per year",
+      "source": "spec/life.json workedExample for 'parametric-mortality': mu_65 = B*c^65 with c^65 = 490.3707254",
+      "note": "mu is not q. Here mu_65 = 0.0098074 while q_65 = 0.0102372 — already a 4% gap, and it widens fast above mu = 0.1."
+    },
+    {
+      "id": "parametric-survival-gompertz-65-1yr",
+      "fn": "parametricSurvival",
+      "args": [{ "A": 0, "B": 0.00002, "c": 1.1 }, 65, 1],
+      "expect": 0.9897628,
+      "tol": 1e-6,
+      "unit": "probability",
+      "source": "spec/life.json workedExample for 'parametric-mortality', hand-computed to 6 dp: exponent -0.0102900 via (c-1)/ln c = 1.0492059",
+      "note": "Hand arithmetic to 6 dp is why the tolerance is 1e-6. The exact regression guards are the two identities in the test file, which hold to machine precision."
+    },
+    {
+      "id": "mortality-doubling-time-c1124",
+      "fn": "mortalityDoublingTime",
+      "args": [1.124],
+      "expect": 5.9297196970271395,
+      "tol": 1e-9,
+      "unit": "years",
+      "source": "Closed form ln2 / ln c evaluated at c = 1.124 — reproducible on any calculator, independent of any code here",
+      "note": "About six years. This is the number to sanity-check the shipped illustrative c against, rather than trusting the parameter on sight."
+    },
+    {
+      "id": "modal-age-at-death-illustrative",
+      "fn": "modalAgeAtDeath",
+      "args": [{ "B": 0.0000027, "c": 1.124 }],
+      "expect": 91.32882456691708,
+      "tol": 1e-9,
+      "unit": "years",
+      "source": "Closed form ln(ln c / B) / ln c evaluated at B = 0.0000027, c = 1.124 — reproducible on any calculator",
+      "note": "A modal age at death near 91 is the shape of an insured group, which is the point of the shipped calibration."
+    },
+    {
+      "id": "parametric-basis-q-at-start-age",
+      "fn": "parametricBasis",
+      "args": [{}],
+      "path": "q.0",
+      "expect": 0.000249639028398585,
+      "tol": 1e-15,
+      "unit": "probability of death within one year",
+      "source": "Closed form q_x = 1 - exp(-A - (B/ln c)*c^x*(c-1)) at A = 0.00022, B = 0.0000027, c = 1.124, x = 20",
+      "note": "The first row of the shipped illustrative basis. Every downstream figure inherits its illustrative flag from here."
+    },
+    {
+      "id": "illustrative-basis-is-flagged",
+      "fn": "illustrativeBasis",
+      "args": [],
+      "path": "isIllustrative",
+      "expect": true,
+      "tol": 0,
+      "unit": "flag",
+      "source": "spec/life.json notes: the shipped Makeham calibration is a textbook illustration and must carry a permanent 'ILLUSTRATIVE — not a published table' banner",
+      "note": "This flag is the thing that must survive every adjustment, every annuity factor and every rand figure derived from the basis."
+    },
+    {
+      "id": "supplied-factor-basis-kind",
+      "fn": "suppliedFactorBasis",
+      "args": ["a factor quoted to me by an insurer"],
+      "path": "kind",
+      "expect": "supplied_factor",
+      "tol": 0,
+      "unit": "basis kind",
+      "source": "spec/life.json notes, THE SHARED BASIS OBJECT: every calculator takes the same shape, so a supplied factor must still name where it came from",
+      "note": "Correction (j): a factor handed to us is still a factor from some basis. An unlabelled one is refused."
+    },
+    {
+      "id": "describe-basis-carries-illustrative-flag",
+      "fn": "describeBasis",
+      "args": [{ "$basis": "illustrative" }],
+      "path": "isIllustrative",
+      "expect": true,
+      "tol": 0,
+      "unit": "flag",
+      "source": "spec/life.json UI rules (b): an illustration-derived figure carries a persistent badge",
+      "note": "describeBasis is what gets welded to every returned number, so the flag cannot be dropped on the way out."
+    },
+    {
+      "id": "require-basis-passes-a-real-basis",
+      "fn": "requireBasis",
+      "args": [{ "$basis": "toyT" }],
+      "path": "kind",
+      "expect": "table",
+      "tol": 0,
+      "unit": "basis kind",
+      "source": "spec/life.json notes, route (3): with no basis chosen the calculators refuse; with one chosen they proceed",
+      "note": "The refusal side of this gate is tested separately, because a default that silently appears is the single most dangerous shortcut here."
+    },
+    {
+      "id": "validate-basis-toy-T-usable",
+      "fn": "validateBasis",
+      "args": [{ "$basis": "toyT" }, { "i": { "$rate": 0.25 } }],
+      "path": "usable",
+      "expect": true,
+      "tol": 0,
+      "unit": "verdict",
+      "source": "spec/life.json workedExample for 'basis-identity-check': every identity passes on toy table T at i = 0.25",
+      "note": "The negative case — an unclosed table failing identity (7) by exactly 0.4 — is asserted in the test file."
+    },
+    {
+      "id": "adjust-basis-multiplier-2",
+      "fn": "adjustBasis",
+      "args": [{ "$basis": "toyT" }, { "multiplier": 2 }],
+      "path": "l",
+      "expect": [1000, 600, 150, 0],
+      "tol": 0,
+      "unit": "survivors",
+      "source": "spec/life.json workedExample for 'mortality-adjustment': k = 2 turns q = [0.2, 0.375, 1.0] into [0.4, 0.75, 1.0]",
+      "note": "e_0 falls from 1.3 to 0.75. Doubling q is not the same shift as an age rating, which is why the order of operations is fixed and recorded."
+    },
+    {
+      "id": "force-of-mortality-from-table",
+      "fn": "forceOfMortality",
+      "args": [{ "$basis": "toyT" }, 1],
+      "path": "value",
+      "expect": 0.34657359027997264,
+      "tol": 1e-15,
+      "unit": "force of mortality per year",
+      "source": "Standard table estimator mu_x = -0.5*(ln p_{x-1} + ln p_x) = -0.5*ln(0.8*0.625) = 0.5*ln2",
+      "note": "At age 0 this estimator has no p_{x-1} to work with, so it reports unavailable and Woolhouse falls back to two terms."
+    },
+    {
+      "id": "survival-probability-2p0",
+      "fn": "survivalProbability",
+      "args": [{ "$basis": "toyT" }, 0, 2],
+      "path": "value",
+      "expect": 0.5,
+      "tol": 0,
+      "unit": "probability",
+      "source": "spec/life.json workedExample for 'life-expectancy': 2p_0 = l_2/l_0 = 500/1000",
+      "note": "Exactly 0.5, which is also why the median future lifetime on this table is exactly t = 2."
+    },
+    {
+      "id": "commutation-S0",
+      "fn": "commutationFunctions",
+      "args": [{ "$basis": "toyT" }, { "$rate": 0.25 }],
+      "path": "columns.S.0",
+      "expect": 3240,
+      "tol": 1e-9,
+      "unit": "commutation column value",
+      "source": "spec/life.json workedExample for 'commutation-functions': S = [3240, 1280, 320, 0] on toy table T at i = 0.25",
+      "note": "S is a double sum and the most commonly mis-indexed column. (Iadue)_0 = S_0/D_0 = 3.24 cross-checks it against the direct sum."
+    },
+    {
+      "id": "whole-life-annuity-due-0",
+      "fn": "annuityDue",
+      "args": [{ "$basis": "toyT" }, 0, { "i": { "$rate": 0.25 } }],
+      "path": "value",
+      "expect": 1.96,
+      "tol": 1e-14,
+      "unit": "annuity factor (years' purchase)",
+      "source": "spec/life.json workedExample for 'whole-life-annuity': 1 + 0.8*0.8 + 0.64*0.5 = 1.96 exactly",
+      "note": "Computed by backward recursion adue_x = 1 + v*p_x*adue_{x+1}, not by forward summation."
+    },
+    {
+      "id": "whole-life-annuity-immediate-0",
+      "fn": "annuityImmediate",
+      "args": [{ "$basis": "toyT" }, 0, { "i": { "$rate": 0.25 } }],
+      "path": "value",
+      "expect": 0.96,
+      "tol": 1e-14,
+      "unit": "annuity factor",
+      "source": "spec/life.json workedExample for 'whole-life-annuity': a_x = adue_x - 1, so 1.96 - 1",
+      "note": "Exactly one payment apart. At retirement ages that one payment is 6-8% of the answer."
+    },
+    {
+      "id": "temporary-annuity-due-0-2",
+      "fn": "temporaryAnnuity",
+      "args": [{ "$basis": "toyT" }, 0, 2, { "i": { "$rate": 0.25 }, "timing": "due" }],
+      "path": "value",
+      "expect": 1.64,
+      "tol": 1e-14,
+      "unit": "annuity factor",
+      "source": "spec/life.json workedExample for 'annuity-variants': adue_{0:2} = 1 + 0.64 = 1.64 exactly",
+      "note": "Timing is passed explicitly. There is no default here, by house rule."
+    },
+    {
+      "id": "deferred-annuity-1-defer",
+      "fn": "deferredAnnuity",
+      "args": [{ "$basis": "toyT" }, 0, 1, { "i": { "$rate": 0.25 }, "timing": "due" }],
+      "path": "value",
+      "expect": 0.96,
+      "tol": 1e-14,
+      "unit": "annuity factor",
+      "source": "spec/life.json workedExample for 'annuity-variants': 1|adue_0 = 1.96 - 1 = 0.96, and 0.8*0.8*1.5 = 0.96 by the product route",
+      "note": "Both routes are returned so a truncation at omega and an off-by-one in the age index fail differently."
+    },
+    {
+      "id": "pure-endowment-2E0",
+      "fn": "pureEndowment",
+      "args": [{ "$basis": "toyT" }, 0, 2, { "i": { "$rate": 0.25 } }],
+      "path": "value",
+      "expect": 0.32,
+      "tol": 1e-14,
+      "unit": "assurance factor",
+      "source": "spec/life.json workedExample for 'annuity-variants': 2E_0 = v^2 * 2p_0 = 0.64*0.5",
+      "note": "The building block for the endowment assurance and for every deferred factor."
+    },
+    {
+      "id": "guaranteed-annuity-g2",
+      "fn": "guaranteedAnnuity",
+      "args": [{ "$basis": "toyT" }, 0, 2, { "i": { "$rate": 0.25 }, "timing": "due" }],
+      "path": "value",
+      "expect": 2.12,
+      "tol": 1e-14,
+      "unit": "annuity factor",
+      "source": "spec/life.json workedExample for 'annuity-variants': adue_{2|} = (1-0.64)/0.2 = 1.8, plus 2|adue_0 = 0.32, total 2.12",
+      "note": "2.12 > 1.96 confirms the guarantee costs money. The runtime refuses to return a guaranteed factor below the whole-life one."
+    },
+    {
+      "id": "annuity-certain-due-2",
+      "fn": "annuityCertainDue",
+      "args": [2, { "$rate": 0.25 }],
+      "expect": 1.8,
+      "tol": 1e-14,
+      "unit": "annuity factor",
+      "source": "Standard annuity-certain in advance, (1 - v^n)/d = (1 - 0.64)/0.2 at i = 0.25",
+      "note": "At i = 0 this is n, not 0/0. Real rates can genuinely be zero, so that branch exists."
+    },
+    {
+      "id": "life-annuity-dispatch-guaranteed",
+      "fn": "lifeAnnuity",
+      "args": [
+        { "$basis": "toyT" },
+        0,
+        { "variant": "guaranteed", "guarantee": 2, "i": { "$rate": 0.25 }, "timing": "due" }
+      ],
+      "path": "value",
+      "expect": 2.12,
+      "tol": 1e-14,
+      "unit": "annuity factor",
+      "source": "spec/life.json workedExample for 'annuity-variants' — the dispatcher must reproduce the same 2.12 as the named function",
+      "note": "The dispatcher exists for callers that carry the variant as data; it must not become a second implementation."
+    },
+    {
+      "id": "woolhouse-two-term-m12",
+      "fn": "woolhouseAdjustment",
+      "args": [
+        { "annualDueFactor": 1.96, "m": 12, "i": { "$rate": 0.25 }, "method": "two_term" }
+      ],
+      "path": "due",
+      "expect": 1.5016666666666667,
+      "tol": 1e-12,
+      "unit": "annuity factor for an annual rate of 1 paid monthly",
+      "source": "spec/life.json workedExample for 'annuity-payable-monthly': 1.96 - 11/24, with 11/24 computed as (m-1)/(2m) rather than written as 0.4583",
+      "note": "The immediate form is this minus 1/m, not minus 1. Subtracting 1 removes twelve payments instead of one."
+    },
+    {
+      "id": "woolhouse-three-term-adjustment",
+      "fn": "woolhouseAdjustment",
+      "args": [
+        { "annualDueFactor": 10, "m": 12, "i": { "$rate": 0.04 }, "mu": 0.01, "method": "woolhouse_three_term" }
+      ],
+      "path": "adjustment",
+      "expect": -0.4624065752204394,
+      "tol": 1e-12,
+      "unit": "adjustment to the annuity factor",
+      "source": "Woolhouse's formula in closed form: -(m-1)/(2m) - ((m^2-1)/(12m^2))*(delta+mu) with m = 12, delta = ln(1.04), mu = 0.01",
+      "note": "The spec's hand arithmetic gives -0.462404 to 6 dp; the closed form is carried here at full precision. The second term is small, negative and systematic — dropping it overstates the income."
+    },
+    {
+      "id": "woolhouse-falls-back-when-mu-is-unavailable",
+      "fn": "woolhouseAdjustment",
+      "args": [
+        { "annualDueFactor": 1.96, "m": 12, "i": { "$rate": 0.25 }, "mu": null }
+      ],
+      "path": "due",
+      "expect": 1.5016666666666667,
+      "tol": 1e-12,
+      "unit": "annuity factor",
+      "source": "spec/life.json workedExample for 'annuity-payable-monthly': at the first age of a table there is no p_{x-1}, so the method must fall back to two terms and record the fallback — 1.96 - 11/24",
+      "note": "This case used to run through annuityPayableMthly on toy table T itself. That call is now refused: on a three-age table closing at q = 1, uniform deaths within the year give 1.470669 and a constant force gives 1.323539 beside Woolhouse's 1.501667, 11.9% apart, so the table does not determine a monthly factor. The fallback arithmetic the spec example teaches is pinned here, on the function that performs it."
+    },
+    {
+      "id": "annuity-payable-mthly-exact-on-a-law",
+      "fn": "annuityPayableMthly",
+      "args": [
+        { "$basis": "flatForce" },
+        100,
+        { "i": { "$rate": 0.04 }, "m": 12, "timing": "due" }
+      ],
+      "path": "due",
+      "expect": 11.749077353770348,
+      "tol": 1e-12,
+      "unit": "annuity factor for an annual rate of 1 paid monthly",
+      "source": "Closed form for a constant force of 0.02 (Makeham with c = 1, A + B = 0.02): tp_x = exp(-0.02 t) until omega = 120, so the 240 instalments of 1/12 at t = k/12 are a geometric series with ratio r = (exp(-0.02)/1.04)^(1/12), summing to (1 - r^240)/(12(1 - r)) — reproducible on any calculator",
+      "note": "On a parametric law the m-thly factor is the instalment sum itself, not an approximation to it. Woolhouse's three-term formula gives 11.607362 here, 1.2% low, because it assumes survival fades smoothly rather than stopping at omega."
+    },
+    {
+      "id": "joint-life-last-survivor-identical-lives",
+      "fn": "jointLifeAnnuity",
+      "args": [
+        { "$basis": "toyT" }, 0, { "$basis": "toyT" }, 0,
+        { "i": { "$rate": 0.25 }, "timing": "due", "survivorFraction": 0.5 }
+      ],
+      "path": "lastSurvivor",
+      "expect": 2.248,
+      "tol": 1e-13,
+      "unit": "annuity factor",
+      "source": "spec/life.json workedExample for 'joint-life-last-survivor': adue_xy = 1.672, so adue_lastsurv = 1.96 + 1.96 - 1.672",
+      "note": "With two identical lives and theta = 0.5 the joint-and-survivor factor comes back to exactly adue_x = 1.96, which is the sharpest sign check available."
+    },
+    {
+      "id": "whole-life-assurance-0",
+      "fn": "wholeLifeAssurance",
+      "args": [{ "$basis": "toyT" }, 0, { "i": { "$rate": 0.25 } }],
+      "path": "value",
+      "expect": 0.608,
+      "tol": 1e-14,
+      "unit": "assurance factor",
+      "source": "spec/life.json workedExample for 'life-assurance': 0.8*0.2 + 0.64*0.3 + 0.512*0.5 = 0.608 exactly",
+      "note": "The identity 1 - d*adue_0 = 1 - 0.2*1.96 = 0.608 is returned alongside on every call as a free correctness proof."
+    },
+    {
+      "id": "term-assurance-0-2",
+      "fn": "termAssurance",
+      "args": [{ "$basis": "toyT" }, 0, 2, { "i": { "$rate": 0.25 } }],
+      "path": "value",
+      "expect": 0.352,
+      "tol": 1e-14,
+      "unit": "assurance factor",
+      "source": "spec/life.json workedExample for 'life-assurance': A^1_{0:2} = 0.16 + 0.192",
+      "note": "This is the death benefit alone. The endowment adds 2E_0 = 0.32 to reach 0.672."
+    },
+    {
+      "id": "endowment-assurance-0-2",
+      "fn": "endowmentAssurance",
+      "args": [{ "$basis": "toyT" }, 0, 2, { "i": { "$rate": 0.25 } }],
+      "path": "value",
+      "expect": 0.672,
+      "tol": 1e-14,
+      "unit": "assurance factor",
+      "source": "spec/life.json workedExample for 'life-assurance': A_{0:2} = 0.352 + 0.32, and 1 - 0.2*1.64 = 0.672",
+      "note": "A^1_{x:n} and A_{x:n} are different products. They are named termAssurance and endowmentAssurance so the superscript cannot be lost."
+    },
+    {
+      "id": "identity-check-passes-on-toy-T",
+      "fn": "assuranceAnnuityIdentity",
+      "args": [{ "$basis": "toyT" }, { "i": { "$rate": 0.25 }, "terms": [1, 2] }],
+      "path": "passes",
+      "expect": true,
+      "tol": 0,
+      "unit": "verdict",
+      "source": "spec/life.json workedExample for 'basis-identity-check': A_0 = 0.608 vs 1 - 0.2*1.96, A_1 = 0.7 vs 1 - 0.2*1.5, A_2 = 0.8 vs 1 - 0.2*1",
+      "note": "Checked at every age, not once. A mismatch means the annuity and assurance sums are running over different ranges."
+    },
+    {
+      "id": "increasing-annuity-due-0",
+      "fn": "increasingAnnuityDue",
+      "args": [{ "$basis": "toyT" }, 0, { "i": { "$rate": 0.25 } }],
+      "path": "value",
+      "expect": 3.24,
+      "tol": 1e-13,
+      "unit": "annuity factor",
+      "source": "spec/life.json workedExample for 'increasing-annuity': 1*1 + 2*0.8*0.8 + 3*0.64*0.5 = 3.24 exactly",
+      "note": "Cross-checked against the commutation route S_0/D_0 = 3240/1000 in the test file."
+    },
+    {
+      "id": "varying-annuity-arithmetic",
+      "fn": "varyingAnnuity",
+      "args": [
+        { "$basis": "toyT" },
+        0,
+        { "pattern": "arithmetic_increasing", "firstPayment": 5, "annualIncrement": 1, "i": { "$rate": 0.25 } }
+      ],
+      "path": "value",
+      "expect": 11.08,
+      "tol": 1e-12,
+      "unit": "present value in payment units",
+      "source": "spec/life.json workedExample for 'increasing-annuity': 5*1 + 6*0.64 + 7*0.32 = 11.08, matching (5-1)*1.96 + 1*3.24",
+      "note": "The decomposition route is returned alongside; a mis-indexed increasing column shows up as a gap between the two."
+    },
+    {
+      "id": "net-level-premium-whole-life",
+      "fn": "netLevelPremium",
+      "args": [{ "$basis": "toyT" }, 0, { "i": { "$rate": 0.25 } }],
+      "path": "netPremium",
+      "expect": 0.310204081632653,
+      "tol": 1e-14,
+      "unit": "premium per unit of sum assured, per year",
+      "source": "spec/life.json workedExample for 'net-level-premium': P = A_0/adue_0 = 0.608/1.96 = 76/245",
+      "note": "The equation of value is returned with both sides separately, so the equivalence is visible rather than asserted."
+    },
+    {
+      "id": "gross-premium-with-expenses",
+      "fn": "netLevelPremium",
+      "args": [
+        { "$basis": "toyT" },
+        0,
+        { "i": { "$rate": 0.25 }, "initialExpense": 0.05, "renewalExpense": 0.01, "premiumLoading": 0.1 }
+      ],
+      "path": "grossPremium",
+      "expect": 0.384126984126984,
+      "tol": 1e-14,
+      "unit": "premium per unit of sum assured, per year",
+      "source": "spec/life.json workedExample for 'net-level-premium': (0.608 + 0.05 + 0.01*1.96)/(0.9*1.96) = 0.6776/1.764",
+      "note": "Expenses default to zero because no real product's expenses are known here. A zero default is a refusal to invent, not a claim that expenses are zero."
+    },
+    {
+      "id": "net-level-premium-endowment-toy-T",
+      "fn": "netLevelPremium",
+      "args": [
+        { "$basis": "toyT" },
+        0,
+        { "i": { "$rate": 0.25 }, "benefitType": "endowment", "n": 2 }
+      ],
+      "path": "netPremium",
+      "expect": 0.4097560975609756,
+      "tol": 1e-15,
+      "unit": "premium per unit of sum assured, per year",
+      "source": "hand-derived from two factors this golden file already fixes independently: A_{0:2} = 0.672 (case endowment-assurance-0-2) over adue_{0:2} = 1.64 (case temporary-annuity-due-0-2), so P = 0.672/1.64 = 84/205",
+      "note": "With no premiumTerm given, premiums run for the TERM of the benefit. Dividing by the whole-life annuity adue_0 = 1.96 instead gives 0.342857 — 16% low, and payable after the endowment has been settled."
+    },
+    {
+      "id": "reserve-endowment-t1-toy-T",
+      "fn": "reserve",
+      "args": [
+        { "$basis": "toyT" },
+        0,
+        1,
+        { "i": { "$rate": 0.25 }, "benefitType": "endowment", "n": 2 }
+      ],
+      "path": "prospective",
+      "expect": 0.3902439024390244,
+      "tol": 1e-14,
+      "unit": "reserve per unit of sum assured",
+      "source": "hand-derived: 1V = A_{1:1} - P*adue_{1:1} = 0.8 - 84/205, since a one-year endowment pays 1 at the end of the year whether the life dies or survives (A_{1:1} = v = 0.8) and adue_{1:1} = 1; the retrospective route (84/205 - 0.16)/0.64 reaches the same 16/41",
+      "note": "0V for the same policy is exactly zero. Both were non-zero while the premium was struck on the whole-life annuity, and nothing in the suite reached this benefit type."
+    },
+    {
+      "id": "reserve-prospective-t1",
+      "fn": "reserve",
+      "args": [{ "$basis": "toyT" }, 0, 1, { "i": { "$rate": 0.25 } }],
+      "path": "prospective",
+      "expect": 0.23469387755102,
+      "tol": 1e-13,
+      "unit": "reserve per unit of sum assured",
+      "source": "spec/life.json workedExample for 'reserves': 1V = A_1 - P*adue_1 = 0.7 - 0.310204081632653*1.5",
+      "note": "Retrospective (0.150204081632653/0.64) and recursive ((0.387755102040816-0.2)/0.8) reach the same number, which is a theorem only because P is the equivalence premium on this basis."
+    },
+    {
+      "id": "fund-to-income-supplied-factor",
+      "fn": "fundToIncome",
+      "args": [
+        {
+          "fund": 6000000,
+          "x": 65,
+          "basis": { "$basis": "supplied" },
+          "i": { "$rate": 0.04 },
+          "m": 12,
+          "factorOverride": 12,
+          "sensitivity": false
+        }
+      ],
+      "path": "incomePerInstalment",
+      "expect": 41666.666666667,
+      "tol": 1e-6,
+      "unit": "ZAR per month",
+      "source": "spec/life.json workedExample for 'fund-to-lifetime-income': R = 6000000/12.0 = 500000 a year, so 500000/12 a month",
+      "note": "A deterministic factor override, so the arithmetic is exact and no mortality model is involved. The basis still travels with the answer."
+    },
+    {
+      "id": "income-to-fund-round-trip",
+      "fn": "incomeToFund",
+      "args": [
+        {
+          "targetIncomePerInstalment": 41666.666666667,
+          "x": 65,
+          "basis": { "$basis": "supplied" },
+          "i": { "$rate": 0.04 },
+          "m": 12,
+          "factorOverride": 12
+        }
+      ],
+      "path": "fund",
+      "expect": 6000000,
+      "tol": 1e-4,
+      "unit": "ZAR",
+      "source": "spec/life.json workedExample for 'fund-to-lifetime-income': 41666.666666667*12*12.0 = 6000000",
+      "note": "The round trip fund -> income -> fund is the single most valuable test in this area; it is asserted on a real basis in the test file too."
+    },
+    {
+      "id": "annuity-quote-moneys-worth",
+      "fn": "annuityQuoteCheck",
+      "args": [
+        {
+          "purchasePrice": 6000000,
+          "quotedIncomePerInstalment": 38000,
+          "x": 65,
+          "basis": { "$basis": "supplied" },
+          "i": { "$rate": 0.04 },
+          "m": 12,
+          "factorOverride": 12
+        }
+      ],
+      "path": "moneysWorth",
+      "expect": 0.912,
+      "tol": 1e-14,
+      "unit": "ratio",
+      "source": "spec/life.json workedExample for 'annuity-quote-check': 38000*12*12.0 = 5472000, divided by 6000000",
+      "note": "No verdict word is produced. A ratio below 1 is what transferring longevity risk costs, not proof of a bad deal."
+    },
+    {
+      "id": "annuity-quote-simple-payback-age",
+      "fn": "annuityQuoteCheck",
+      "args": [
+        {
+          "purchasePrice": 1000000,
+          "quotedIncomePerInstalment": 6000,
+          "x": 65,
+          "basis": { "$basis": "supplied" },
+          "i": { "$rate": 0.04 },
+          "m": 12,
+          "factorOverride": 12
+        }
+      ],
+      "path": "simplePaybackAge",
+      "expect": 78.888888888889,
+      "tol": 1e-9,
+      "unit": "age in years",
+      "source": "spec/life.json workedExample for 'annuity-quote-check': 1000000/72000 = 125/9 years added to age 65",
+      "note": "Ignores interest, escalation and mortality by design, and is withheld entirely for an escalating quote."
+    },
+    {
+      "id": "invariant-guarantee-reduces-income",
+      "fn": "checkGuaranteeReducesIncome",
+      "args": [
+        { "basis": { "$basis": "illustrative" }, "x": 65, "i": { "$rate": 0.04 }, "guarantees": [0, 5, 10, 20] }
+      ],
+      "path": "ok",
+      "expect": true,
+      "tol": 0,
+      "unit": "verdict",
+      "source": "spec/life.json pitfalls: 'A guarantee period must make the income SMALLER' — a one-line invariant that belongs in the runtime, not only in the tests",
+      "note": "Runs the full income calculation at each guarantee length and requires the sequence to be non-increasing."
+    },
+    {
+      "id": "invariant-improvement-dearer",
+      "fn": "checkImprovementMakesAnnuitiesDearer",
+      "args": [
+        { "basis": { "$basis": "illustrative" }, "x": 65, "i": { "$rate": 0.04 }, "improvementRate": 0.015, "projectionYears": 20 }
+      ],
+      "path": "ok",
+      "expect": true,
+      "tol": 0,
+      "unit": "verdict",
+      "source": "spec/life.json edgeCases for 'mortality-adjustment': 'Improvement makes annuities DEARER, not cheaper. If the adjusted adue_65 falls when f rises, the sign is wrong.'",
+      "note": "We ship an improvement rate of zero for want of a sourced South African scale, so the default is wrong in a known direction: it understates the cost."
+    },
+    {
+      "id": "invariant-reserve-methods-agree",
+      "fn": "checkReserveMethodsAgree",
+      "args": [
+        { "basis": { "$basis": "toyT" }, "x": 0, "i": { "$rate": 0.25 }, "durations": [0, 1, 2] }
+      ],
+      "path": "ok",
+      "expect": true,
+      "tol": 0,
+      "unit": "verdict",
+      "source": "spec/life.json formula for 'reserves': prospective == retrospective == recursive if and only if P is the equivalence-principle premium on the same basis and i",
+      "note": "Includes the 0V = 0 check, which the spec calls the single sharpest test of the premium/reserve pair."
+    },
+    {
+      "id": "invariant-reserve-methods-agree-endowment",
+      "fn": "checkReserveMethodsAgree",
+      "args": [
+        {
+          "basis": { "$basis": "toyT" },
+          "x": 0,
+          "i": { "$rate": 0.25 },
+          "benefitType": "endowment",
+          "n": 2,
+          "durations": [0, 1, 2]
+        }
+      ],
+      "path": "ok",
+      "expect": true,
+      "tol": 0,
+      "unit": "verdict",
+      "source": "spec/life.json formula for 'reserves': prospective == retrospective == recursive if and only if P is the equivalence-principle premium on the same basis and i — a theorem that is not restricted to whole life",
+      "note": "The whole-life case alone left this invariant blind: it returned ok:false for endowment and term for as long as the premium defaulted to premiums payable to omega."
+    },
+    {
+      "id": "invariant-reserve-methods-agree-term",
+      "fn": "checkReserveMethodsAgree",
+      "args": [
+        {
+          "basis": { "$basis": "toyT" },
+          "x": 0,
+          "i": { "$rate": 0.25 },
+          "benefitType": "term",
+          "n": 2,
+          "durations": [0, 1, 2]
+        }
+      ],
+      "path": "ok",
+      "expect": true,
+      "tol": 0,
+      "unit": "verdict",
+      "source": "spec/life.json formula for 'reserves', applied to a term benefit: 2V = 0 because the cover has expired, and 0V = 0 on the equivalence premium",
+      "note": "A term reserve is legitimately small and can be negative in between; the theorem still binds at every duration."
+    },
+    {
+      "id": "assert-all-invariants",
+      "fn": "assertLifeInvariants",
+      "args": [
+        { "basis": { "$basis": "illustrative" }, "x": 65, "i": { "$rate": 0.04 } }
+      ],
+      "path": "ok",
+      "expect": true,
+      "tol": 0,
+      "unit": "verdict",
+      "source": "spec/life.json pitfalls: each of these one-line invariants 'belongs in the runtime, not only in the tests'",
+      "note": "Throws InvariantViolationError on the first failure rather than returning a quiet false."
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+# Normalise text in the repo, but pin LF on everything that is executed by a
+# shell or copied into a Linux container.
+#
+# This is not cosmetic. `git add` on Windows converts LF to CRLF in the working
+# tree, and a shell script with CRLF line endings fails inside the nginx/alpine
+# image with `bad interpreter: /usr/bin/env bash^M` — a message that names the
+# interpreter rather than the line endings, so it reads as a missing shell.
+# The pre-push hook is the same shape of problem: it would stop guarding on any
+# clone that checked it out with CRLF.
+* text=auto eol=lf
+
+*.sh        text eol=lf
+*.mjs       text eol=lf
+*.js        text eol=lf
+*.json      text eol=lf
+*.html      text eol=lf
+*.css       text eol=lf
+*.md        text eol=lf
+*.conf      text eol=lf
+*.yml       text eol=lf
+Dockerfile  text eol=lf
+.githooks/* text eol=lf
+
+# Never touched by newline normalisation.
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary

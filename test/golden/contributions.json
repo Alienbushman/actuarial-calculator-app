@@ -1,0 +1,398 @@
+[
+  {
+    "id": "accum-level-nominal-arrear",
+    "fn": "accumulate",
+    "args": {
+      "contribution": 20000,
+      "cashflow": "level_nominal",
+      "termYears": 20,
+      "periodsPerYear": 12,
+      "grossReturn": { "annualEffective": 0.09 },
+      "inflation": 0.055,
+      "timing": "arrear"
+    },
+    "expect": {
+      "nominalCents": 1277703404,
+      "todaysMoneyCents": 437905963,
+      "contributions.totalNominalCents": 480000000,
+      "contributions.realValueOfFinalCents": 685458,
+      "headline": "todaysMoneyCents"
+    },
+    "tol": 1,
+    "unit": "cents",
+    "source": "spec/retirement.json, calculators accum-fv and accum-in-todays-money, worked examples: i = 1.09^(1/12)-1 = 0.007207323316, s(i,240) = 638.8517020555, FV = 20000 x 638.8517020555 = R12,777,034.041110; deflator 1.055^20 = 2.9177574906 gives R4,379,059.63 in today's money, and the last R20,000 contribution deflates to R6,854.58.",
+    "note": "THE ACCEPTANCE CASE, level-nominal reading. Today's money is the headline field and the nominal figure sits beside it; R4.38m of buying power is the answer to the question that was asked."
+  },
+  {
+    "id": "accum-level-nominal-advance",
+    "fn": "accumulate",
+    "args": {
+      "contribution": 20000,
+      "cashflow": "level_nominal",
+      "termYears": 20,
+      "grossReturn": { "annualEffective": 0.09 },
+      "inflation": 0.055,
+      "timing": "advance"
+    },
+    "expect": {
+      "nominalCents": 1286912226,
+      "todaysMoneyCents": 441062093
+    },
+    "tol": 1,
+    "unit": "cents",
+    "source": "spec/retirement.json accum-fv: 'Same with timing=begin: FV = 12777034.041110 * 1.007207323316 = R12,869,122.26 - a difference of exactly R92,088.22, which is one month's interest'; accum-in-todays-money gives R4,410,620.93 for the same case deflated at 1.055^20.",
+    "note": "A debit order on the 1st is advance timing, and it is worth one extra period of growth. Timing is an explicit argument everywhere in this module for exactly this reason."
+  },
+  {
+    "id": "accum-escalating-annual-steps-at-cpi",
+    "fn": "accumulate",
+    "args": {
+      "contribution": 20000,
+      "cashflow": "escalating",
+      "escalation": 0.055,
+      "escalationFrequency": "annual_steps",
+      "termYears": 20,
+      "grossReturn": { "annualEffective": 0.09 },
+      "inflation": 0.055,
+      "timing": "arrear"
+    },
+    "expect": {
+      "nominalCents": 1917088133,
+      "todaysMoneyCents": 657041628,
+      "contributions.finalCents": 5531294,
+      "reading.tracksInflation": true
+    },
+    "tol": 1,
+    "unit": "cents",
+    "source": "spec/retirement.json accum-in-todays-money: 'With contributions escalating at CPI (5.5% p.a., annual steps), same rates: FV = R19,170,881.33 -> R6,570,416.28 today.' The final contribution R55,312.94 is 20000 x 1.055^19, the 20th policy year's amount under the stated index convention.",
+    "note": "The inflation-linked reading of the same English sentence. R6.57m against R4.38m: the fork is worth 50% of the answer, which is why the cashflow shape has no default."
+  },
+  {
+    "id": "accum-escalating-periodic-steps-at-cpi",
+    "fn": "accumulate",
+    "args": {
+      "contribution": 20000,
+      "cashflow": "escalating",
+      "escalation": 0.055,
+      "escalationFrequency": "periodic_steps",
+      "termYears": 20,
+      "grossReturn": { "annualEffective": 0.09 },
+      "inflation": 0.055,
+      "timing": "arrear"
+    },
+    "expect": {
+      "nominalCents": 1964197481,
+      "todaysMoneyCents": 673187367,
+      "reading.escalationPerStep": 0.004471698917043
+    },
+    "tol": 1,
+    "unit": "cents",
+    "source": "spec/retirement.json accum-in-todays-money: 'With MONTHLY escalation at CPI: FV = R19,641,974.81 -> R6,731,873.67 today. The R471,093.49 (2.457%) gap between the two escalation conventions is a required test.' The monthly step is 1.055^(1/12)-1 = 0.00447170, quoted there in the route-agreement check.",
+    "note": "Same annual escalation, different step frequency, 2.457% more money. An annual escalation converts to a monthly step geometrically, never by dividing by twelve."
+  },
+  {
+    "id": "accum-with-opening-lump-sum",
+    "fn": "accumulate",
+    "args": {
+      "openingBalance": 500000,
+      "contribution": 20000,
+      "cashflow": "level_nominal",
+      "termYears": 20,
+      "grossReturn": { "annualEffective": 0.09 },
+      "inflation": 0.055,
+      "timing": "arrear"
+    },
+    "expect": {
+      "openingBalanceFvCents": 280220538,
+      "nominalCents": 1557923942,
+      "todaysMoneyCents": 533945658
+    },
+    "tol": 1,
+    "unit": "cents",
+    "source": "spec/retirement.json accum-fv: 'With lumpSum=500000: FV_lump = 500000*1.09^20 = R2,802,205.38, total pot = R15,579,239.42.' Today's money is that total over the same 1.055^20 = 2.9177574906 deflator.",
+    "note": "The lump sum compounds at the same net rate as the contributions and is reported separately, because a pot that is mostly opening balance is a different plan from one that is mostly savings."
+  },
+  {
+    "id": "accum-fee-netted-annually",
+    "fn": "accumulate",
+    "args": {
+      "contribution": 20000,
+      "cashflow": "level_nominal",
+      "termYears": 20,
+      "grossReturn": { "annualEffective": 0.09 },
+      "inflation": 0.055,
+      "annualFee": 0.015,
+      "timing": "arrear"
+    },
+    "expect": {
+      "nominalCents": 1058131060,
+      "todaysMoneyCents": 362652161,
+      "rates.netAnnualEffective": 0.07365,
+      "rates.feeLevyBasis": "annual_on_assets"
+    },
+    "tol": 1,
+    "unit": "cents",
+    "source": "Hand arithmetic from review correction (a), which overrides the spec here. Net the fee ANNUALLY: (1+0.09)(1-0.015)-1 = 1.09 x 0.985 - 1 = 0.07365 exactly. Then i = 1.07365^(1/12)-1 and FV = 20000 x ((1+i)^240 - 1)/i = R10,581,310.597287, deflated by 1.055^20 = R3,626,521.61. The spec's fee-drag worked example (net 7.3762%, FV R10,594,835.71) is deliberately NOT the source: it accrues the fee MONTHLY as (1+i)(1-f/12)-1, which over a year charges (1-f/12)^12 = 0.985102696518583 against the (1-f) = 0.985 charged here — 1.4897% taken against the 1.5% quoted, a ratio of 1.0001042604249573 — and so overstates the outcome by R13,525.11 over 20 years. The two are accrual conventions, not a right and a wrong form; this one is chosen because the fee is quoted annually and netOfFee() takes an annual rate.",
+    "note": "The one place this module contradicts its own spec, on purpose. Accruing the fee monthly compounds the fee itself and leaves 0.0104% a year more in the pot, which flatters the saver."
+  },
+  {
+    "id": "accum-flat-nominal-inflation-spec-case",
+    "fn": "accumulate",
+    "args": {
+      "contribution": 20000,
+      "cashflow": "level_nominal",
+      "termYears": 20,
+      "grossReturn": { "annualEffective": 0.1 },
+      "inflation": 0.06,
+      "timing": "arrear"
+    },
+    "expect": {
+      "nominalCents": 1436518456,
+      "todaysMoneyCents": 447913245,
+      "contributions.realValueOfFinalCents": 623609
+    },
+    "tol": 1,
+    "unit": "cents",
+    "source": "spec/inflation.json, index-cashflow-series worked example (a): 'r_p = 1.10^(1/12)-1 = 0.007974140, FV_nominal = R14,365,184.56, FV_real = R14,365,184.56/1.06^20 = R4,479,132.45; the final R20,000 contribution is worth R6,235 in today's money.' Also deflate-to-today: cpiFactor 1.06^20 = 3.2071354722, erosion 68.82%.",
+    "note": "A second rate pair from a second spec file, so the module is anchored to two independent worked examples rather than one."
+  },
+  {
+    "id": "accum-escalating-inflation-spec-case",
+    "fn": "accumulate",
+    "args": {
+      "contribution": 20000,
+      "cashflow": "escalating",
+      "escalation": 0.06,
+      "escalationFrequency": "periodic_steps",
+      "termYears": 20,
+      "grossReturn": { "annualEffective": 0.1 },
+      "inflation": 0.06,
+      "timing": "arrear"
+    },
+    "expect": {
+      "nominalCents": 2266385092,
+      "todaysMoneyCents": 706669585
+    },
+    "tol": 1,
+    "unit": "cents",
+    "source": "spec/inflation.json, index-cashflow-series worked example (b): 'ESCALATED at 6% per_period with offset k: FV_nominal = R22,663,850.92, FV_real = R7,066,695.85. Same English sentence, 57.8% more real money.' Their escalationOffset 'k' (CF_k = base*(1+g)^k for k = 0..m-1) is the same index convention this module states: payment t = P*(1+g)^(t-1).",
+    "note": "The offset the spec calls 'k' and the convention written at the top of the module are the same convention. Matching this number is what proves it."
+  },
+  {
+    "id": "fork-shows-both-readings",
+    "fn": "contributionFork",
+    "args": {
+      "contribution": 20000,
+      "termYears": 20,
+      "escalationFrequency": "annual_steps",
+      "grossReturn": { "annualEffective": 0.09 },
+      "inflation": 0.055,
+      "timing": "arrear"
+    },
+    "expect": {
+      "levelNominal.todaysMoneyCents": 437905963,
+      "inflationLinked.todaysMoneyCents": 657041628,
+      "difference.todaysMoneyCents": 219135665,
+      "difference.todaysMoneyPct": 50.0417175182
+    },
+    "tol": 1,
+    "unit": "cents",
+    "source": "The two spec/retirement.json accum-in-todays-money worked examples set side by side: R4,379,059.63 for the flat reading and R6,570,416.28 for the CPI-escalated one, a difference of R2,191,356.65, which is 50.0417% of the flat figure.",
+    "note": "Correction (d) made concrete. The keys are named by cashflow - levelNominal, inflationLinked - and never by rate, so no caller can read 'real' as an instruction to discount a flat stream."
+  },
+  {
+    "id": "path-reconciles-to-the-cent",
+    "fn": "accumulationPath",
+    "args": {
+      "contribution": 20000,
+      "cashflow": "level_nominal",
+      "termYears": 20,
+      "grossReturn": { "annualEffective": 0.09 },
+      "inflation": 0.055,
+      "annualFee": 0.015,
+      "timing": "arrear"
+    },
+    "expect": {
+      "rows.length": 20,
+      "reconciliation.closingCents": 1058131060,
+      "reconciliation.totalContributionsCents": 480000000,
+      "reconciliation.totalGrowthNetOfFeeCents": 578131060,
+      "series.todaysMoneyCents.20": 362652161
+    },
+    "tol": 0,
+    "unit": "cents",
+    "source": "Closing balance and contribution total from the accum-fee-netted-annually case above (R10,581,310.60 and 240 x R20,000); growth is the remainder by definition, R5,781,310.60. Year-1 growth checks by hand: 20000 x s(i,12) at i = 1.07365^(1/12)-1 is R247,997.56 against R240,000 paid in, so R7,997.56 of growth.",
+    "note": "Integer cents, zero tolerance. Each row's growth is the residual of that row, so opening + contributions + growth === closing exactly and the last row's closing is exactly the headline."
+  },
+  {
+    "id": "decompose-final-value",
+    "fn": "decomposeOutcome",
+    "args": {
+      "contribution": 20000,
+      "cashflow": "level_nominal",
+      "termYears": 20,
+      "grossReturn": { "annualEffective": 0.09 },
+      "inflation": 0.055,
+      "annualFee": 0.015,
+      "timing": "arrear"
+    },
+    "expect": {
+      "parts.contributionsCents": 480000000,
+      "parts.growthNetOfFeeCents": 578131060,
+      "parts.feeDragCents": 219572344,
+      "grossOfFeeOutcomeCents": 1277703404,
+      "inflationLossCents": 695478899,
+      "todaysMoneyCents": 362652161,
+      "fee.dragFactor": 1.3529301965
+    },
+    "tol": 1,
+    "unit": "cents",
+    "source": "The difference of two spec-anchored accumulations: R12,777,034.04 gross of fee (spec/retirement.json accum-fv) less R10,581,310.60 net of a 1.5% fee netted annually per correction (a) gives R2,195,723.44 of fee drag. The drag factor is 1.09^20 / 1.07365^20 = 1.3529301965, and R10,581,310.60 - R10,581,310.60/2.9177574906 = R6,954,788.99 of purchasing power lost.",
+    "note": "The analysis of change. The drag factor is the ratio of two accumulation factors and nothing else - arithmetic on two assumed rates, not a claim about what any fund charges or earns."
+  },
+  {
+    "id": "required-contribution-no-opening-balance",
+    "fn": "requiredContribution",
+    "args": {
+      "target": 15579239.42,
+      "targetBasis": "nominal_at_maturity",
+      "cashflow": "level_nominal",
+      "termYears": 20,
+      "grossReturn": { "annualEffective": 0.09 },
+      "inflation": 0.055,
+      "timing": "arrear"
+    },
+    "expect": {
+      "requiredFirstCents": 2438632,
+      "alreadyMet": false
+    },
+    "tol": 1,
+    "unit": "cents",
+    "source": "spec/retirement.json required-contribution worked example: 'With lumpSumToday = 0: P = 15,579,239.42 / 638.8517020555 = R24,386.32/month.'",
+    "note": "Rounded UP to the cent. A required contribution rounded down misses the target, and this is one of the few places where honest rounding has a direction."
+  },
+  {
+    "id": "required-contribution-round-trip",
+    "fn": "requiredContribution",
+    "args": {
+      "target": 15579239.42,
+      "targetBasis": "nominal_at_maturity",
+      "openingBalance": 500000,
+      "cashflow": "level_nominal",
+      "termYears": 20,
+      "grossReturn": { "annualEffective": 0.09 },
+      "inflation": 0.055,
+      "timing": "arrear"
+    },
+    "expect": {
+      "requiredFirstCents": 2000000,
+      "openingBalanceFvCents": 280220538,
+      "shortfallCents": 1277703404
+    },
+    "tol": 1,
+    "unit": "cents",
+    "source": "spec/retirement.json required-contribution: 'With lumpSumToday = 500,000: T_net = 15,579,239.42 - 2,802,205.38 = 12,777,034.04; P = 12,777,034.04 / 638.8517020555 = R20,000.00 exactly. This exact round-trip against accum-fv is the test that proves the two are consistent.'",
+    "note": "The inversion of the accum-level-nominal-arrear case, back to the R20,000 the question started with."
+  },
+  {
+    "id": "required-contribution-already-met",
+    "fn": "requiredContribution",
+    "args": {
+      "target": 1000000,
+      "targetBasis": "nominal_at_maturity",
+      "openingBalance": 500000,
+      "cashflow": "level_nominal",
+      "termYears": 20,
+      "grossReturn": { "annualEffective": 0.09 },
+      "inflation": 0.055,
+      "timing": "arrear"
+    },
+    "expect": {
+      "alreadyMet": true,
+      "requiredFirstCents": 0,
+      "surplusCents": 180220538
+    },
+    "tol": 1,
+    "unit": "cents",
+    "source": "spec/retirement.json required-contribution edge case: 'T_net <= 0: the lump sum alone already reaches the target. Return 0 and say no contribution needed, do not return a negative contribution.' R500,000 x 1.09^20 = R2,802,205.38 against a R1,000,000 target leaves R1,802,205.38 over.",
+    "note": "Zero, with a reason string, rather than a negative contribution that would be arithmetically consistent and practically meaningless."
+  },
+  {
+    "id": "required-return-inverts-the-headline",
+    "fn": "requiredReturn",
+    "args": {
+      "target": 12777034.04,
+      "targetBasis": "nominal_at_maturity",
+      "contribution": 20000,
+      "cashflow": "level_nominal",
+      "termYears": 20,
+      "inflation": 0.055,
+      "timing": "arrear"
+    },
+    "expect": {
+      "requiredNetAnnualEffective": 0.09,
+      "requiredGrossAnnualEffective": 0.09
+    },
+    "tol": 1e-7,
+    "unit": "decimal",
+    "source": "The inverse of spec/retirement.json accum-fv's worked example: R20,000 a month for 240 months reaching R12,777,034.04 is by construction a 9.0% effective annual return, since that example computes the same pot from that same rate. With no fee the net and gross answers coincide.",
+    "note": "Bisection over the annual effective net rate. The forward case and the inversion have to agree or one of them is wrong."
+  },
+  {
+    "id": "required-return-reports-gross-of-fee",
+    "fn": "requiredReturn",
+    "args": {
+      "target": 10581310.6,
+      "targetBasis": "nominal_at_maturity",
+      "contribution": 20000,
+      "cashflow": "level_nominal",
+      "termYears": 20,
+      "inflation": 0.055,
+      "annualFee": 0.015,
+      "timing": "arrear"
+    },
+    "expect": {
+      "requiredNetAnnualEffective": 0.07365,
+      "requiredGrossAnnualEffective": 0.09,
+      "requiredRealAnnualEffective": 0.0176777251
+    },
+    "tol": 1e-7,
+    "unit": "decimal",
+    "source": "Hand arithmetic from correction (a), inverting the accum-fee-netted-annually case: reaching R10,581,310.60 needs 7.365% net, and (1+0.07365)/(1-0.015)-1 = 0.09 gross. The real figure is exact Fisher against 5.5% inflation: 1.07365/1.055 - 1 = 0.0176777251.",
+    "note": "spec/retirement.json required-return: 'Do not return a rate without also returning the gross-of-fees number' - it is the gross figure that compares against a fund fact sheet."
+  },
+  {
+    "id": "refuse-unstated-cashflow",
+    "fn": "accumulate",
+    "args": {
+      "contribution": 20000,
+      "termYears": 20,
+      "grossReturn": { "annualEffective": 0.09 },
+      "inflation": 0.055,
+      "timing": "arrear"
+    },
+    "expect": { "throws": "ContributionInputError" },
+    "tol": 0,
+    "unit": "error",
+    "source": "spec/inflation.json pitfalls, first entry: 'THE ESCALATION AMBIGUITY IS THE BIGGEST ONE... An implementer will pick one silently. The UI must force the choice with a two-way control before it shows any number.' A default here would be the answer, so there is no default.",
+    "note": "A refusal is a worked example too. This one costs 50% of the headline if it is answered instead of refused."
+  },
+  {
+    "id": "refuse-target-below-the-arrear-floor",
+    "fn": "requiredReturn",
+    "args": {
+      "target": 18000,
+      "targetBasis": "nominal_at_maturity",
+      "contribution": 20000,
+      "cashflow": "level_nominal",
+      "termYears": 20,
+      "inflation": 0.055,
+      "timing": "arrear"
+    },
+    "expect": { "throws": "UnreachableTargetError" },
+    "tol": 0,
+    "unit": "error",
+    "source": "Review correction (f), applied to accumulation, with the floor taken at the rate the solver actually searches rather than in the limit. solveRate stops at -99.99% a year, i.e. i_m = 0.0001^(1/12) - 1 = -0.5358411166387264 a month. Summing 20000 x (1+i_m)^(240-t) for t = 1..240 by hand gives an arrear floor of R37,324.4967192; the advance floor is that x (1+i_m) = R17,324.4967192. A target of R18,000 is below the arrear floor and so is refused, and above the advance floor, so the same target IS reachable under advance timing - which is why the guard is gated on timing rather than asserted for both. (The r -> -100% limits, one payment of R20,000 and R0, are NOT the operative floors: nothing searches there.)",
+    "note": "The mirror of the drawdown guard correction (f) warns about. A guard written for one timing and applied to both rejects valid input - and a floor taken in a limit the solver never reaches refuses reachable targets while advising an alternative that does not work."
+  }
+]

@@ -1,0 +1,343 @@
+[
+  {
+    "id": "zar-exact-grouped",
+    "fn": "formatZAR",
+    "args": [1234567.891],
+    "expect": "R\u00a01\u00a0234\u00a0567,89",
+    "tol": 0,
+    "unit": "string",
+    "source": "Unicode CLDR en-ZA number and currency patterns: group separator U+00A0, decimal separator ',', symbol 'R' before the amount; ISO 4217 gives ZAR two minor units",
+    "note": "The three separators between digits and the one after the R are all U+00A0, not ASCII spaces. Cross-check by eye against a Standard Bank statement, which is written the same way."
+  },
+  {
+    "id": "zar-negative-minus-outside-symbol",
+    "fn": "formatZAR",
+    "args": [-5],
+    "expect": "-R\u00a05,00",
+    "tol": 0,
+    "unit": "string",
+    "source": "CLDR en-ZA accounting-neutral negative pattern: the minus precedes the currency symbol",
+    "note": "Never 'R -5,00' and never brackets. A negative here is a shortfall or a repayment, and it must read as a minus at a glance."
+  },
+  {
+    "id": "zar-zero-decimals-for-axis-label",
+    "fn": "formatZAR",
+    "args": [1234567, { "decimals": 0 }],
+    "expect": "R\u00a01\u00a0234\u00a0567",
+    "tol": 0,
+    "unit": "string",
+    "source": "ISO 4217 permits stating a ZAR amount to zero minor units for display; grouping per CLDR en-ZA",
+    "note": "Rounded to whole rands, no trailing ',00'."
+  },
+  {
+    "id": "zar-half-cent-rounds-away-from-zero",
+    "fn": "formatZAR",
+    "args": [1.005],
+    "expect": "R\u00a01,01",
+    "tol": 0,
+    "unit": "string",
+    "source": "Decimal rounding half away from zero: 1,005 to two decimals is 1,01. IEEE-754 stores 1.005 as 1.00499999999999989, which is why a plain scale-and-round gives 1,00 instead",
+    "note": "This is the one case where the shared money rounding policy and a raw ICU or toFixed rendering disagree. Pins that the policy wins."
+  },
+  {
+    "id": "zar-from-integer-cents",
+    "fn": "formatZARCents",
+    "args": [123456789],
+    "expect": "R\u00a01\u00a0234\u00a0567,89",
+    "tol": 0,
+    "unit": "string",
+    "source": "Arithmetic: 123 456 789 cents / 100 = R1 234 567,89 exactly, since 100 cents make one rand (South African Reserve Bank)",
+    "note": "Exact by construction: no rounding step exists on this path."
+  },
+  {
+    "id": "zar-one-cent-negative",
+    "fn": "formatZARCents",
+    "args": [-1],
+    "expect": "-R\u00a00,01",
+    "tol": 0,
+    "unit": "string",
+    "source": "Arithmetic: -1 cent is -R0,01; smallest ZAR denomination in accounts is the cent (South African Reserve Bank)",
+    "note": "The single-cent residue a schedule's final row absorbs has to be printable."
+  },
+  {
+    "id": "compact-millions",
+    "fn": "formatZARCompact",
+    "args": [1200000],
+    "expect": "R1.2m",
+    "tol": 0,
+    "unit": "string",
+    "source": "Chart-axis convention required by the calculator brief (R1.2m, R450k); arithmetic: 1 200 000 / 1e6 = 1,2",
+    "note": "Trailing zeros stripped, so 1.20 reads 1.2."
+  },
+  {
+    "id": "compact-thousands",
+    "fn": "formatZARCompact",
+    "args": [450000],
+    "expect": "R450k",
+    "tol": 0,
+    "unit": "string",
+    "source": "Chart-axis convention required by the calculator brief (R1.2m, R450k); arithmetic: 450 000 / 1e3 = 450",
+    "note": "No decimal part at all when the scaled value is whole."
+  },
+  {
+    "id": "compact-three-significant-figures",
+    "fn": "formatZARCompact",
+    "args": [1234567],
+    "expect": "R1.23m",
+    "tol": 0,
+    "unit": "string",
+    "source": "Arithmetic: 1 234 567 / 1e6 = 1,234567, which to three significant figures is 1,23",
+    "note": "Three significant figures is the default because an axis tick has room for four or five characters."
+  },
+  {
+    "id": "compact-promotes-across-the-unit-boundary",
+    "fn": "formatZARCompact",
+    "args": [999999],
+    "expect": "R1m",
+    "tol": 0,
+    "unit": "string",
+    "source": "Arithmetic: 999 999 / 1e3 = 999,999, which to three significant figures is 1000 — so the label must move up a unit rather than read 1000k",
+    "note": "The classic compact-notation bug. 999 999 is one rand short of a million and should say so as R1m."
+  },
+  {
+    "id": "compact-negative-thousands",
+    "fn": "formatZARCompact",
+    "args": [-2500],
+    "expect": "-R2.5k",
+    "tol": 0,
+    "unit": "string",
+    "source": "Arithmetic: -2 500 / 1e3 = -2,5; minus precedes the symbol per CLDR en-ZA",
+    "note": "An axis crossing zero has to label the negative side."
+  },
+  {
+    "id": "compact-below-a-thousand-has-no-suffix",
+    "fn": "formatZARCompact",
+    "args": [999],
+    "expect": "R999",
+    "tol": 0,
+    "unit": "string",
+    "source": "SI-style prefixes start at 10^3; below that the figure is stated as-is",
+    "note": "No gap after the R in the compact shape, unlike the exact shape."
+  },
+  {
+    "id": "input-shape-round-trips-through-the-amount-parser",
+    "fn": "formatForInput",
+    "args": [1234.5],
+    "expect": "1234.50",
+    "tol": 0,
+    "unit": "string",
+    "source": "ECMA-262 Number.prototype.toFixed, which is defined on the value of the double and is locale-independent",
+    "note": "Point decimal and no grouping, because the shared amount parser strips commas as thousands separators and would read the ZA display shape 'R 1 234,50' as 123450."
+  },
+  {
+    "id": "plain-grouped-count",
+    "fn": "formatNumber",
+    "args": [1234567],
+    "expect": "1\u00a0234\u00a0567",
+    "tol": 0,
+    "unit": "string",
+    "source": "Unicode CLDR en-ZA decimal pattern: group separator U+00A0",
+    "note": "Used for sample sizes and period counts, where a currency symbol would be wrong."
+  },
+  {
+    "id": "percent-from-a-decimal-rate",
+    "fn": "formatPercent",
+    "args": [0.0925],
+    "expect": "9,25%",
+    "tol": 0,
+    "unit": "string",
+    "source": "Definition of per cent: 0,0925 x 100 = 9,25. Decimal comma per CLDR en-ZA; no space before the sign, per CLDR en-ZA percent pattern",
+    "note": "The argument is a rate, not a percentage. 9.25 in here would mean 925%."
+  },
+  {
+    "id": "percent-four-decimals-for-a-monthly-rate",
+    "fn": "formatPercent",
+    "args": [0.007207323, { "decimals": 4 }],
+    "expect": "0,7207%",
+    "tol": 0,
+    "unit": "string",
+    "source": "Arithmetic: 0,007207323 x 100 = 0,7207323, rounded to four decimals is 0,7207. The figure is the monthly effective equivalent of 9% a year: 1,09^(1/12) - 1",
+    "note": "A monthly rate needs four decimals; two would show 0,72% for two visibly different rates."
+  },
+  {
+    "id": "annual-effective-rate-carries-its-basis",
+    "fn": "formatAnnualRate",
+    "args": [{ "$annualEffective": [0.09] }],
+    "expect": "9,00% effective annual",
+    "tol": 0,
+    "unit": "string",
+    "source": "Standard actuarial terminology: an effective annual rate of 9% means R1 grows to R1,09 over one year",
+    "note": "The basis is part of the number, not a caption. A bare '9,00%' is ambiguous by 38 basis points."
+  },
+  {
+    "id": "annual-nominal-rate-shows-its-effective-equivalent",
+    "fn": "formatAnnualRate",
+    "args": [{ "$annualNominal": [0.1175, 12] }],
+    "expect": "11,75% nominal annual, compounded monthly (12,40% effective)",
+    "tol": 0,
+    "unit": "string",
+    "source": "Arithmetic: (1 + 0,1175/12)^12 - 1 = 0,124035..., which is 12,40% to two decimals. The quoting convention is the standard South African home-loan quote, nominal annual compounded monthly",
+    "note": "Showing both is what stops a reader dividing by twelve and treating the result as the effective rate."
+  },
+  {
+    "id": "term-years-and-months",
+    "fn": "formatTerm",
+    "args": [246],
+    "expect": "20 years 6 months",
+    "tol": 0,
+    "unit": "string",
+    "source": "Arithmetic: 246 = 20 x 12 + 6",
+    "note": "No comma, no 'and'. This is how a South African loan term is spoken."
+  },
+  {
+    "id": "term-whole-years-omit-the-months",
+    "fn": "formatTerm",
+    "args": [240],
+    "expect": "20 years",
+    "tol": 0,
+    "unit": "string",
+    "source": "Arithmetic: 240 = 20 x 12 exactly, so there is no month remainder to state",
+    "note": "Never '20 years 0 months'."
+  },
+  {
+    "id": "term-singular-year-and-month",
+    "fn": "formatTerm",
+    "args": [13],
+    "expect": "1 year 1 month",
+    "tol": 0,
+    "unit": "string",
+    "source": "Arithmetic: 13 = 1 x 12 + 1; English singular agreement",
+    "note": "The plural-s bug is small and it is the sort of thing that makes a reader distrust the figure next to it."
+  },
+  {
+    "id": "term-short-style-for-an-axis",
+    "fn": "formatTerm",
+    "args": [246, { "style": "short" }],
+    "expect": "20y 6m",
+    "tol": 0,
+    "unit": "string",
+    "source": "Arithmetic: 246 = 20 x 12 + 6; abbreviated form for chart axes",
+    "note": "Same decomposition, fewer characters."
+  },
+  {
+    "id": "term-zero-months",
+    "fn": "formatTerm",
+    "args": [0],
+    "expect": "0 months",
+    "tol": 0,
+    "unit": "string",
+    "source": "Arithmetic: a term of zero months has no year part to state",
+    "note": "A zero term is a real answer, for instance a target already met, and must render rather than throw."
+  },
+  {
+    "id": "sentence-from-typed-values",
+    "fn": "formatSentence",
+    "args": [
+      "You would have {amount} after {term}.",
+      {
+        "amount": { "kind": "money", "value": 1234567.89 },
+        "term": { "kind": "term", "value": 246 }
+      }
+    ],
+    "expect": "You would have R\u00a01\u00a0234\u00a0567,89 after 20 years 6 months.",
+    "tol": 0,
+    "unit": "string",
+    "source": "Composition of the currency and term goldens above; the sentence shape is plain English with no jargon",
+    "note": "Each placeholder declares its kind, so a card cannot print a raw double."
+  },
+  {
+    "id": "join-three-items-without-a-serial-comma",
+    "fn": "joinList",
+    "args": [["fees", "inflation", "tax"]],
+    "expect": "fees, inflation and tax",
+    "tol": 0,
+    "unit": "string",
+    "source": "UK and South African punctuation convention: no comma before the final conjunction",
+    "note": "Used inside refusal messages, so it has to read as a sentence."
+  },
+  {
+    "id": "assumption-states-its-provenance",
+    "fn": "describeAssumption",
+    "args": [
+      {
+        "value": 100000,
+        "unit": "ZAR/year",
+        "asOf": "2026-03-01",
+        "sourceUrl": "https://example.org/basis",
+        "confidence": "low"
+      }
+    ],
+    "expect": "R\u00a0100\u00a0000,00 a year (as at 2026-03-01, source: example.org, low confidence)",
+    "tol": 0,
+    "unit": "string",
+    "source": "Provenance sentence shape mandated by the project's assumptions contract {value, unit, asOf, sourceUrl, confidence}; the figure is a deliberately round placeholder so the shape is what is being pinned, not a claim about any real limit",
+    "note": "Host only, not the full link, because the line has to fit beside the figure."
+  },
+  {
+    "id": "assumption-nominal-rate-carries-its-basis",
+    "fn": "describeAssumption",
+    "args": [
+      {
+        "value": 0.12,
+        "unit": "rate-per-year",
+        "rateBasis": "nominal",
+        "compoundsPerYear": 12,
+        "asOf": "2026-03-01",
+        "sourceUrl": "https://example.org/basis"
+      }
+    ],
+    "expect": "12,00% nominal annual, compounded monthly (12,68% effective) (as at 2026-03-01, source: example.org)",
+    "tol": 0,
+    "unit": "string",
+    "source": "Standard compound-interest identity: a nominal annual rate i(m) compounded m times a year is equivalent to (1 + i(m)/m)^m - 1 effective; (1 + 0.12/12)^12 - 1 = 1.01^12 - 1 = 0.126825..., which is 12,68% to two decimals in the CLDR en-ZA decimal shape",
+    "note": "A deliberately round placeholder rate, not a claim about any real rate. Pins that a registry annual rate is never stated as a bare percentage."
+  },
+  {
+    "id": "assumption-withdrawal-rate-carries-its-convention",
+    "fn": "describeAssumption",
+    "args": [
+      {
+        "value": 0.04,
+        "unit": "withdrawal-rate",
+        "convention": { "frequency": "monthly", "timing": "advance" },
+        "asOf": "2026-03-01",
+        "sourceUrl": "https://example.org/basis"
+      }
+    ],
+    "expect": "4,00% of capital a year, drawn monthly in advance (as at 2026-03-01, source: example.org)",
+    "tol": 0,
+    "unit": "string",
+    "source": "Annuity-certain convention of actuarial notation: a payment in advance falls at the start of each period and one in arrear at the end, so a withdrawal rate is incomplete without both a frequency and a timing; 0.04 is 4,00% to two decimals in the CLDR en-ZA decimal shape",
+    "note": "Placeholder rate. The same 4% drawn monthly in advance and annually in arrear are different incomes, which is why the convention is part of the sentence."
+  },
+  {
+    "id": "permalink-number-is-locale-independent",
+    "fn": "encodeNumber",
+    "args": [0.1],
+    "expect": "0.1",
+    "tol": 0,
+    "unit": "string",
+    "source": "ECMA-262 Number::toString: the shortest string that reads back to the identical double, defined without reference to locale",
+    "note": "Point decimal even though the display shape uses a comma. A link that changed meaning when opened elsewhere would be worse than a broken one."
+  },
+  {
+    "id": "permalink-negative-zero-is-plain-zero",
+    "fn": "encodeNumber",
+    "args": [-0],
+    "expect": "0",
+    "tol": 0,
+    "unit": "string",
+    "source": "IEEE-754 distinguishes -0 from 0, but they are numerically equal; a link carrying '-0' would compare unequal under Object.is on the way back",
+    "note": "Pins the normalisation rather than leaving it to String()'s behaviour."
+  },
+  {
+    "id": "permalink-number-reads-back",
+    "fn": "decodeNumber",
+    "args": ["1234.5"],
+    "expect": 1234.5,
+    "tol": 0,
+    "unit": "number",
+    "source": "ECMA-262 Number::toString round-trip property: the shortest representation parses back to exactly the same double",
+    "note": "Exact equality, not a tolerance: a permalink that comes back nearly right is a permalink that is wrong."
+  }
+]

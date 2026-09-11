@@ -1,0 +1,15 @@
+# The Dockerfile copies four named paths rather than `COPY . .`, so this file is
+# belt and braces. Both matter: an untracked secret in the working tree must not
+# be able to ride into an image, and .nameguard is exactly such a file — it is
+# the one place the strings the name guard protects are written down.
+.git
+.githooks
+.nameguard
+.nameguard.example
+dist
+node_modules
+*.log
+docs
+README.md
+CLAUDE.md
+AGENTS.md

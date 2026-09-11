@@ -1,0 +1,388 @@
+{
+  "topic": "assumptions",
+  "about": [
+    "Worked examples for src/lib/assumptions.js. Every `source` names a primary",
+    "instrument that was read, or an arithmetic identity that can be re-derived",
+    "with a pocket calculator. None of these expectations was produced by running",
+    "the module they test: a golden taken from a program's own output records what",
+    "the program does, not what is true, and the two only agree until a bug lands.",
+    "`pick` selects part of the result before comparison: a dot path, or an array",
+    "of segments where an id contains a dot of its own. `expect` may be",
+    "a value, an object compared key-by-key as a subset, or {throws, messageMatches}."
+  ],
+  "cases": [
+    {
+      "id": "value-primary-rebate",
+      "fn": "value",
+      "args": ["tax.rebate.primary"],
+      "expect": 17820,
+      "tol": 0,
+      "unit": "ZAR",
+      "source": "SARS rates of tax for individuals, 2026/27, and the Budget 2026 Tax Guide: primary rebate R17 820. https://www.sars.gov.za/tax-rates/income-tax/rates-of-tax-for-individuals/",
+      "note": "The rebate is the number the tax threshold is derived from, so it must be exact rather than close."
+    },
+    {
+      "id": "value-tax-threshold-under-65",
+      "fn": "value",
+      "args": ["tax.threshold.under65"],
+      "expect": 99000,
+      "tol": 0,
+      "unit": "ZAR",
+      "source": "Arithmetic identity published alongside the table: threshold = primary rebate / first bracket rate = 17820 / 0.18 = 99000. Cross-checked against the threshold R99 000 printed in the Budget 2026 Tax Guide.",
+      "note": "Re-derivable by hand, which is why it makes a better test than a figure copied from one place to another."
+    },
+    {
+      "id": "value-s11f-annual-cap",
+      "fn": "value",
+      "args": ["s11f.annualCap"],
+      "expect": 430000,
+      "tol": 0,
+      "unit": "ZAR",
+      "source": "Budget 2026 Tax Guide, verbatim: 'The deduction is further limited to the lower of R430 000 or 27.5% of taxable income, before the inclusion of a taxable capital gain.' https://www.treasury.gov.za/documents/National%20Budget/2026/sars/Budget%202026%20Tax%20guide.pdf",
+      "note": "The SARS FAQ page still publishes R350 000 and was last updated 10 March 2021. This case exists to pin the newer figure so a well-meaning correction back to the stale one fails loudly."
+    },
+    {
+      "id": "value-living-annuity-max",
+      "fn": "value",
+      "args": ["livingAnnuity.maxPct"],
+      "expect": 0.175,
+      "tol": 0,
+      "unit": "fraction",
+      "source": "Government Notice 290, Government Gazette 32005, 11 March 2009, verbatim: 'not less than 2,5 per cent and not greater than 17,5 per cent of the value of assets'. https://www.gov.za/sites/default/files/gcis_document/201409/32005290.pdf",
+      "note": "Stored as a decimal fraction, not as 17.5. A hundredfold error here would clear every compliance check ever run."
+    },
+    {
+      "id": "value-de-minimis-threshold",
+      "fn": "value",
+      "args": ["retirement.deMinimisThreshold"],
+      "expect": 360000,
+      "tol": 0,
+      "unit": "ZAR",
+      "source": "SARS, Tax Directives Legislative Changes and System Enhancements, verbatim: the de minimis amount 'has been increased from an amount equal or less than R247 500 to an amount equal or less than R360 000 from 1 March 2026'. https://www.sars.gov.za/latest-news/tax-directives-legislative-changes-and-system-enhancements/",
+      "note": "Most third-party calculators still show R247 500."
+    },
+    {
+      "id": "value-cpi-latest-print",
+      "fn": "value",
+      "args": ["inflation.cpiLatest"],
+      "expect": 0.043,
+      "tol": 0,
+      "unit": "rate-per-year",
+      "source": "Stats SA Statistical Release P0141, July 2026, verbatim: 'Annual consumer price inflation was 4,3% in July 2026, down from 5,0% in June 2026.' https://www.statssa.gov.za/publications/P0141/P0141July2026.pdf",
+      "note": "A year-on-year index change, so effective annual by construction."
+    },
+    {
+      "id": "get-living-annuity-min-record",
+      "fn": "get",
+      "args": ["livingAnnuity.minPct"],
+      "expect": {
+        "value": 0.025,
+        "unit": "fraction",
+        "tier": "law",
+        "confidence": "verified",
+        "asOf": "2009-03-11",
+        "editable": true
+      },
+      "tol": 0,
+      "unit": "record",
+      "source": "Government Notice 290, Government Gazette 32005, signed 11 March 2009 by the Minister of Finance; the notice withdrew and replaced all prior notices, which is why the as-of stamp is the notice date and not a tax year.",
+      "note": "tier 'law' is the assertion under test: a gazette stands behind this figure, so a UI may render it differently from a guess."
+    },
+    {
+      "id": "get-volatility-is-an-unsourced-assumption",
+      "fn": "get",
+      "args": ["assumption.volatility"],
+      "expect": {
+        "tier": "assumption",
+        "confidence": "unverified",
+        "sourceUrl": null,
+        "unit": "annual-stdev",
+        "editable": true
+      },
+      "tol": 0,
+      "unit": "record",
+      "source": "The research brief for this build states plainly that volatility has no default anywhere in the research and no published figure to anchor it; the required shape for such a record is tier 'assumption', confidence 'unverified', and no source link.",
+      "note": "sourceUrl must be null rather than a plausible link. A Monte Carlo spread is a pure function of sigma, so a fabricated citation here would launder a guess into a finding."
+    },
+    {
+      "id": "get-typical-drawdown-carries-its-convention",
+      "fn": "get",
+      "args": ["assumption.typicalDrawdown"],
+      "expect": {
+        "tier": "assumption",
+        "confidence": "unverified",
+        "sourceUrl": null,
+        "unit": "withdrawal-rate",
+        "convention": { "frequency": "monthly", "timing": "advance" }
+      },
+      "tol": 0,
+      "unit": "record",
+      "source": "Review correction (c) in the build brief: a withdrawal rate without a stated frequency and timing has four defensible values, so the convention must be stamped onto the number itself. The regulated band it sits inside comes from Government Notice 290, Government Gazette 32005.",
+      "note": "There is no regulated or official 'typical' drawdown. 4% is conservative, inside the 2.5%-17.5% band, and must never be rendered as a recommendation."
+    },
+    {
+      "id": "taxtable-income-second-bracket",
+      "fn": "taxTable",
+      "args": ["2026/27"],
+      "pick": "income.1",
+      "expect": { "from": 245100, "to": 383100, "base": 44118, "rate": 0.26 },
+      "tol": 0,
+      "unit": "bracket",
+      "source": "Budget 2026 Tax Guide / SARS rates of tax for individuals, 2026/27: '245 101 - 383 100: 44 118 + 26% of taxable income above 245 100'. https://www.sars.gov.za/tax-rates/income-tax/rates-of-tax-for-individuals/",
+      "note": "`from` is 245100, not 245101: rows cover the half-open interval (from, to], so the base amount is measured over 245100 and an income of exactly 245100 falls in the lower bracket."
+    },
+    {
+      "id": "taxtable-income-first-bracket-ceiling",
+      "fn": "taxTable",
+      "args": ["2026/27"],
+      "pick": "income.0.to",
+      "expect": 245100,
+      "tol": 0,
+      "unit": "ZAR",
+      "source": "SARS 2026/27 table, first bracket '1 - 245 100: 18% of taxable income'. https://www.sars.gov.za/tax-rates/income-tax/rates-of-tax-for-individuals/",
+      "note": "The boundary case the whole convention exists for. Taxable income of exactly R245,100 is 18% flat, R44,118, and belongs to this row."
+    },
+    {
+      "id": "taxtable-retirement-third-band",
+      "fn": "taxTable",
+      "args": ["2026/27"],
+      "pick": "retirementLumpSum.2",
+      "expect": { "from": 770000, "to": 1155000, "base": 39600, "rate": 0.27 },
+      "tol": 0,
+      "unit": "bracket",
+      "source": "SARS retirement lump sum benefits table, 2026/27 ('No changes' since the 2024 tax year): '770 001 - 1 155 000: 39 600 + 27% of taxable income above 770 000'. https://www.sars.gov.za/tax-rates/income-tax/retirement-lump-sum-benefits/",
+      "note": "Base chains exactly: 0.18 x (770000 - 550000) = 39600."
+    },
+    {
+      "id": "taxtable-withdrawal-first-taxable-band",
+      "fn": "taxTable",
+      "args": ["2026/27"],
+      "pick": "withdrawalLumpSum.1",
+      "expect": { "from": 27500, "to": 726000, "base": 0, "rate": 0.18 },
+      "tol": 0,
+      "unit": "bracket",
+      "source": "SARS withdrawal (pre-retirement) lump sum benefits table, 2026/27: '27 501 - 726 000: 18% of taxable income above 27 500'. https://www.sars.gov.za/tax-rates/income-tax/retirement-lump-sum-benefits/",
+      "note": "R27,500 tax free, not R550,000. Mixing the withdrawal and retirement tables is the most expensive confusion available in this domain."
+    },
+    {
+      "id": "taxtable-refuses-an-unknown-year",
+      "fn": "taxTable",
+      "args": ["2024/25"],
+      "expect": { "throws": "AssumptionError", "messageMatches": "No tax table is stored for the 2024/25 tax year" },
+      "tol": 0,
+      "unit": "refusal",
+      "source": "Budget 2025 left the individual brackets unchanged while Budget 2026 adjusted them for inflation, so brackets cannot be extrapolated from a neighbouring year; the house rule is to refuse rather than guess.",
+      "note": "A guessed bracket table would produce a confident wrong answer, which is worse than no answer."
+    },
+    {
+      "id": "validate-passes-on-the-shipped-registry",
+      "fn": "validate",
+      "args": [],
+      "pick": "ok",
+      "expect": true,
+      "tol": 0,
+      "unit": "flag",
+      "source": "House rule 2 of the build brief: every tax bracket, statutory limit and 'typical' assumption carries {value, unit, asOf, sourceUrl, confidence, note} and must be editable. validate() is that rule expressed as code.",
+      "note": "The registry is the thing under test here, not the checker."
+    },
+    {
+      "id": "validate-refuses-an-assumption-wearing-a-source",
+      "fn": "validate",
+      "args": [
+        [
+          {
+            "id": "fake.return",
+            "label": "Expected return",
+            "value": 0.09,
+            "unit": "rate-per-year",
+            "rateBasis": "effective",
+            "asOf": "2026-09-10",
+            "sourceUrl": "https://example.org/looks-official",
+            "confidence": "verified",
+            "tier": "assumption",
+            "note": "A forecast dressed up with a link to something that does not forecast it.",
+            "editable": true,
+            "min": 0,
+            "max": 1
+          }
+        ]
+      ],
+      "expect": { "throws": "AssumptionError", "messageMatches": "break the sourcing rule" },
+      "tol": 0,
+      "unit": "refusal",
+      "source": "House rule 2: a number presented as authoritative that cannot be sourced is forbidden. An assumption carrying a citation and a 'verified' stamp is precisely that failure, so the checker must reject it.",
+      "note": "Two violations in one record: a non-null sourceUrl and a confidence other than 'unverified'."
+    },
+    {
+      "id": "withoverrides-substitutes-the-sarb-point-target",
+      "fn": "withOverrides",
+      "args": [{ "assumption.inflation": 0.03 }],
+      "pick": ["values", "assumption.inflation"],
+      "expect": 0.03,
+      "tol": 0,
+      "unit": "rate-per-year",
+      "source": "SARB: 'In 2025, it was revised to a point target of 3%, plus or minus 1 percentage point.' https://www.resbank.co.za/en/home/what-we-do/monetary-policy - substituted for the 4.5% judgement default. The expectation is the substituted input itself, which is what an override means.",
+      "note": "The 4.5% default is a judgement between the 4.3% July print and the 3% target. All three are defensible; only one may be the default."
+    },
+    {
+      "id": "withoverrides-refuses-a-value-outside-the-range",
+      "fn": "withOverrides",
+      "args": [{ "livingAnnuity.maxPct": 1.5 }],
+      "expect": { "throws": "AssumptionError", "messageMatches": "must be between" },
+      "tol": 0,
+      "unit": "refusal",
+      "source": "House rule 3: refuse rather than guess. A drawdown fraction of 1.5 means 150% of capital a year, outside the record's declared range of 0 to 1.",
+      "note": "Refused rather than clamped. Clamping would show a number the user did not type as though they had."
+    },
+    {
+      "id": "withoverrides-refuses-to-legalise-crypto",
+      "fn": "withOverrides",
+      "args": [{ "reg28.crypto": 0.05 }],
+      "expect": { "throws": "AssumptionError", "messageMatches": "fixed at 0 by law" },
+      "tol": 0,
+      "unit": "refusal",
+      "source": "Regulation 28 subregulation 3(k) as substituted by Notice 2230, Government Gazette 46649, 1 July 2022: 'A fund may not invest in crypto-assets.' https://www.treasury.gov.za/comm_media/press/2022/2022070501%20Published%20Amendments%20to%20Reg%2028.pdf",
+      "note": "min equals max equals zero. The field still exists so a compliance screen can show what it is testing against."
+    },
+    {
+      "id": "withoverrides-refuses-an-unregistered-id",
+      "fn": "withOverrides",
+      "args": [{ "assumption.magicNumber": 0.07 }],
+      "expect": { "throws": "AssumptionError", "messageMatches": "There is no assumption called" },
+      "tol": 0,
+      "unit": "refusal",
+      "source": "House rule 2: every figure the calculators use is registered with a source and an as-of stamp, so an unregistered id is a missing record rather than a typo to be tolerated.",
+      "note": "Silently accepting an unknown key is how a number with no provenance enters a calculation."
+    },
+    {
+      "id": "globaldefault-inflation-is-unique",
+      "fn": "globalDefault",
+      "args": ["inflation"],
+      "pick": "id",
+      "expect": "assumption.inflation",
+      "tol": 0,
+      "unit": "id",
+      "source": "The build brief requires the three-way inflation disagreement (4.3% July print, 3% point target, 4.5% judgement) to resolve to ONE global default with the other two visible as anchors, because two calculators disagreeing on inflation diverge by roughly a third of the answer over twenty years.",
+      "note": "globalDefault() refuses if a quantity ever acquires a second default."
+    },
+    {
+      "id": "effectiveannual-of-a-nominal-rate-compounded-monthly",
+      "fn": "effectiveAnnual",
+      "args": ["rates.prime"],
+      "expect": 0.11020345045182345,
+      "tol": 1e-12,
+      "unit": "rate-per-year",
+      "source": "Definition of a nominal annual rate compounded monthly: (1 + 0.105/12)^12 - 1. Computed independently in Python from the 10.5% prime figure, giving 0.11020345045182345.",
+      "note": "The i/12 trap in one line: 10.5% nominal compounded monthly is 11.02% effective. A record that did not declare its basis could not be converted at all."
+    },
+    {
+      "id": "effectiveannual-of-a-declared-effective-rate",
+      "fn": "effectiveAnnual",
+      "args": ["assumption.nominalReturn"],
+      "expect": 0.09,
+      "tol": 0,
+      "unit": "rate-per-year",
+      "source": "Definition of an effective annual rate: R1 grows to R1.09 over one year, so the effective annual equivalent of a rate already declared effective is the rate itself.",
+      "note": "The 9% planning return is declared effective, not nominal. The two readings differ by 38 basis points."
+    },
+    {
+      "id": "bytier-statistic-returns-only-statistics",
+      "fn": "byTier",
+      "args": ["statistic"],
+      "pick": "0.tier",
+      "expect": "statistic",
+      "tol": 0,
+      "unit": "tier",
+      "source": "The build brief requires the three tiers to be distinguishable in the data rather than by UI convention, so a filter on tier is part of the contract.",
+      "note": "Statistic-tier records additionally carry a next-release stamp, because they go stale on a published schedule."
+    },
+    {
+      "id": "canonical-string-pins-the-tax-year",
+      "fn": "canonicalActiveString",
+      "args": [{ "values": { "a": 1 }, "taxYear": "2026/27" }],
+      "expect": "av2|y=2026/27|a=1",
+      "tol": 0,
+      "unit": "string",
+      "source": "The canonicalisation documented on the function, written out by hand: version tag 'av2', then y= and the pinned tax year, then the sorted id=value pairs. The year is in the string because a set carries tables for more than one year (s11f.annualCapPrior and tfsa.annualLimitPrior exist so a projection can span them), so which year is pinned is part of the basis of the run.",
+      "note": "Under av1 the year was absent, so two sets differing only in the year they pinned produced byte-identical strings and one stamp for two different calculations."
+    },
+    {
+      "id": "activehash-pins-the-tax-year",
+      "fn": "activeHash",
+      "args": [{ "values": { "a": 1 }, "taxYear": "2027/28" }],
+      "expect": "av2-14d0e8j",
+      "tol": 0,
+      "unit": "string",
+      "source": "FNV-1a 32-bit of 'av2|y=2027/28|a=1' is 2440500499, computed with an independent Python implementation of Noll's published algorithm; 2440500499 in base 36 is 14d0e8j, already seven characters. The companion case above pins 2026/27, whose digest is 69649219 -> 015gtoj, so the two years demonstrably do not collide.",
+      "note": "Derived from the published hash specification and the documented canonicalisation, in a different language, so it is a statement about the algorithm rather than a snapshot of the module."
+    },
+    {
+      "id": "fnv1a32-empty-string",
+      "fn": "fnv1a32",
+      "args": [""],
+      "expect": 2166136261,
+      "tol": 0,
+      "unit": "uint32",
+      "source": "FNV-1a 32-bit offset basis, 0x811c9dc5 = 2166136261, from Landon Curt Noll's reference material at http://www.isthe.com/chongo/tech/comp/fnv/ ; reproduced with an independent Python implementation of the published algorithm.",
+      "note": "The empty string returns the offset basis unchanged, which is the cheapest check that the loop was entered zero times and the basis is right."
+    },
+    {
+      "id": "fnv1a32-letter-a",
+      "fn": "fnv1a32",
+      "args": ["a"],
+      "expect": 3826002220,
+      "tol": 0,
+      "unit": "uint32",
+      "source": "Published FNV-1a 32-bit test vector: fnv1a32('a') = 0xe40c292c = 3826002220 (Noll, http://www.isthe.com/chongo/tech/comp/fnv/); reproduced with an independent Python implementation.",
+      "note": "One round of xor-then-multiply. Catches a hash that multiplies before it xors, which is FNV-1 rather than FNV-1a."
+    },
+    {
+      "id": "fnv1a32-foobar",
+      "fn": "fnv1a32",
+      "args": ["foobar"],
+      "expect": 3214735720,
+      "tol": 0,
+      "unit": "uint32",
+      "source": "Published FNV-1a 32-bit test vector: fnv1a32('foobar') = 0xbf9cf968 = 3214735720 (Noll, http://www.isthe.com/chongo/tech/comp/fnv/); reproduced with an independent Python implementation.",
+      "note": "Six rounds, enough for the 32-bit wrap to matter, which is where a shift-based multiply usually goes wrong."
+    },
+    {
+      "id": "canonical-string-of-a-plain-map",
+      "fn": "canonicalActiveString",
+      "args": [{ "b": 2, "a": 1 }],
+      "expect": "av2|y=|a=1;b=2",
+      "tol": 0,
+      "unit": "string",
+      "source": "The canonicalisation documented on the function: version tag 'av2', then the pinned tax year as y=<year>, then id=value pairs sorted by id and joined with ';'. Written out by hand from that rule; the input is given out of order so the sort is under test, and a plain map pins no year so the year field is empty.",
+      "note": "A hash whose input cannot be inspected cannot be checked by anyone but its author, which is why the string is exported."
+    },
+    {
+      "id": "activehash-of-a-plain-map",
+      "fn": "activeHash",
+      "args": [{ "a": 1, "b": 2 }],
+      "expect": "av2-0iilorx",
+      "tol": 0,
+      "unit": "string",
+      "source": "FNV-1a 32-bit of the canonical string 'av2|y=|a=1;b=2' is 1119636141, computed with an independent Python implementation of Noll's published algorithm (verified against his vectors for '', 'a' and 'foobar', and against the earlier av1 string 'av1|a=1;b=2' -> 752516362 -> cg11ca); 1119636141 in base 36 is iilorx, padded to seven characters and prefixed with the canonicalisation version.",
+      "note": "Derived from the published hash specification and the documented canonicalisation, in a different language, so it is a statement about the algorithm rather than a snapshot."
+    },
+    {
+      "id": "get-inflation-floor-is-an-unsourced-model-setting",
+      "fn": "get",
+      "args": ["assumption.inflationFloor"],
+      "expect": {
+        "value": -0.2,
+        "unit": "rate-per-year",
+        "rateBasis": "effective",
+        "tier": "assumption",
+        "confidence": "unverified",
+        "sourceUrl": null,
+        "editable": true
+      },
+      "tol": 0,
+      "unit": "record",
+      "source": "The integration brief for the Monte Carlo: risk.js requires inflationFloor explicitly and has no default, and the registry record that supplies it is specified as tier 'assumption', confidence 'unverified', value -0.20, unit 'rate-per-year', with no source link, because no published figure exists for the worst annual deflation a simulation should be allowed to draw.",
+      "note": "A truncation of the model's own normal inflation draw, not a claim about the world. Year-on-year CPI changes are effective annual rates, so the floor on them is too."
+    }
+  ]
+}

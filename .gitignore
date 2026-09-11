@@ -1,0 +1,15 @@
+# The name-guard patterns themselves. Never commit this — it is the one file
+# that, by design, contains every string the guard exists to keep out.
+.nameguard
+
+# Build output. dist/index.html is generated from src/ by scripts/build.mjs.
+# Committing it would give the repo two sources of truth that silently diverge,
+# and the divergence would only show up in production.
+dist/
+
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

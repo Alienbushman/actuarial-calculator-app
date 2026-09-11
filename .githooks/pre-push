@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Pre-push name guard — the enforcement point for CLAUDE.md's first
+# non-negotiable.
+#
+# WHY PRE-PUSH AND NO CI. CI fires after the push. For a LEAK guard that is
+# close to worthless: once the commit is on a third party's servers you cannot
+# reliably unpublish it, and force-push does not dependably remove unreachable
+# objects. A workflow would also need the forbidden strings as repository
+# secrets, i.e. uploading the very strings being protected in order to protect
+# them. This is the last point at which the leak can still be prevented rather
+# than merely detected.
+#
+# TRACKED ON PURPOSE, in .githooks/ rather than .git/hooks/, so it is reviewable
+# and travels with the repo. Git will not enable it by itself, so each clone
+# runs `scripts/install-hooks.sh` once.
+#
+# FAILS CLOSED. Any non-zero exit from nameguard.sh refuses the push, including
+# exit 2 for a missing or empty .nameguard. A guard that passes when it cannot
+# read its own patterns is worse than no guard, because it reads as green.
+set -uo pipefail
+
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+if [ ! -f scripts/nameguard.sh ]; then
+  echo "pre-push: scripts/nameguard.sh is missing — refusing the push." >&2
+  echo "  The guard cannot run, so this push cannot be shown to be clean." >&2
+  exit 1
+fi
+
+bash scripts/nameguard.sh
+rc=$?
+
+if [ "$rc" -ne 0 ]; then
+  {
+    echo
+    echo "pre-push: REFUSED — the name guard did not pass (exit ${rc})."
+    echo
+    if [ "$rc" -eq 2 ]; then
+      echo "  Exit 2 means the guard could not read its patterns (.nameguard missing"
+      echo "  or empty). That is a refusal, not a pass: an unrunnable guard proves"
+      echo "  nothing. Copy .nameguard.example to .nameguard and fill it in."
+    else
+      echo "  A forbidden string was found. Do NOT rewrite history autonomously to"
+      echo "  clear this — flag it to the operator (CLAUDE.md, name guard)."
+    fi
+    echo
+    echo "  This hook is the last point at which a leak can be prevented rather"
+    echo "  than merely discovered. Nothing automated runs behind it."
+  } >&2
+  exit "$rc"
+fi
+
+exit 0

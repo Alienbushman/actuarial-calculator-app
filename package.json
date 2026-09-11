@@ -1,0 +1,16 @@
+{
+  "name": "actuarial-calculator-app",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Actuarial and retirement calculators. One self-contained page, no dependencies.",
+  "scripts": {
+    "build": "node scripts/build.js",
+    "test": "node --test",
+    "serve": "node scripts/serve.js",
+    "check": "node scripts/build.js && node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

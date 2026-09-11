@@ -1,0 +1,12 @@
+# Copy to .nameguard (which is gitignored) and fill in.
+#
+# Comma-separated, case-insensitive. These are the strings that must never
+# appear in a tracked file, a tracked filename, or commit metadata.
+#
+# They are NOT written into this repo. A guard that spells out what it guards is
+# itself the leak — that indirection is the whole point of this file.
+#
+# Include: the operator's real first name and surname (and any variants or
+# run-together forms), the home address, and the erf number.
+#
+FORBIDDEN_NAMES=firstname,surname,firstnamesurname

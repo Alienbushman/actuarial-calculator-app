@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0c18">
+<meta name="color-scheme" content="dark light">
+<title>Actuarial Calculator</title>
+<meta name="description" content="Retirement, savings, drawdown, debt and life-contingency calculators for South Africa. Everything in today's money, with every assumption dated and sourced.">
+<!-- The favicon is inline bytes, not a fetch: the page must render with no
+     network at all, including from file://. -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0c18'/%3E%3Cpath d='M6 23L12 10l4 8 3-4 5 9' fill='none' stroke='%236eb4ff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<!--INLINE:STAMP-->
+<!--INLINE:CSS-->
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="hdr">
+  <span class="hdr__brand">
+    <svg width="20" height="20" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M6 23L12 10l4 8 3-4 5 9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <span>Actuarial</span>
+  </span>
+
+  <span class="hdr__spacer"></span>
+
+  <button class="searchbtn" id="open-palette" type="button" aria-haspopup="dialog">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+      <circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>
+    </svg>
+    <span>Search calculators</span>
+    <kbd>Ctrl K</kbd>
+  </button>
+
+  <button class="btn" id="open-assumptions" type="button" title="Global assumptions (Ctrl+,)">
+    Assumptions <span class="chip chip--assumption" id="asm-count">0</span>
+  </button>
+
+  <button class="btn" id="toggle-view" type="button" aria-pressed="false"
+          title="Swap which figure is shown large">Real</button>
+
+  <button class="btn btn--ghost" id="toggle-theme" type="button" title="Light / dark">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
+    </svg>
+  </button>
+</header>
+
+<div class="shell">
+  <nav class="rail" id="rail" aria-label="Calculators"></nav>
+  <main class="main" id="main" tabindex="-1"></main>
+</div>
+
+<!-- Command palette -->
+<div class="pal" id="palette" hidden role="dialog" aria-modal="true" aria-label="Search calculators">
+  <div class="pal__box">
+    <input class="pal__input" id="pal-input" type="text" autocomplete="off" spellcheck="false"
+           placeholder="Search — try &quot;bond&quot;, &quot;how long will my money last&quot;, &quot;lump sum tax&quot;" aria-controls="pal-list">
+    <ul class="pal__list" id="pal-list" role="listbox" aria-label="Results"></ul>
+  </div>
+</div>
+
+<!-- Global assumptions drawer -->
+<div class="drawer" id="drawer" hidden role="dialog" aria-modal="true" aria-label="Global assumptions">
+  <div class="drawer__panel">
+    <div class="drawer__head">
+      <h2>Assumptions</h2>
+      <button class="btn" id="asm-reset" type="button">Reset all</button>
+      <button class="btn btn--ghost" id="asm-close" type="button" aria-label="Close">✕</button>
+    </div>
+    <p style="color:var(--text-dim);font-size:0.86rem;max-width:60ch">
+      Every number below feeds every calculator. They come in three kinds, and the
+      difference matters more than the values do.
+    </p>
+    <p style="font-size:0.82rem;color:var(--text-muted);max-width:62ch">
+      <span class="chip chip--law">law</span> has a gazette or a SARS table behind it.
+      <span class="chip chip--statistic">published</span> is a real measurement that
+      goes stale on a known schedule.
+      <span class="chip chip--assumption">assumption</span> has no source at all —
+      it is a guess, and over twenty years it moves the answer more than the law does.
+    </p>
+    <div id="asm-body"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden role="status"></div>
+
+<!--INLINE:JS-->
+</body>
+</html>

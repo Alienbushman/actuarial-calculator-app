@@ -1,0 +1,494 @@
+{
+  "topic": "satax",
+  "taxYear": "2026/27",
+  "note": "Worked examples for South African income tax, section 11F relief, the two lump sum tables, the two-pot savings withdrawal and the de minimis commutation thresholds. Every expected figure is arithmetic on a published table, done by hand and written down here before the module existed. No expected value was taken from running the module. Fifteen of these sources also cited 'sa-rules.json worked example Case A/B/C'; no file of that name exists anywhere in this repository, so the citation could not be followed and has been removed. The arithmetic beside it stands on the published table and is checkable without it.",
+  "conventions": {
+    "rates": "decimal fraction, not percent: 0.41 means 41%",
+    "money": "ZAR unless the field name ends in Cents, in which case integer cents",
+    "brackets": "{from, to, base, rate} where tax(x) = base + rate*(x - from) for from < x <= to; a printed band of '245 101 - 383 100' is stored as from 245100, because that is the figure the published formula subtracts",
+    "argResolution": "any string argument beginning with $ is a path into this file's taxData: \"$\" is the whole bundle, \"$incomeTax.brackets\" is that array"
+  },
+  "taxData": {
+    "taxYear": "2026/27",
+    "incomeTax": {
+      "asOf": "2026-03-01",
+      "sourceUrl": "https://www.treasury.gov.za/documents/National%20Budget/2026/sars/Budget%202026%20Tax%20guide.pdf",
+      "confidence": "high",
+      "note": "Rates of tax for individuals, 1 March 2026 - 28 February 2027. Cross-checked against https://www.sars.gov.za/tax-rates/income-tax/rates-of-tax-for-individuals/. Budget 2026 adjusted these for inflation; the prior year was not adjusted, so this table must never be reused for an earlier tax year.",
+      "brackets": [
+        { "from": 0, "to": 245100, "base": 0, "rate": 0.18 },
+        { "from": 245100, "to": 383100, "base": 44118, "rate": 0.26 },
+        { "from": 383100, "to": 530200, "base": 79998, "rate": 0.31 },
+        { "from": 530200, "to": 695800, "base": 125599, "rate": 0.36 },
+        { "from": 695800, "to": 887000, "base": 185215, "rate": 0.39 },
+        { "from": 887000, "to": 1878600, "base": 259783, "rate": 0.41 },
+        { "from": 1878600, "to": null, "base": 666339, "rate": 0.45 }
+      ],
+      "rebates": {
+        "primary": { "value": 17820, "unit": "ZAR", "asOf": "2026-03-01", "sourceUrl": "https://www.treasury.gov.za/documents/National%20Budget/2026/sars/Budget%202026%20Tax%20guide.pdf", "confidence": "high", "note": "Primary rebate, all ages." },
+        "secondary": { "value": 9765, "unit": "ZAR", "asOf": "2026-03-01", "sourceUrl": "https://www.treasury.gov.za/documents/National%20Budget/2026/sars/Budget%202026%20Tax%20guide.pdf", "confidence": "high", "note": "Additional rebate, 65 and older." },
+        "tertiary": { "value": 3249, "unit": "ZAR", "asOf": "2026-03-01", "sourceUrl": "https://www.treasury.gov.za/documents/National%20Budget/2026/sars/Budget%202026%20Tax%20guide.pdf", "confidence": "high", "note": "Additional rebate, 75 and above." },
+        "secondaryFromAge": { "value": 65, "unit": "years", "asOf": "2026-03-01", "sourceUrl": "https://www.treasury.gov.za/documents/National%20Budget/2026/sars/Budget%202026%20Tax%20guide.pdf", "confidence": "high", "note": "'65 and older' - inclusive." },
+        "tertiaryFromAge": { "value": 75, "unit": "years", "asOf": "2026-03-01", "sourceUrl": "https://www.treasury.gov.za/documents/National%20Budget/2026/sars/Budget%202026%20Tax%20guide.pdf", "confidence": "high", "note": "'75 and above' - inclusive." }
+      }
+    },
+    "retirementLumpSum": {
+      "asOf": "2026-03-01",
+      "sourceUrl": "https://www.sars.gov.za/tax-rates/income-tax/retirement-lump-sum-benefits/",
+      "confidence": "high",
+      "note": "Retirement and severance benefit table, unchanged since the 2024 tax year. NOT the withdrawal table.",
+      "brackets": [
+        { "from": 0, "to": 550000, "base": 0, "rate": 0 },
+        { "from": 550000, "to": 770000, "base": 0, "rate": 0.18 },
+        { "from": 770000, "to": 1155000, "base": 39600, "rate": 0.27 },
+        { "from": 1155000, "to": null, "base": 143550, "rate": 0.36 }
+      ]
+    },
+    "withdrawalLumpSum": {
+      "asOf": "2026-03-01",
+      "sourceUrl": "https://www.sars.gov.za/tax-rates/income-tax/retirement-lump-sum-benefits/",
+      "confidence": "high",
+      "note": "Pre-retirement withdrawal benefit table, unchanged since the 2024 tax year. Its tax-free first band is a small fraction of the retirement table's, and mixing the two is the most expensive error available here.",
+      "brackets": [
+        { "from": 0, "to": 27500, "base": 0, "rate": 0 },
+        { "from": 27500, "to": 726000, "base": 0, "rate": 0.18 },
+        { "from": 726000, "to": 1089000, "base": 125730, "rate": 0.27 },
+        { "from": 1089000, "to": null, "base": 223740, "rate": 0.36 }
+      ]
+    },
+    "section11F": {
+      "percentageLimit": { "value": 0.275, "unit": "decimal fraction", "asOf": "2026-03-01", "sourceUrl": "https://www.treasury.gov.za/documents/National%20Budget/2026/sars/Budget%202026%20Tax%20guide.pdf", "confidence": "high", "note": "27.5% of the greater of remuneration or taxable income." },
+      "annualCap": { "value": 430000, "unit": "ZAR", "asOf": "2026-03-01", "sourceUrl": "https://www.treasury.gov.za/documents/National%20Budget/2026/sars/Budget%202026%20Tax%20guide.pdf", "confidence": "high", "note": "Raised from R350 000 with effect from 1 March 2026. The SARS s11F FAQ page still shows R350 000 and is stamped 10 March 2021 - it is stale." },
+      "thirdLegBasis": { "value": "act", "unit": "enum act|taxGuide", "asOf": "2026-03-01", "sourceUrl": "https://www.treasury.gov.za/documents/National%20Budget/2026/sars/Budget%202026%20Tax%20guide.pdf", "confidence": "medium", "note": "s11F(2)(c) limits the deduction to taxable income before the inclusion of any taxable capital gain; the Budget tax guide compresses this to 27.5% of that figure. The two bind differently for anyone with a large capital gain. 'act' applies the Act's reading and is the default; the toggle is deliberately exposed." }
+    },
+    "twoPot": {
+      "minimumWithdrawal": { "value": 2000, "unit": "ZAR", "asOf": "2024-09-01", "sourceUrl": "https://www.sars.gov.za/two-pot-retirement-system/", "confidence": "high", "note": "A minimum of R2 000 per savings withdrawal." },
+      "withdrawalsPerTaxYear": { "value": 1, "unit": "count", "asOf": "2024-09-01", "sourceUrl": "https://www.sars.gov.za/two-pot-retirement-system/", "confidence": "high", "note": "Once every tax year, 1 March to end February - not the calendar year." }
+    },
+    "deMinimis": {
+      "annuitisationThreshold": { "value": 360000, "unit": "ZAR", "asOf": "2026-03-01", "sourceUrl": "https://www.sars.gov.za/latest-news/tax-directives-legislative-changes-and-system-enhancements/", "confidence": "high", "note": "Raised from R247 500 with effect from 1 March 2026. Most third-party calculators still show R247 500." },
+      "maxCashFraction": { "value": 0.3333333333333333, "unit": "fraction of the retirement interest", "asOf": "2026-03-01", "sourceUrl": "https://www.sars.gov.za/latest-news/tax-directives-legislative-changes-and-system-enhancements/", "confidence": "high", "note": "One third. Stored as the nearest double to 1/3; amounts are rounded to whole cents after multiplication." },
+      "livingAnnuityCommutationThreshold": { "value": 150000, "unit": "ZAR", "asOf": "2026-03-01", "sourceUrl": "https://www.sars.gov.za/latest-news/tax-directives-legislative-changes-and-system-enhancements/", "confidence": "high", "note": "Paragraph (c) living annuity commutation value, raised from R125 000 by Notice 7289 in Government Gazette 54399 of 23 March 2026, with effect from 1 March 2026." }
+    }
+  },
+  "cases": [
+    {
+      "id": "wiring-from-the-assumptions-store",
+      "fn": "taxDataFromAssumptions",
+      "args": {
+        "taxTable": {
+          "taxYear": "2026/27",
+          "income": "$incomeTax.brackets",
+          "rebates": { "primary": 17820, "secondary": 9765, "tertiary": 3249, "secondaryFromAge": 65, "tertiaryFromAge": 75 },
+          "retirementLumpSum": "$retirementLumpSum.brackets",
+          "withdrawalLumpSum": "$withdrawalLumpSum.brackets"
+        },
+        "values": {
+          "s11f.percentageLimit": 0.275,
+          "s11f.annualCap": 430000,
+          "s11f.thirdLegExcludesCapitalGain": 1,
+          "twoPot.minimumWithdrawal": 2000,
+          "twoPot.withdrawalsPerTaxYear": 1,
+          "retirement.deMinimisThreshold": 360000,
+          "retirement.maxCashFraction": 0.3333333333333333,
+          "livingAnnuity.commutationThreshold": 150000
+        }
+      },
+      "expect": {
+        "taxYear": "2026/27",
+        "section11F": { "percentageLimit": 0.275, "annualCap": 430000, "thirdLegBasis": "act" },
+        "twoPot": { "minimumWithdrawal": 2000, "withdrawalsPerTaxYear": 1 },
+        "deMinimis": { "annuitisationThreshold": 360000, "maxCashFraction": 0.3333333333333333, "livingAnnuityCommutationThreshold": 150000 }
+      },
+      "tol": 0,
+      "unit": "mapping",
+      "source": "Identifier-by-identifier mapping between the figures published by the assumptions store (s11f.annualCap R430 000 from the Budget 2026 Tax Guide; retirement.deMinimisThreshold R360 000 and livingAnnuity.commutationThreshold R150 000 from the SARS tax directives changes page; twoPot.minimumWithdrawal R2 000 from the SARS two-pot page) and the field names this module reads. The setting 1 on the section 11F third-limit switch is the Act's reading.",
+      "note": "The seam between the store that owns the figures and the module that owns the arithmetic. A rename on either side fails here rather than silently producing an undefined that some branch treats as zero."
+    },
+    {
+      "id": "chain-income-tax-table",
+      "fn": "assertBracketChain",
+      "args": { "brackets": "$incomeTax.brackets", "options": { "label": "income tax table" } },
+      "expect": { "ok": true, "brackets": 7, "linksChecked": 6 },
+      "tol": 0,
+      "unit": "boolean / count",
+      "source": "Arithmetic on the Budget 2026 Tax Guide individual table: 0 + 0.18*245100 = 44118; 44118 + 0.26*138000 = 79998; 79998 + 0.31*147100 = 125599; 125599 + 0.36*165600 = 185215; 185215 + 0.39*191200 = 259783; 259783 + 0.41*991600 = 666339. All six links reproduce the printed base amounts.",
+      "note": "The cheapest defence against a mistyped bracket, and the one that still works on a table a user has edited."
+    },
+    {
+      "id": "chain-retirement-lump-sum-table",
+      "fn": "assertBracketChain",
+      "args": { "brackets": "$retirementLumpSum.brackets", "options": { "label": "retirement lump sum tax table" } },
+      "expect": { "ok": true, "brackets": 4, "linksChecked": 3 },
+      "tol": 0,
+      "unit": "boolean / count",
+      "source": "Arithmetic on the SARS retirement lump sum benefits table: 0 + 0*550000 = 0; 0 + 0.18*220000 = 39600; 39600 + 0.27*385000 = 143550.",
+      "note": "Chain verified on all three links against the published base amounts."
+    },
+    {
+      "id": "chain-withdrawal-lump-sum-table",
+      "fn": "assertBracketChain",
+      "args": { "brackets": "$withdrawalLumpSum.brackets", "options": { "label": "withdrawal lump sum tax table" } },
+      "expect": { "ok": true, "brackets": 4, "linksChecked": 3 },
+      "tol": 0,
+      "unit": "boolean / count",
+      "source": "Arithmetic on the SARS withdrawal benefits table: 0 + 0*27500 = 0; 0 + 0.18*698500 = 125730; 125730 + 0.27*363000 = 223740.",
+      "note": "A different table from the retirement one, checked separately on purpose."
+    },
+    {
+      "id": "bracket-for-boundary-uses-lower-bracket",
+      "fn": "bracketFor",
+      "args": { "brackets": "$incomeTax.brackets", "amount": 245100 },
+      "expect": { "index": 0 },
+      "tol": 0,
+      "unit": "bracket index",
+      "source": "Budget 2026 Tax Guide: the 18% band runs to 245 100 and the 26% band starts at 245 101, so an income of exactly 245 100 is still in the 18% band.",
+      "note": "The classic off-by-one. Picking the upper bracket here reports a 26% marginal rate to someone whose next rand is taxed at 18%."
+    },
+    {
+      "id": "bracket-tax-cents-1021000",
+      "fn": "bracketTaxCents",
+      "args": { "brackets": "$incomeTax.brackets", "amount": 1021000 },
+      "expect": 31472300,
+      "tol": 0,
+      "unit": "integer cents",
+      "source": "Budget 2026 Tax Guide, 887 001 - 1 878 600 band: 259 783 + 0.41*(1 021 000 - 887 000) = 259 783 + 54 940 = R314 723.00, before rebates.",
+      "note": "Tax before rebates, in cents, so that differences taken against it are exact integers."
+    },
+    {
+      "id": "bracket-delta-cents-retirement-aggregate",
+      "fn": "bracketDeltaCents",
+      "args": { "brackets": "$retirementLumpSum.brackets", "base": 300000, "extra": 1000000 },
+      "expect": 19575000,
+      "tol": 0,
+      "unit": "integer cents",
+      "source": "SARS retirement lump sum table with the aggregation rule: T(1 300 000) = 143 550 + 0.36*145 000 = 195 750; T(300 000) = 0; difference R195 750.00.",
+      "note": "The aggregation rule is the calculation, not a footnote."
+    },
+    {
+      "id": "income-tax-1021000-age-40",
+      "fn": "incomeTax",
+      "args": { "taxableIncome": 1021000, "age": 40, "taxData": "$" },
+      "expect": {
+        "taxYear": "2026/27",
+        "taxBeforeRebates": 314723,
+        "rebatesApplied": 17820,
+        "taxPayable": 296903,
+        "marginalRate": 0.41,
+        "marginalRateOnNextRand": 0.41,
+        "taxThreshold": 99000,
+        "effectiveRate": 0.29080
+      },
+      "tol": { "default": 0.005, "effectiveRate": 0.00001 },
+      "unit": "ZAR, decimal fraction",
+      "source": "Budget 2026 Tax Guide: 259 783 + 0.41*(1 021 000 - 887 000) = 314 723, less the R17 820 primary rebate = R296 903.00. Effective rate 296 903/1 021 000 = 29.079%.",
+      "note": "The spine case that every other worked example in this file leans on."
+    },
+    {
+      "id": "income-tax-740225-age-40",
+      "fn": "incomeTax",
+      "args": { "taxableIncome": 740225, "age": 40, "taxData": "$" },
+      "expect": { "taxBeforeRebates": 202540.75, "taxPayable": 184720.75, "marginalRate": 0.39 },
+      "tol": 0.005,
+      "unit": "ZAR",
+      "source": "Budget 2026 Tax Guide, 695 801 - 887 000 band: 185 215 + 0.39*(740 225 - 695 800) = 185 215 + 17 325.75 = 202 540.75, less R17 820 = R184 720.75.",
+      "note": "The post-deduction income in the section 11F case, one bracket lower than the pre-deduction income."
+    },
+    {
+      "id": "income-tax-at-bracket-boundary",
+      "fn": "incomeTax",
+      "args": { "taxableIncome": 245100, "age": 40, "taxData": "$" },
+      "expect": { "taxBeforeRebates": 44118, "taxPayable": 26298, "marginalRate": 0.18 },
+      "tol": 0,
+      "unit": "ZAR, decimal fraction",
+      "source": "Budget 2026 Tax Guide: 0.18*245 100 = R44 118.00, which is also the printed base amount of the next band; less R17 820 = R26 298.00. The band ends at 245 100, so the marginal rate there is still 18%.",
+      "note": "Exercises the boundary rule and the chain at the same point."
+    },
+    {
+      "id": "income-tax-zero-income",
+      "fn": "incomeTax",
+      "args": { "taxableIncome": 0, "age": 40, "taxData": "$" },
+      "expect": { "taxPayable": 0, "taxBeforeRebates": 0, "marginalRate": 0.18, "marginalRateOnNextRand": 0, "effectiveRate": null, "taxThreshold": 99000 },
+      "tol": 0,
+      "unit": "ZAR, decimal fraction",
+      "source": "Budget 2026 Tax Guide: the first band's rate is 18%, but the R17 820 rebate covers all tax up to R99 000, so the next rand of income at zero income carries no tax at all. Threshold 17 820/0.18 = R99 000.",
+      "note": "Both rates are reported because they answer different questions, and reporting only the bracket rate here would tell someone their next rand costs 18c when it costs nothing."
+    },
+    {
+      "id": "income-tax-threshold-age-65-inclusive",
+      "fn": "incomeTax",
+      "args": { "taxableIncome": 153250, "age": 65, "taxData": "$" },
+      "expect": { "taxBeforeRebates": 27585, "rebatesApplied": 27585, "taxPayable": 0, "taxThreshold": 153250 },
+      "tol": 0,
+      "unit": "ZAR",
+      "source": "Budget 2026 Tax Guide: rebates at 65 are 17 820 + 9 765 = R27 585, and 27 585/0.18 = R153 250, the published threshold for 65 - 74. 'Age 65 and older' is inclusive, so an age of exactly 65 gets the secondary rebate.",
+      "note": "An exclusive comparison here overtaxes everyone on their 65th birthday."
+    },
+    {
+      "id": "income-tax-threshold-age-75-inclusive",
+      "fn": "incomeTax",
+      "args": { "taxableIncome": 171300, "age": 75, "taxData": "$" },
+      "expect": { "taxBeforeRebates": 30834, "rebatesApplied": 30834, "taxPayable": 0, "taxThreshold": 171300 },
+      "tol": 0,
+      "unit": "ZAR",
+      "source": "Budget 2026 Tax Guide: rebates at 75 are 17 820 + 9 765 + 3 249 = R30 834, and 30 834/0.18 = R171 300, the published threshold for 75 and above.",
+      "note": "Same inclusivity trap one tier up."
+    },
+    {
+      "id": "tax-threshold-under-65",
+      "fn": "taxThreshold",
+      "args": { "age": 40, "taxData": "$" },
+      "expect": { "threshold": 99000, "rebates": 17820, "taxYear": "2026/27" },
+      "tol": 0,
+      "unit": "ZAR",
+      "source": "Budget 2026 Tax Guide publishes the under-65 threshold as R99 000, and it equals the primary rebate divided by the first bracket rate: 17 820/0.18.",
+      "note": "Derived by inverting the table rather than by that division, so it survives a user editing the first bracket."
+    },
+    {
+      "id": "tax-delta-clean-marginal",
+      "fn": "taxDelta",
+      "args": { "income": 1021000, "extra": 30000, "age": 40, "taxData": "$" },
+      "expect": { "delta": 12300, "effectiveRateOnExtra": 0.41, "crossesBracket": false },
+      "tol": 0.005,
+      "unit": "ZAR, decimal fraction",
+      "source": "Budget 2026 Tax Guide: T(1 051 000) = 259 783 + 0.41*164 000 = 327 023; T(1 021 000) = 314 723; difference R12 300.00, exactly 41% because the whole R30 000 sits inside one band.",
+      "note": "Rebates cancel in the difference, which is why the answer looks like a flat marginal rate here and does not below the threshold."
+    },
+    {
+      "id": "tax-delta-straddles-a-bracket",
+      "fn": "taxDelta",
+      "args": { "income": 870000, "extra": 30000, "age": 40, "taxData": "$" },
+      "expect": { "delta": 11960, "effectiveRateOnExtra": 0.3986667, "crossesBracket": true },
+      "tol": { "default": 0.005, "effectiveRateOnExtra": 0.0000005 },
+      "unit": "ZAR, decimal fraction",
+      "source": "Budget 2026 Tax Guide: T(900 000) = 259 783 + 0.41*13 000 = 265 113; T(870 000) = 185 215 + 0.39*174 200 = 253 153; difference R11 960.00, an overall 39.867% - neither 39% nor 41%.",
+      "note": "The case that catches any implementation that multiplies by a single marginal rate."
+    },
+    {
+      "id": "s11f-relief-large-contribution",
+      "fn": "section11FRelief",
+      "args": {
+        "remuneration": 1021000,
+        "taxableIncomeBeforeDeduction": 1021000,
+        "taxableCapitalGainIncluded": 0,
+        "contributions": 280775,
+        "carryForwardFromPriorYear": 0,
+        "age": 40,
+        "taxData": "$"
+      },
+      "expect": {
+        "allowableDeduction": 280775,
+        "disallowedCarriedForward": 0,
+        "taxWithoutContribution": 296903,
+        "taxWithContribution": 184720.75,
+        "taxSaving": 112182.25,
+        "netCostOfContribution": 168592.75,
+        "effectiveSubsidyRate": 0.399545,
+        "flatMarginalShortcut": 115117.75,
+        "flatMarginalShortcutOverstatement": 2935.5,
+        "bindingLimit": "percentageOfGreater"
+      },
+      "tol": { "default": 0.005, "effectiveSubsidyRate": 0.000001 },
+      "unit": "ZAR, decimal fraction",
+      "source": "Budget 2026 Tax Guide s11F limits (R430 000 cap; 27.5% of the greater of remuneration or taxable income = 0.275*1 021 000 = 280 775; taxable income before any capital gain = 1 021 000). Tax computed twice on the individual table: R296 903.00 against R184 720.75, a saving of R112 182.25. Quoting the 41% marginal rate gives 0.41*280 775 = R115 117.75, overstating the relief by R2 935.50 because the deduction drops the taxpayer into the 39% band.",
+      "note": "The regression test named in the source material specifically to catch a flat-marginal implementation."
+    },
+    {
+      "id": "s11f-excess-carries-forward",
+      "fn": "section11FRelief",
+      "args": {
+        "remuneration": 2000000,
+        "taxableIncomeBeforeDeduction": 2000000,
+        "taxableCapitalGainIncluded": 0,
+        "contributions": 500000,
+        "carryForwardFromPriorYear": 0,
+        "age": 40,
+        "taxData": "$"
+      },
+      "expect": { "allowableDeduction": 430000, "disallowedCarriedForward": 70000, "bindingLimit": "annualCap" },
+      "tol": 0,
+      "unit": "ZAR",
+      "source": "Budget 2026 Tax Guide: the deduction is limited to the lower of R430 000 or 27.5% of taxable income before a capital gain; 0.275*2 000 000 = 550 000, so the R430 000 cap binds. The R70 000 excess is carried forward to the immediately following year of assessment and deemed contributed then - it is not lost.",
+      "note": "A user interface that calls the excess 'wasted' is factually wrong and will change behaviour."
+    },
+    {
+      "id": "s11f-carry-forward-does-not-invert-the-net-cost",
+      "fn": "section11FRelief",
+      "args": {
+        "remuneration": 1000000,
+        "taxableIncomeBeforeDeduction": 1000000,
+        "taxableCapitalGainIncluded": 0,
+        "contributions": 100000,
+        "carryForwardFromPriorYear": 250000,
+        "age": 40,
+        "taxData": "$"
+      },
+      "expect": {
+        "contributionsAvailable": 350000,
+        "allowableDeduction": 275000,
+        "disallowedCarriedForward": 75000,
+        "taxWithoutContribution": 288293,
+        "taxWithContribution": 178783,
+        "taxSaving": 109510,
+        "netCostOfContribution": 240490,
+        "effectiveSubsidyRate": 0.3128857,
+        "flatMarginalShortcut": 112750,
+        "bindingLimit": "percentageOfGreater"
+      },
+      "tol": { "default": 0.005, "effectiveSubsidyRate": 0.0000001 },
+      "unit": "ZAR, decimal fraction",
+      "source": "Budget 2026 Tax Guide s11F limits: cap R430 000; 27.5% of the greater of remuneration or taxable income = 0.275*1 000 000 = R275 000; taxable income before any capital gain = R1 000 000. The 27.5% leg binds at R275 000. Contributions in play are 100 000 this year plus 250 000 carried forward = R350 000, so R275 000 is deducted and R75 000 carries forward again. Tax on the individual table twice: T(1 000 000) = 259 783 + 0.41*(1 000 000 - 887 000) = 306 113, less R17 820 = R288 293.00; T(725 000) = 185 215 + 0.39*(725 000 - 695 800) = 196 603, less R17 820 = R178 783.00. Saving R109 510.00. Net cost 350 000 - 109 510 = R240 490.00 and subsidy 109 510/350 000 = 31.2886%.",
+      "note": "Both the net cost and the subsidy rate are measured against the whole pool the deduction was drawn from. Dividing the same saving by this year's R100 000 alone reports a net cost of MINUS R9 510 and a 109.51% subsidy - the calculator telling a saver that contributing pays them."
+    },
+    {
+      "id": "retirement-lump-sum-clean",
+      "fn": "retirementLumpSumTax",
+      "args": { "lumpSum": 1000000, "taxData": "$" },
+      "expect": { "taxPayable": 101700, "netCash": 898300, "aggregateAfter": 1000000, "taxFreePortionRemaining": 550000, "marginalRateOnNextRand": 0.27 },
+      "tol": 0.005,
+      "unit": "ZAR, decimal fraction",
+      "source": "SARS retirement lump sum benefits table: T(1 000 000) = 39 600 + 0.27*(1 000 000 - 770 000) = 39 600 + 62 100 = R101 700.00, leaving R898 300.00.",
+      "note": "No prior benefits, so the whole tax-free band is available - the only case in which T(this lump sum) alone is the right answer."
+    },
+    {
+      "id": "retirement-lump-sum-exactly-at-the-tax-free-band",
+      "fn": "retirementLumpSumTax",
+      "args": { "lumpSum": 550000, "taxData": "$" },
+      "expect": { "taxPayable": 0, "marginalRate": 0, "marginalRateOnNextRand": 0.18, "taxFreePortionRemaining": 550000 },
+      "tol": 0,
+      "unit": "ZAR, decimal fraction",
+      "source": "SARS retirement lump sum benefits table: the 0% band runs to R550 000 and the 18% band is printed as 550 001 - 770 000, so tax on exactly R550 000 is nil, while one more rand of benefit falls in the 18% band and costs 18 cents. Both figures are read off the same printed table and they are not the same number.",
+      "note": "R550 000 is the headline figure every user will type. Reporting the band rate as the rate on the next rand answers 'your next rand is tax free' to the one taxpayer whose next rand is the first one taxed."
+    },
+    {
+      "id": "retirement-lump-sum-aggregation-bite",
+      "fn": "retirementLumpSumTax",
+      "args": { "lumpSum": 1000000, "priorWithdrawalLumpSums": 300000, "taxData": "$" },
+      "expect": { "taxPayable": 195750, "netCash": 804250, "aggregateBefore": 300000, "aggregateAfter": 1300000, "taxFreePortionRemaining": 250000, "marginalRateOnNextRand": 0.36 },
+      "tol": 0.005,
+      "unit": "ZAR, decimal fraction",
+      "source": "SARS retirement lump sum benefits table with the aggregation rule: T(1 300 000) = 143 550 + 0.36*145 000 = 195 750; T(300 000) = 0; tax R195 750.00. The forgotten R300 000 resignation cash-out costs R94 050 more than the clean case.",
+      "note": "Same lump sum as the previous case. The only difference is a withdrawal taken years earlier, and it is worth R94 050."
+    },
+    {
+      "id": "withdrawal-lump-sum-clean",
+      "fn": "withdrawalLumpSumTax",
+      "args": { "lumpSum": 500000, "taxData": "$" },
+      "expect": { "taxPayable": 85050, "netCash": 414950, "effectiveRate": 0.1701, "taxFreePortionRemaining": 27500 },
+      "tol": { "default": 0.005, "effectiveRate": 0.0000001 },
+      "unit": "ZAR, decimal fraction",
+      "source": "SARS withdrawal benefits table: T(500 000) = 0.18*(500 000 - 27 500) = 0.18*472 500 = R85 050.00, leaving R414 950.00, an effective 17.01%.",
+      "note": "The same R500 000 taken at retirement instead would attract no tax at all - the two tables are not interchangeable."
+    },
+    {
+      "id": "withdrawal-lump-sum-exactly-at-the-tax-free-band",
+      "fn": "withdrawalLumpSumTax",
+      "args": { "lumpSum": 27500, "taxData": "$" },
+      "expect": { "taxPayable": 0, "marginalRate": 0, "marginalRateOnNextRand": 0.18, "taxFreePortionRemaining": 27500 },
+      "tol": 0,
+      "unit": "ZAR, decimal fraction",
+      "source": "SARS withdrawal benefits table: the 0% band runs to R27 500 and the 18% band is printed as 27 501 - 726 000, so a withdrawal of exactly R27 500 is tax free, while one more rand of it falls in the 18% band and costs 18 cents. The withdrawal table's tax-free band is a small fraction of the retirement table's.",
+      "note": "The same boundary trap one table over, at the figure a resigning member is most likely to cash out to."
+    },
+    {
+      "id": "withdrawal-lump-sum-with-prior",
+      "fn": "withdrawalLumpSumTax",
+      "args": { "lumpSum": 500000, "priorWithdrawalLumpSums": 300000, "taxData": "$" },
+      "expect": { "taxPayable": 96660, "aggregateAfter": 800000 },
+      "tol": 0.005,
+      "unit": "ZAR",
+      "source": "SARS withdrawal benefits table: T(800 000) = 125 730 + 0.27*74 000 = 145 710; T(300 000) = 0.18*272 500 = 49 050; tax R96 660.00.",
+      "note": "Both tables read one shared lifetime aggregate, so a prior withdrawal bites here too."
+    },
+    {
+      "id": "two-pot-clean-marginal",
+      "fn": "twoPotSavingsWithdrawal",
+      "args": { "withdrawalAmount": 30000, "savingsComponentBalance": 100000, "otherTaxableIncomeThisYear": 1021000, "age": 40, "taxData": "$" },
+      "expect": { "allowed": true, "paye": 12300, "netInHand": 17700, "effectiveTaxRate": 0.41 },
+      "tol": 0.005,
+      "unit": "ZAR, decimal fraction",
+      "source": "SARS annual payment / bonus directive method on the individual table: T(1 051 000) - T(1 021 000) = 327 023 - 314 723 = R12 300.00, leaving R17 700.00. No tax-free amount applies to a savings withdrawal.",
+      "note": "Applying the retirement lump sum table here would return R30 000 tax free, overstating the payout by the whole R12 300."
+    },
+    {
+      "id": "two-pot-bracket-straddle",
+      "fn": "twoPotSavingsWithdrawal",
+      "args": { "withdrawalAmount": 30000, "savingsComponentBalance": 30000, "otherTaxableIncomeThisYear": 870000, "age": 40, "taxData": "$" },
+      "expect": { "allowed": true, "paye": 11960, "netInHand": 18040, "effectiveTaxRate": 0.3986667 },
+      "tol": { "default": 0.005, "effectiveTaxRate": 0.0000005 },
+      "unit": "ZAR, decimal fraction",
+      "source": "SARS annual payment / bonus directive method: T(900 000) - T(870 000) = 265 113 - 253 153 = R11 960.00, an effective 39.867%.",
+      "note": "Named in the source material as the test that catches a flat-marginal implementation."
+    },
+    {
+      "id": "two-pot-below-the-minimum-is-refused",
+      "fn": "twoPotSavingsWithdrawal",
+      "args": { "withdrawalAmount": 1500, "savingsComponentBalance": 100000, "otherTaxableIncomeThisYear": 400000, "age": 40, "taxData": "$" },
+      "expect": { "allowed": false, "paye": null, "netInHand": null },
+      "tol": 0,
+      "unit": "boolean",
+      "source": "SARS two-pot retirement system page: a savings withdrawal must be at least R2 000. A request below that is refused by the fund, not rounded up.",
+      "note": "The refusal carries a plain-English reason instead of a number, because a payout figure beside 'you may not do this' invites planning around money that will not arrive."
+    },
+    {
+      "id": "two-pot-below-the-tax-threshold-pays-nothing",
+      "fn": "twoPotSavingsWithdrawal",
+      "args": { "withdrawalAmount": 20000, "savingsComponentBalance": 50000, "otherTaxableIncomeThisYear": 60000, "age": 40, "taxData": "$" },
+      "expect": { "allowed": true, "paye": 0, "netInHand": 20000, "effectiveTaxRate": 0 },
+      "tol": 0,
+      "unit": "ZAR, decimal fraction",
+      "source": "Budget 2026 Tax Guide: R60 000 + R20 000 = R80 000 is below the R99 000 under-65 threshold, so the rebates cover the tax on both computations and the difference is nil. SARS confirms a zero-rand directive is a possible outcome.",
+      "note": "This only comes out right because both computations are clamped at zero before subtracting. Differencing tax before rebates would invent a R3 600 charge on someone who owes nothing."
+    },
+    {
+      "id": "two-pot-sars-debt-comes-off-first",
+      "fn": "twoPotSavingsWithdrawal",
+      "args": { "withdrawalAmount": 30000, "savingsComponentBalance": 100000, "otherTaxableIncomeThisYear": 1021000, "age": 40, "outstandingSarsDebt": 5000, "fundAdministrationFee": 500, "taxData": "$" },
+      "expect": { "allowed": true, "paye": 12300, "sarsDebtDeducted": 5000, "adminFeeDeducted": 500, "netInHand": 12200 },
+      "tol": 0,
+      "unit": "ZAR",
+      "source": "SARS states it will first deduct from a savings withdrawal payout to settle any outstanding tax debt unless a formal payment arrangement exists. 30 000 - 12 300 PAYE - 5 000 debt - 500 fund fee = R12 200.00. The fee has no regulated value and is an input.",
+      "note": "Users are blindsided by the debt offset, so it is deducted explicitly rather than folded into the tax line."
+    },
+    {
+      "id": "de-minimis-above-the-threshold",
+      "fn": "deMinimisAnnuitisationCheck",
+      "args": { "retirementInterest": 1200000, "taxData": "$" },
+      "expect": { "fullCashAllowed": false, "maxLumpSum": 400000, "minimumToAnnuitise": 800000, "taxOnMaxLumpSum": 0 },
+      "tol": 0,
+      "unit": "ZAR, boolean",
+      "source": "SARS tax directives legislative changes: the de minimis is R360 000 from 1 March 2026. R1 200 000 exceeds it, so one third may be taken in cash: R400 000, with R800 000 to be annuitised. R400 000 is below the R550 000 tax-free band on the retirement lump sum table, so with no prior benefits the tax is nil.",
+      "note": "Full commutation and tax free are unrelated questions; this case answers both and they happen to differ."
+    },
+    {
+      "id": "de-minimis-exactly-at-the-threshold",
+      "fn": "deMinimisAnnuitisationCheck",
+      "args": { "retirementInterest": 360000, "taxData": "$" },
+      "expect": { "fullCashAllowed": true, "maxLumpSum": 360000, "minimumToAnnuitise": 0, "taxOnMaxLumpSum": 0 },
+      "tol": 0,
+      "unit": "ZAR, boolean",
+      "source": "SARS wording is 'an amount equal or less than R360 000', so the boundary case takes full cash.",
+      "note": "An exclusive comparison here forces someone with exactly R360 000 to buy an annuity they are entitled to skip."
+    },
+    {
+      "id": "living-annuity-commutable-at-the-threshold",
+      "fn": "deMinimisAnnuitisationCheck",
+      "args": { "retirementInterest": 0, "livingAnnuityBalance": 150000, "taxData": "$" },
+      "expect": { "livingAnnuityFullyCommutable": true, "livingAnnuityCommutationThreshold": 150000 },
+      "tol": 0,
+      "unit": "boolean, ZAR",
+      "source": "Notice 7289, Government Gazette 54399 of 23 March 2026, raised the paragraph (c) living annuity commutation value from R125 000 to R150 000 with effect from 1 March 2026. A balance equal to the threshold is commutable.",
+      "note": "Most third-party calculators still carry R125 000, which is why this figure is editable data with an as-of date."
+    },
+    {
+      "id": "living-annuity-one-rand-over",
+      "fn": "deMinimisAnnuitisationCheck",
+      "args": { "retirementInterest": 0, "livingAnnuityBalance": 150001, "taxData": "$" },
+      "expect": { "livingAnnuityFullyCommutable": false },
+      "tol": 0,
+      "unit": "boolean",
+      "source": "Notice 7289, Government Gazette 54399 of 23 March 2026: the commutation value is R150 000, so a balance above it may not be commuted in full.",
+      "note": "Paired with the previous case so the boundary is pinned from both sides."
+    }
+  ]
+}

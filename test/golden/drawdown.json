@@ -1,0 +1,527 @@
+{
+  "topic": "drawdown",
+  "module": "../src/lib/drawdown.js",
+  "notes": [
+    "Every `expect` is an object of dot-paths into the returned object, so one worked example can pin several fields at once. `tol` is in the same unit as the expected value; 0 means exact.",
+    "Rates are passed as the tagged objects rates.js produces, because a bare number is ambiguous between effective and nominal. {value, basis:'effective', compoundsPerYear:1} is exactly what annualEffective(v) returns.",
+    "The living-annuity band is passed in as an argument on purpose. It is a ministerial notice under the Income Tax Act definition of 'living annuity', it differs for pre-2007 contracts, and the research pass that sourced it could not prove nothing has superseded it — so it belongs in assumptions.js and never inside a formula module.",
+    "PROVENANCE. Nineteen sources cite spec/retirement.json or spec/sa-rules.json. Those documents are not in this repository and cannot be followed from it, so a citation to them is history, not evidence. Every case therefore also carries a `derivation`: the arithmetic that produces each expected value from the case's own inputs, stated so it can be repeated with a calculator and without running the module. The test 'every golden case is re-derived without the module' repeats that arithmetic independently in the test file, for every case and every expected field, and fails if a case has no derivation, if a field is not re-derived, or if the re-derivation lands outside the case's tolerance. Where the cited text and the arithmetic disagree, the derivation says so and the arithmetic wins."
+  ],
+  "cases": [
+    {
+      "id": "sustainable-income-headline-advance",
+      "fn": "sustainableIncome",
+      "args": {
+        "potCents": 533945658,
+        "returnAnnual": { "value": 0.02, "basis": "effective", "compoundsPerYear": 1 },
+        "years": 30,
+        "frequency": "monthly",
+        "timing": "advance",
+        "moneyBasis": "real"
+      },
+      "expect": {
+        "firstPaymentCents": 1965491,
+        "initialDrawdownRate": 0.044173
+      },
+      "tol": { "firstPaymentCents": 0, "initialDrawdownRate": 0.0000005 },
+      "unit": "cents; decimal fraction of the starting pot per year",
+      "source": "Re-derived from first principles rather than quoted. At i = 1.02^(1/12) - 1 = 0.0016515813019202241 the annuity-DUE factor is sum_{t=1..360} (1+i)^-(t-1) = 271.6601973168358 by term-by-term summation, so 533945658 / 271.6601973168358 = 1965490.945 cents -> 1965491, i.e. R19,654.91/month, and 1965491 * 12 / 533945658 = 0.0441726 = 4.4173% p.a. An earlier version of this entry quoted a factor of 271.2122682058 for BEGIN-of-month; that is the annuity-IMMEDIATE factor sum_{t=1..360} (1+i)^-t, it belongs to the arrear case below, and it produces 1968737 — the other case's expected value, not this one's. The two differ by exactly one period of interest, which is the R32.46 a month the arrear case names.",
+      "derivation": "i = 1.02^(1/12) - 1 = 0.0016515813019202; the annuity-due factor sum_{t=1..360} (1+i)^-(t-1) = 271.6601973168358; 533945658 / 271.6601973168358 = 1965490.945 -> 1965491 cents. Rate: 1965491 x 12 / 533945658 = 0.0441728.",
+      "note": "The acceptance answer for the whole product. Level in REAL terms for 30 years, capital exhausted at the end, pre-tax."
+    },
+    {
+      "id": "sustainable-income-headline-arrear",
+      "fn": "sustainableIncome",
+      "args": {
+        "potCents": 533945658,
+        "returnAnnual": { "value": 0.02, "basis": "effective", "compoundsPerYear": 1 },
+        "years": 30,
+        "frequency": "monthly",
+        "timing": "arrear",
+        "moneyBasis": "real"
+      },
+      "expect": { "firstPaymentCents": 1968737 },
+      "tol": { "firstPaymentCents": 0 },
+      "unit": "cents",
+      "source": "Re-derived from first principles rather than quoted. At the same i = 0.0016515813019202241 the annuity-IMMEDIATE factor is sum_{t=1..360} (1+i)^-t = 271.2122682058157 by term-by-term summation, so 533945658 / 271.2122682058157 = 1968737.113 cents -> 1968737, i.e. R19,687.37/month — R32.46 a month more than the begin-of-month answer, which is exactly one period of interest on the payment.",
+      "derivation": "i = 1.02^(1/12) - 1 = 0.0016515813019202; the annuity-immediate factor sum_{t=1..360} (1+i)^-t = 271.2122682058157; 533945658 / 271.2122682058157 = 1968737.113 -> 1968737 cents.",
+      "note": "End-timing pays MORE in decumulation and LESS in accumulation. The conservative choice is not the same enum value in both phases, which is why timing is never defaulted."
+    },
+    {
+      "id": "sustainable-income-zero-real-return",
+      "fn": "sustainableIncome",
+      "args": {
+        "potCents": 533945658,
+        "returnAnnual": { "value": 0, "basis": "effective", "compoundsPerYear": 1 },
+        "years": 30,
+        "frequency": "monthly",
+        "timing": "advance",
+        "moneyBasis": "real"
+      },
+      "expect": { "firstPaymentCents": 1483182 },
+      "tol": { "firstPaymentCents": 0 },
+      "unit": "cents",
+      "source": "spec/retirement.json 'drawdown-income' sensitivity list: real 0% -> R14,831.82 (against 1% -> R17,148.41, 2% -> R19,654.91, 3% -> R22,339.88).",
+      "derivation": "At i = 0 every discount factor is 1, so the 360-payment annuity-due factor is exactly 360; 533945658 / 360 = 1483182.383 -> 1483182 cents.",
+      "note": "A zero real return is a common user input, not an exotic edge case: the closed form is 0/0 there and a naive (1-(1+r)^-n)/r at r=1e-12 is out by cents from nowhere."
+    },
+    {
+      "id": "required-pot-round-trip",
+      "fn": "sustainableIncome",
+      "args": {
+        "potCents": 1086640789,
+        "returnAnnual": { "value": 0.02, "basis": "effective", "compoundsPerYear": 1 },
+        "years": 30,
+        "frequency": "monthly",
+        "timing": "advance",
+        "moneyBasis": "real"
+      },
+      "expect": { "firstPaymentCents": 4000000 },
+      "tol": { "firstPaymentCents": 0 },
+      "unit": "cents",
+      "source": "spec/retirement.json calculator 'required-pot' worked example: R40,000/month real for 30 years at 2.0% real, begin-of-month, needs W = R10,866,407.89, with the stated round-trip 'drawdown-income on R10,866,407.89 returns exactly R40,000.00'.",
+      "derivation": "i = 1.02^(1/12) - 1 = 0.0016515813019202; the annuity-due factor sum_{t=1..360} (1+i)^-(t-1) = 271.6601973168358; 1086640789 / 271.6601973168358 = 3999999.999 -> 4000000 cents. The pot is the one that buys exactly R40,000.00 a month, rounded to the cent.",
+      "note": "The inversion pinned from the other end, so the two directions cannot drift apart."
+    },
+    {
+      "id": "swr-30-years-2pc-real",
+      "fn": "safeWithdrawalRate",
+      "args": {
+        "years": 30,
+        "realReturnAnnual": { "value": 0.02, "basis": "effective", "compoundsPerYear": 1 },
+        "frequency": "monthly",
+        "timing": "advance"
+      },
+      "expect": { "rate": 0.0442, "convention.timing": "advance", "convention.frequency": "monthly" },
+      "tol": { "rate": 0.00005 },
+      "unit": "decimal fraction of the starting pot per year",
+      "source": "spec/retirement.json calculator 'swr-safe-withdrawal', horizon/return table declared there as a required test fixture (initial % of pot, level-real, begin-of-month): 30 years at 2% real -> 4.42%.",
+      "derivation": "i = 1.02^(1/12) - 1 = 0.0016515813019202; the annuity-due factor sum_{t=1..360} (1+i)^-(t-1) = 271.6601973168358; the rate is 12 payments of 1/271.6601973168358 of the pot a year, 12 / 271.6601973168358 = 0.0441728 -> 4.42%. Timing and frequency are the inputs, echoed.",
+      "note": "Correction (c): the same rule gives 4.4173% monthly-in-advance, 4.4246% monthly-in-arrear, 4.3774% annually-in-advance and 4.4650% annually-in-arrear. The convention block is checked here alongside the number because the number alone is not reproducible."
+    },
+    {
+      "id": "swr-45-years-2pc-real",
+      "fn": "safeWithdrawalRate",
+      "args": {
+        "years": 45,
+        "realReturnAnnual": { "value": 0.02, "basis": "effective", "compoundsPerYear": 1 },
+        "frequency": "monthly",
+        "timing": "advance"
+      },
+      "expect": { "rate": 0.0335 },
+      "tol": { "rate": 0.00005 },
+      "unit": "decimal fraction of the starting pot per year",
+      "source": "spec/retirement.json 'swr-safe-withdrawal' horizon/return table: 45 years at 2% real -> 3.35% (against 7.70% over 15 years at the same return).",
+      "derivation": "i = 1.02^(1/12) - 1 = 0.0016515813019202; the 540-payment annuity-due factor sum_{t=1..540} (1+i)^-(t-1) = 357.7040408098564; 12 / 357.7040408098564 = 0.0335473 -> 3.35%.",
+      "note": "The horizon is the whole story: a factor of 2.3 between a 15-year and a 45-year answer, from one unchanged return assumption."
+    },
+    {
+      "id": "swr-implied-real-return-of-the-4pc-rule",
+      "fn": "impliedRealReturn",
+      "args": { "rate": 0.04, "years": 30, "frequency": "monthly", "timing": "advance" },
+      "expect": { "realReturnAnnualEffective": 0.012665 },
+      "tol": { "realReturnAnnualEffective": 0.000005 },
+      "unit": "decimal annual effective real rate",
+      "source": "spec/retirement.json 'swr-safe-withdrawal' worked example: 'Implied real return required to make exactly 4.0% last 30 years with R0 left: 1.2665% p.a. REAL, net of all fees and taxes.'",
+      "derivation": "Solve 12 / sum_{t=1..360} (1+i)^-(t-1) = 0.04, i.e. an annuity-due factor of exactly 300, for i = (1+r)^(1/12) - 1. The factor falls as r rises, so bisection on r is unique: r = 0.0126648 (i = 0.00104932).",
+      "note": "Reframes the rule from 'safe' to 'a bet that you clear 1.27% real after a 1.5% fee stack'."
+    },
+    {
+      "id": "required-real-return-for-40k",
+      "fn": "solveRealReturnForIncome",
+      "args": {
+        "potCents": 533945658,
+        "incomeCents": 4000000,
+        "years": 30,
+        "frequency": "monthly",
+        "timing": "advance"
+      },
+      "expect": { "realReturnAnnualEffective": 0.086160, "realRatePerPeriod": 0.00691114 },
+      "tol": { "realReturnAnnualEffective": 0.00001, "realRatePerPeriod": 0.0000001 },
+      "unit": "decimal annual effective real rate; decimal monthly effective rate",
+      "source": "spec/retirement.json calculator 'required-return' worked example: pot R5,339,456.58, R40,000/month, 30 years, begin-of-month -> monthly r = 0.00691114, i.e. 8.6160% p.a. REAL net of all fees.",
+      "derivation": "Solve 533945658 / sum_{t=1..360} (1+i)^-(t-1) = 4000000, i.e. an annuity-due factor of 133.48641450, for i = (1+r)^(1/12) - 1. Bisection on r: i = 0.00691114, r = 1.00691114^12 - 1 = 0.0861598.",
+      "note": "Bisection, not Newton: the derivative is near-flat around r=0 and diverges for exactly the long-horizon low-real-rate cases that dominate this area."
+    },
+    {
+      "id": "required-real-return-is-negative-and-that-is-an-answer",
+      "fn": "solveRealReturnForIncome",
+      "args": {
+        "potCents": 10000000000,
+        "incomeCents": 4000000,
+        "years": 30,
+        "frequency": "monthly",
+        "timing": "advance"
+      },
+      "expect": { "realReturnAnnualEffective": -0.098993 },
+      "tol": { "realReturnAnnualEffective": 0.00001 },
+      "unit": "decimal annual effective real rate",
+      "source": "spec/retirement.json 'required-return' negative-rate test: 'potValue R100,000,000, PMT R40,000, n=360 -> -9.8993% p.a. real, returned as a number, not an error.'",
+      "derivation": "Solve 10000000000 / sum_{t=1..360} (1+i)^-(t-1) = 4000000, i.e. a factor of 2500. That is above 360, which is only possible with discount factors above 1, so i < 0. Bisection on r: i = -0.00864926, r = -0.0989933.",
+      "note": "Never clamp a solved rate to be non-negative. A huge pot paying a small income genuinely implies a negative required return."
+    },
+    {
+      "id": "how-long-will-it-last",
+      "fn": "howLongWillMoneyLast",
+      "args": {
+        "balanceCents": 533945658,
+        "withdrawalCents": 4000000,
+        "returnAnnual": { "value": 0.02, "basis": "effective", "compoundsPerYear": 1 },
+        "frequency": "monthly",
+        "timing": "advance",
+        "moneyBasis": "real",
+        "currentAgeYears": 65
+      },
+      "expect": {
+        "neverDepletes": false,
+        "closedFormPeriods": 150.64,
+        "yearsUntilDepleted": 12.55,
+        "ageAtDepletion.years": 77,
+        "ageAtDepletion.months": 7,
+        "fullPaymentsSupported": 150
+      },
+      "tol": {
+        "closedFormPeriods": 0.01,
+        "yearsUntilDepleted": 0.01,
+        "ageAtDepletion.years": 0,
+        "ageAtDepletion.months": 0,
+        "fullPaymentsSupported": 0
+      },
+      "unit": "periods (months); years; age",
+      "source": "spec/retirement.json calculator 'pot-longevity' worked example: R5,339,456.58 at R40,000/month real, 2.0% p.a. real, begin-of-month -> x = 0.7798796, n = 150.64 months = 12.55 years, 'From age 65 the pot is gone at age 77 years 7 months.'",
+      "derivation": "i = 1.02^(1/12) - 1 = 0.0016515813019202. Advance: PV = PMT (1+i) (1 - v^n) / i, so v^n = x = 1 - 533945658 i / (4000000 (1+i)) = 0.7798998 and n = -ln x / ln(1+i) = 150.6405 months = 12.5534 years. From age 65 that is 77.5534: 77 years and 0.5534 x 12 = 6.64 -> 7 months. 150 full payments (floor n); the 151st is partial. The spec prints x = 0.7798796, which is a transcription slip: it would give n = 150.66, while the expression it states evaluates to 0.7798998 and 150.64.",
+      "note": "150 whole payments and then a short one. The month count is reported as an age because '150.64 months' means nothing to the person it happens to."
+    },
+    {
+      "id": "how-long-never-depletes-branch",
+      "fn": "howLongWillMoneyLast",
+      "args": {
+        "balanceCents": 533945658,
+        "withdrawalCents": 880000,
+        "returnAnnual": { "value": 0.02, "basis": "effective", "compoundsPerYear": 1 },
+        "frequency": "monthly",
+        "timing": "advance",
+        "moneyBasis": "real"
+      },
+      "expect": { "neverDepletes": true, "boundaryIncomeCents": 880400 },
+      "tol": { "boundaryIncomeCents": 1 },
+      "unit": "boolean; cents per month",
+      "source": "spec/retirement.json 'pot-longevity' never-depletes check, which gives the boundary formula as potValue*r/(1+r) with r = 0.001651581302, and asserts 'at R8,800/month neverDepletes = true'. Evaluating that formula: 5,339,456.58 * 0.001651581302 = 8,818.5497, / 1.001651581302 = R8,804.00. The spec prints R8,800.55 beside its own formula; the formula is what is reproduced here, and R8,800 is below either figure so the spec's stated assertion holds unchanged.",
+      "derivation": "i = 1.02^(1/12) - 1 = 0.0016515813019202. The advance perpetuity boundary is pot x i / (1+i) = 533945658 x 0.0016515813 / 1.0016515813 = 880400.61 cents, floored to 880400. 880000 <= 880400.61, so the withdrawal is below what the return pays and the pot never depletes.",
+      "note": "The naive log form takes the log of a non-positive number at and past this boundary and returns NaN or a negative month count. The branch is explicit, not left to the float."
+    },
+    {
+      "id": "capital-preservation-real",
+      "fn": "capitalStrategy",
+      "args": {
+        "potCents": 1000000000,
+        "returnAnnual": { "value": 0.02, "basis": "effective", "compoundsPerYear": 1 },
+        "frequency": "monthly",
+        "timing": "arrear",
+        "moneyBasis": "real",
+        "mode": "preserve",
+        "years": 30
+      },
+      "expect": { "incomeCents": 1651581, "terminalValueCents": 1000000000 },
+      "tol": { "incomeCents": 0, "terminalValueCents": 0 },
+      "unit": "cents per month",
+      "source": "spec/retirement.json calculator 'preserve-vs-deplete' worked example: 'Preserving: R10,000,000 * 0.001651581302 = R16,515.81/month real, forever, capital intact at R10m real.' The spec's multiplication is the arrear perpetuity form, hence timing 'arrear' here.",
+      "derivation": "i = 1.02^(1/12) - 1 = 0.0016515813019202. The arrear perpetuity pays exactly the interest: 1000000000 x i = 1651581.30 -> 1651581 cents, and the capital stays at 1000000000 because nothing but interest is drawn.",
+      "note": "Preserving REAL value. Drawing the NOMINAL return instead preserves the rand figure while purchasing power erodes at CPI, which is a different and much worse strategy."
+    },
+    {
+      "id": "capital-depletion-30-years",
+      "fn": "capitalStrategy",
+      "args": {
+        "potCents": 1000000000,
+        "returnAnnual": { "value": 0.02, "basis": "effective", "compoundsPerYear": 1 },
+        "frequency": "monthly",
+        "timing": "advance",
+        "moneyBasis": "real",
+        "mode": "deplete",
+        "years": 30
+      },
+      "expect": { "incomeCents": 3681069, "terminalValueCents": 0 },
+      "tol": { "incomeCents": 0, "terminalValueCents": 0 },
+      "unit": "cents per month",
+      "source": "spec/retirement.json 'preserve-vs-deplete' worked example: 'Depleting over 30 years: R36,810.69/month real, R0 left.'",
+      "derivation": "i = 1.02^(1/12) - 1 = 0.0016515813019202; the annuity-due factor sum_{t=1..360} (1+i)^-(t-1) = 271.6601973168358; 1000000000 / 271.6601973168358 = 3681069.254 -> 3681069 cents, terminal 0 by construction of mode 'deplete'.",
+      "note": "Same function, same arguments bar the mode. Two functions is how the two answers end up computed on different timings and then compared as though they were alike."
+    },
+    {
+      "id": "capital-depletion-40-years",
+      "fn": "capitalStrategy",
+      "args": {
+        "potCents": 1000000000,
+        "returnAnnual": { "value": 0.02, "basis": "effective", "compoundsPerYear": 1 },
+        "frequency": "monthly",
+        "timing": "advance",
+        "moneyBasis": "real",
+        "mode": "deplete",
+        "years": 40
+      },
+      "expect": { "incomeCents": 3013762 },
+      "tol": { "incomeCents": 0 },
+      "unit": "cents per month",
+      "source": "spec/retirement.json 'preserve-vs-deplete' worked example: 'Depleting over 40 years: R30,137.62/month real.'",
+      "derivation": "i = 1.02^(1/12) - 1 = 0.0016515813019202; the 480-payment annuity-due factor = 331.8112042913081; 1000000000 / 331.8112042913081 = 3013762.004 -> 3013762 cents.",
+      "note": "The uplift over preservation is horizon-dependent, which is why the horizon travels with it in the returned object."
+    },
+    {
+      "id": "schedule-exhausts-to-zero",
+      "fn": "projectDrawdown",
+      "args": {
+        "openingBalanceCents": 533945658,
+        "returnAnnual": { "value": 0.02, "basis": "effective", "compoundsPerYear": 1 },
+        "years": 30,
+        "frequency": "monthly",
+        "timing": "advance",
+        "moneyBasis": "real",
+        "solveIncome": true
+      },
+      "expect": {
+        "firstPaymentCents": 1965491,
+        "closingBalanceCents": 0,
+        "landedOnTerminalValue": true,
+        "periods": 360,
+        "totals.capitalCents": 533945658
+      },
+      "tol": {
+        "firstPaymentCents": 0,
+        "closingBalanceCents": 0,
+        "periods": 0,
+        "totals.capitalCents": 0
+      },
+      "unit": "cents; periods",
+      "source": "The payment is spec/retirement.json 'drawdown-income' (R19,654.91). The reconciliation identities are the house rule: sum(capital) equals the opening balance and the closing balance is exactly zero, asserted on integers with no tolerance.",
+      "derivation": "The payment is the headline advance case: at i = 1.02^(1/12) - 1 = 0.0016515813019202, the annuity-due factor sum_{t=1..360} (1+i)^-(t-1) = 271.6601973168358, and 533945658 / 271.6601973168358 -> 1965491. periods = 30 x 12 = 360. The closing balance of 0 is the terminal value the solve targets, and total capital = opening - closing = 533945658 is the balance identity, not a computed figure.",
+      "note": "The final row absorbs the residue left by rounding a level payment to whole cents and is labelled with it."
+    },
+    {
+      "id": "escalating-equals-level-real-at-j",
+      "fn": "sustainableIncome",
+      "args": {
+        "potCents": 533945658,
+        "returnAnnual": { "value": 0.075, "basis": "effective", "compoundsPerYear": 1 },
+        "years": 30,
+        "frequency": "monthly",
+        "timing": "advance",
+        "moneyBasis": "nominal",
+        "incomeEscalationAnnual": 0.055,
+        "escalationFrequency": "per_period"
+      },
+      "expect": { "firstPaymentCents": 1938501 },
+      "tol": { "firstPaymentCents": 0 },
+      "unit": "cents",
+      "source": "Re-derived by explicit summation rather than quoted; the cited rates (7.5% p.a. nominal post-retirement return, 5.5% p.a. escalation) are the only figures the specification supplied, and no printed cent value existed to copy. With i = 1.075^(1/12) - 1 and e_p = 1.055^(1/12) - 1, the per-period-escalating annuity-DUE factor is sum_{t=1..360} (1+e_p)^(t-1) (1+i)^-(t-1) = 275.4424911979761, so 533945658 / 275.4424911979761 = 1938501.4116 cents -> 1938501. Correction (h) gives the same number by the other route: j = 1.075/1.055 - 1 = 1.8957%, and the LEVEL annuity-due factor at j over 360 months divides the same pot to 1938501.4116 — the identity closes to the cent, which is what this case exists to pin.",
+      "derivation": "i = 1.075^(1/12) - 1, e_p = 1.055^(1/12) - 1; the per-period-escalating annuity-due factor sum_{t=1..360} (1+e_p)^(t-1) (1+i)^-(t-1) = 275.4424911979761; 533945658 / 275.4424911979761 = 1938501.41 -> 1938501 cents.",
+      "note": "Correction (h): 'escalating implies discount at a real rate' holds only when escalation equals inflation. Here the identity is exercised with an escalation that is NOT inflation, which is the case a 75%-of-CPI pension actually lives in."
+    },
+    {
+      "id": "annual-steps-are-not-per-period-steps",
+      "fn": "sustainableIncome",
+      "args": {
+        "potCents": 533945658,
+        "returnAnnual": { "value": 0.075, "basis": "effective", "compoundsPerYear": 1 },
+        "years": 30,
+        "frequency": "monthly",
+        "timing": "advance",
+        "moneyBasis": "nominal",
+        "incomeEscalationAnnual": 0.055,
+        "escalationFrequency": "annual"
+      },
+      "expect": { "firstPaymentCents": 1986259 },
+      "tol": { "firstPaymentCents": 0 },
+      "unit": "cents",
+      "source": "Re-derived by explicit summation rather than quoted; the cited pitfall gave only a qualitative size for the gap, never a cent value. The same inputs as the per-period case above, changing only the escalation convention: with i = 1.075^(1/12) - 1 the annual-step annuity-DUE factor is sum_{t=1..360} (1.055)^floor((t-1)/12) (1+i)^-(t-1) = 268.8197706631609, so 533945658 / 268.8197706631609 = 1986258.885 cents -> 1986259. That is 2.4636% above the per-period answer of 1938501 on identical inputs. The specification's pitfall 'MONTHLY VERSUS ANNUAL ESCALATION' records the accumulation-side version of the same gap as 2.457% and warns that asserting the clean correction-(h) identity against the ANNUAL convention will fail by roughly that much and cause someone to 'fix' the correct side. Annual steps are what real products do; the identity needs per-period steps.",
+      "derivation": "i = 1.075^(1/12) - 1; the annual-step annuity-due factor sum_{t=1..360} 1.055^floor((t-1)/12) (1+i)^-(t-1) = 268.8197706631609; 533945658 / 268.8197706631609 = 1986258.885 -> 1986259 cents.",
+      "note": "Escalating annually starts HIGHER than escalating monthly, because the income lags the escalation within each policy year."
+    },
+    {
+      "id": "living-annuity-band-projection",
+      "fn": "livingAnnuityProjection",
+      "args": {
+        "startingCapitalCents": 533945658,
+        "targetAnnualIncomeCents": 48000000,
+        "returnAnnual": { "value": 0.02, "basis": "effective", "compoundsPerYear": 1 },
+        "years": 40,
+        "band": {
+          "minRate": 0.025,
+          "maxRate": 0.175,
+          "asOf": "2009-03-11",
+          "sourceUrl": "https://www.gov.za/sites/default/files/gcis_document/201409/32005290.pdf"
+        },
+        "moneyBasis": "real",
+        "timing": "advance"
+      },
+      "expect": {
+        "rows.4.openingCents": 376166024,
+        "rows.9.perMonthIncomeCents": 2575016,
+        "rows.9.capped": true,
+        "rows.12.perMonthIncomeCents": 1534413,
+        "rows.14.perMonthIncomeCents": 1086552,
+        "rows.19.perMonthIncomeCents": 458481,
+        "rows.29.perMonthIncomeCents": 81632,
+        "rows.39.perMonthIncomeCents": 14535,
+        "neverDepletes": true
+      },
+      "tol": {
+        "rows.4.openingCents": 1,
+        "rows.9.perMonthIncomeCents": 1,
+        "rows.12.perMonthIncomeCents": 1,
+        "rows.14.perMonthIncomeCents": 1,
+        "rows.19.perMonthIncomeCents": 1,
+        "rows.29.perMonthIncomeCents": 1,
+        "rows.39.perMonthIncomeCents": 1
+      },
+      "unit": "cents",
+      "source": "spec/retirement.json calculator 'living-annuity-band' worked example: pot R5,339,456.58 real, wanted R40,000/month real, 2.0% p.a. real, annual review, band 2.5%-17.5% -> year 5 balance R3,761,660.24; year 10 CAPPED at 17.50%, income R25,750.16/month; year 13 R15,344.13; year 15 R10,865.52; year 20 R4,584.81; year 30 R816.32; year 40 R145.35. The one-cent tolerance is the integer-cent balance policy against the spec's floating-point run.",
+      "derivation": "Annual recurrence in advance, from B_1 = 533945658: income_y = min(max(48000000, 0.025 B_y), 0.175 B_y); B_{y+1} = (B_y - income_y) x 1.02. The first 8 years pay the full 48000000, so B_5 = 376166024.23. From year 9 the cap binds (0.175 B_9 = 36720377 < 48000000). Monthly income = income / 12: year 10 2575016.45 (B_10 = 176572556.28), year 13 1534413.35, year 15 1086552.23, year 20 458480.86, year 30 81632.37, year 40 14534.62. The balance ends at 838688.98, above zero. Unrounded arithmetic, hence the one-cent tolerance against integer-cent rows.",
+      "note": "The pot never hits zero and the income falls by a third in year 10 and by 89% by year 20. A model that reports a depletion year for a living annuity is modelling a different product, so this loop terminates on the year count and never on a depletion test."
+    },
+    {
+      "id": "living-annuity-two-years-to-the-cent",
+      "fn": "livingAnnuityProjection",
+      "args": {
+        "startingCapitalCents": 500000000,
+        "targetAnnualIncomeCents": 30000000,
+        "returnAnnual": { "value": 0.09, "basis": "effective", "compoundsPerYear": 1 },
+        "years": 3,
+        "band": {
+          "minRate": 0.025,
+          "maxRate": 0.175,
+          "asOf": "2009-03-11",
+          "sourceUrl": "https://www.gov.za/sites/default/files/gcis_document/201409/32005290.pdf"
+        },
+        "moneyBasis": "nominal",
+        "timing": "advance",
+        "incomeEscalationAnnual": 0.05
+      },
+      "expect": {
+        "rows.0.closingCents": 512300000,
+        "rows.1.annualIncomeCents": 31500000,
+        "rows.1.closingCents": 524072000
+      },
+      "tol": { "rows.0.closingCents": 0, "rows.1.annualIncomeCents": 0, "rows.1.closingCents": 0 },
+      "unit": "cents",
+      "source": "spec/sa-rules.json calculator 'sa-living-annuity-income-projection' worked example: capital R5,000,000, target R25,000/mo (6.00%), escalation 5%, nominal return 9%, fee 0%, in advance. 'Year 1: ... C_end = (5,000,000 - 300,000) * 1.09 = R5,123,000.00. Year 2: target R315,000 = 6.1487% of R5,123,000, inside band -> drawn R315,000; C_end = R5,240,720.00. Assert both to the cent.'",
+      "derivation": "Year 1: (500000000 - 30000000) x 1.09 = 512300000. Year 2: target 30000000 x 1.05 = 31500000, which is 31500000 / 512300000 = 6.1487% of the fund, inside 2.5%-17.5%, so drawn in full; (512300000 - 31500000) x 1.09 = 524072000. Exact in decimal, so no tolerance.",
+      "note": "The spec asks for these two to the cent, so the tolerance is zero."
+    },
+    {
+      "id": "compliance-inside-the-band",
+      "fn": "complianceCheck",
+      "args": {
+        "assetValueCents": 500000000,
+        "annualIncomeCents": 30000000,
+        "band": {
+          "minRate": 0.025,
+          "maxRate": 0.175,
+          "asOf": "2009-03-11",
+          "sourceUrl": "https://www.gov.za/sites/default/files/gcis_document/201409/32005290.pdf"
+        },
+        "testPoint": "anniversary"
+      },
+      "expect": {
+        "compliant": true,
+        "electedRate": 0.06,
+        "minAnnualIncomeCents": 12500000,
+        "maxAnnualIncomeCents": 87500000,
+        "breach": null,
+        "sustainability": null,
+        "answersSustainability": false
+      },
+      "tol": { "electedRate": 0.0000001, "minAnnualIncomeCents": 0, "maxAnnualIncomeCents": 0 },
+      "unit": "cents; decimal fraction of the asset value per year",
+      "source": "spec/sa-rules.json calculator 'sa-living-annuity-drawdown-compliance': 'minAnnualIncome = minPct * capital; maxAnnualIncome = maxPct * capital. electedPct = desiredAnnualIncome / capital * 100. compliant = minPct <= electedPct <= maxPct.' On R5,000,000 at the 2.5%/17.5% band that is R125,000 and R875,000, and R300,000 is 6.00%. Band values from Government Notice No. 290, Government Gazette No. 32005 of 11 March 2009, made under paragraph (b) of the definition of 'living annuity' in section 1 of the Income Tax Act, 1962.",
+      "derivation": "min = 0.025 x 500000000 = 12500000; max = 0.175 x 500000000 = 87500000; elected = 30000000 / 500000000 = 0.06, which lies between them, so compliant with no breach. sustainability null and answersSustainability false are not arithmetic: they are the contract that a legal check does not answer whether the income lasts.",
+      "note": "The sustainability fields are pinned as null and false. Compliance is a legal test; whether the money lasts is a separate computation and combinedVerdict() refuses to render a verdict from this object alone."
+    },
+    {
+      "id": "compliance-at-inception-is-net-of-costs",
+      "fn": "complianceCheck",
+      "args": {
+        "assetValueCents": 500000000,
+        "annualIncomeCents": 12500000,
+        "band": {
+          "minRate": 0.025,
+          "maxRate": 0.175,
+          "asOf": "2009-03-11",
+          "sourceUrl": "https://www.gov.za/sites/default/files/gcis_document/201409/32005290.pdf"
+        },
+        "testPoint": "inception",
+        "costsCents": 15000000
+      },
+      "expect": {
+        "testBaseCents": 485000000,
+        "electedRate": 0.02577319587628866,
+        "compliant": true
+      },
+      "tol": { "testBaseCents": 0, "electedRate": 0.0000001 },
+      "unit": "cents; decimal fraction per year",
+      "source": "Government Notice No. 290, Gazette 32005 of 11 March 2009, paragraph 2, quoted in spec/sa-rules.json: at inception the percentages apply to 'the investment amount net of costs'; the rate may be re-elected on the anniversary and 'The annuitant may not elect a different draw-down percentage at any other time.' R125,000 on a gross R5,000,000 is 2.50% and would sit exactly on the floor; net of R150,000 of costs the base is R4,850,000 and the elected rate is 2.5773%.",
+      "derivation": "Base at inception is net of costs: 500000000 - 15000000 = 485000000. Elected = 12500000 / 485000000 = 0.0257731959, which is at least 0.025, so compliant. On the gross base it would be 12500000 / 500000000 = 0.025 exactly.",
+      "note": "Correction (i). Testing the same election against the gross amount instead of the net one puts it precisely on the boundary, which is the kind of off-by-a-hair that a compliance screen must not get wrong."
+    },
+    {
+      "id": "sequence-of-returns-drawing",
+      "fn": "sequenceOfReturns",
+      "args": {
+        "startingValueCents": 100000000,
+        "annualReturns": [0.30, 0.10, 0.05, -0.20, -0.10],
+        "annualCashflowCents": -6000000,
+        "cashflowTiming": "start_of_period",
+        "orderings": ["as_entered", "reversed", "worst_first"]
+      },
+      "expect": {
+        "orderings.as_entered.terminalValueCents": 82375920,
+        "orderings.reversed.terminalValueCents": 69025320,
+        "orderings.worst_first.terminalValueCents": 68124420,
+        "spreadCents": 14251500,
+        "geometricMeanReturn": 0.015714,
+        "terminalValueWithNoCashflowCents.as_entered": 108108000,
+        "terminalValueWithNoCashflowCents.worst_first": 108108000,
+        "noCashflowOrderIndependent": true
+      },
+      "tol": {
+        "orderings.as_entered.terminalValueCents": 0,
+        "orderings.reversed.terminalValueCents": 0,
+        "orderings.worst_first.terminalValueCents": 0,
+        "spreadCents": 0,
+        "geometricMeanReturn": 0.0000005,
+        "terminalValueWithNoCashflowCents.as_entered": 0,
+        "terminalValueWithNoCashflowCents.worst_first": 0
+      },
+      "unit": "cents; decimal annual rate",
+      "source": "spec/retirement.json calculator 'sequence-of-returns' worked example: R1,000,000, returns [+30%, +10%, +5%, -20%, -10%], cashflow at start of year, geometric mean 1.5714% p.a.; NO cashflow gives R1,081,080.00 for as-entered, reversed AND worst-first, identical; DRAWING R60,000/year gives as-entered R823,759.20, reversed R690,253.20, worst-first R681,244.20, spread R142,515.00.",
+      "derivation": "Start-of-year cash flow: V <- (V - 6000000) x (1 + r), from V = 100000000. As entered [0.30, 0.10, 0.05, -0.20, -0.10]: 122200000, 127820000, 127911000, 97528800, 82375920. Reversed: 84600000, 62880000, 59724000, 59096400, 69025320. Worst first [-0.20, -0.10, 0.05, 0.10, 0.30]: 75200000, 62280000, 59094000, 58403400, 68124420. Spread 82375920 - 68124420 = 14251500. Product of (1 + r) = 1.3 x 1.1 x 1.05 x 0.8 x 0.9 = 1.08108, so with no cash flow every order ends at 108108000 (multiplication commutes) and the geometric mean is 1.08108^(1/5) - 1 = 0.0157143.",
+      "note": "The zero-cashflow control is the proof: terminal value is a product, multiplication commutes, so ordering alone does nothing. Add a cashflow and ordering dominates. These are not probabilities."
+    },
+    {
+      "id": "sequence-of-returns-saving-inverts-the-lesson",
+      "fn": "sequenceOfReturns",
+      "args": {
+        "startingValueCents": 100000000,
+        "annualReturns": [0.30, 0.10, 0.05, -0.20, -0.10],
+        "annualCashflowCents": 6000000,
+        "cashflowTiming": "start_of_period",
+        "orderings": ["as_entered", "reversed", "worst_first"]
+      },
+      "expect": {
+        "orderings.as_entered.terminalValueCents": 133840080,
+        "orderings.reversed.terminalValueCents": 147190680,
+        "orderings.worst_first.terminalValueCents": 148091580,
+        "bestOrdering": "worst_first"
+      },
+      "tol": {
+        "orderings.as_entered.terminalValueCents": 0,
+        "orderings.reversed.terminalValueCents": 0,
+        "orderings.worst_first.terminalValueCents": 0
+      },
+      "unit": "cents",
+      "source": "spec/retirement.json 'sequence-of-returns' worked example, saving leg: 'SAVING R60,000/year: as-entered R1,338,400.80, reversed R1,471,906.80, worst-first R1,480,915.80 <- the BEST outcome for a saver is the WORST ordering for a retiree.'",
+      "derivation": "Start-of-year cash flow: V <- (V + 6000000) x (1 + r), from V = 100000000. As entered: 137800000, 158180000, 172389000, 142711200, 133840080. Reversed: 95400000, 81120000, 91476000, 107223600, 147190680. Worst first: 84800000, 81720000, 92106000, 107916600, 148091580, the largest of the three, so the best ordering for a saver is worst_first.",
+      "note": "The direction reverses between the phases. Bad returns early buy cheap units for a saver and permanently shrink the base for a retiree, and that inversion is the whole lesson."
+    }
+  ]
+}

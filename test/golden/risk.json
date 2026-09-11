@@ -1,0 +1,660 @@
+{
+  "topic": "risk",
+  "module": "src/lib/risk.js",
+  "preamble": [
+    "Every expectation below comes from outside this module: a closed form worked by hand, a published",
+    "rule of thumb, or a figure computed by a standalone reference that shares no code with",
+    "src/lib/risk.js. A golden taken by running the module it tests is a snapshot of whatever bug it",
+    "currently has, so none is taken that way.",
+    "",
+    "The reference is scripts/risk-reference.mjs, IN THIS TREE and runnable — `node",
+    "scripts/risk-reference.mjs`. It imports nothing from src/lib and is written from the conventions",
+    "stated in prose in risk.js. It reproduces every simulated golden below that predates it, exactly,",
+    "which is what qualifies it to have produced the ones that changed. The earlier citations named",
+    "scratchpad files (vec.mjs, band.mjs, mc2.mjs, pct.mjs) that were never committed, so nobody could",
+    "check them; where a number below still cites one it is a number an independent re-derivation has",
+    "since reproduced.",
+    "",
+    "The Monte Carlo goldens are exact to the cent, not approximate, because the generator is seeded and",
+    "every step is integer arithmetic or Math.imul. If a change to the draw order shifts a percentile by a",
+    "rand, that is a real change to the reported answer and the test is right to fail."
+  ],
+  "fixtures": {
+    "$sd": {
+      "$logSd": "logAnnualSd(x) - x is the standard deviation of LOG returns, the parameter the process consumes",
+      "$simpleSd": "simpleAnnualSd(x) - x is the standard deviation of ANNUAL EFFECTIVE returns, which is the scale assumptions.js declares and what a factsheet quotes. The two are different numbers and risk.js refuses a bare one."
+    },
+    "$fn": {
+      "rng42": "mulberry32(42) — a fresh uniform generator, so the normal sampler under test is fed the published uniform stream",
+      "survivalCertain": "t => 1 — nobody ever dies; the degenerate basis under which the mortality-weighted figure must reduce to the unconditional one",
+      "survivalLinearHalf": "t => 1 - t/2 — a linear survival function chosen so S(1) = 0.5 exactly, which makes the weighted answer hand-checkable",
+      "survivalRising": "t => Math.min(1, 0.5 + t/10) — a deliberately impossible basis that gets more likely to be alive with age, used to prove the refusal fires",
+      "projectRealAccumulation": "({returnRate, inflationRate}) => deterministicRealAccumulation({contributionPerPeriod: 20000, years: 20, stepsPerYear: 12, timing: 'arrear', returnRate, inflationRate, escalationRate: null, escalationFrequency: 'annual'}).realTerminal - escalationRate null says 'escalate at inflation' explicitly, and 'annual' is the Monte Carlo's own cashflow: flat within a year, stepped at the year boundary. Both used to be defaulted, and the frequency defaulted to the OTHER reading, so the endpoint located in the simulated distribution was a richer plan than the one simulated."
+    },
+    "$ref": {
+      "drawdown4pct": "runDrawdown({startingPot: 5000000, initialAnnualDrawPct: 0.04, years: 30, stepsPerYear: 12, meanReturn: 0.10, volatility: logAnnualSd(0.14), meanInflation: 0.055, inflationVolatility: 0.02, inflationFloor: -0.20, paths: 10000, seed: 20260910})",
+      "drawdown5pct": "as above with initialAnnualDrawPct 0.05",
+      "drawdown6pct": "as above with initialAnnualDrawPct 0.06",
+      "drawdownDegenerate": "runDrawdown({startingPot: 1200000, initialAnnualDrawPct: 1.0, years: 1, stepsPerYear: 12, meanReturn: 0, volatility: logAnnualSd(0), meanInflation: 0.05, inflationVolatility: 0, inflationFloor: -0.20, paths: 1000, seed: 20260910}) - every path depletes at exactly t = 1.00, the horizon",
+      "drawdownHalfYear": "as drawdownDegenerate but initialAnnualDrawPct 2.0, so a R1,200,000 pot drawing R200,000 at the start of each month is empty after the sixth draw and every path depletes at exactly t = 0.50, half a year before the horizon",
+      "band": "scenarioBand({central: {returnRate: 0.10, inflationRate: 0.055}, pessimistic: {returnDelta: -0.03, inflationDelta: 0.02}, optimistic: {returnDelta: 0.02, inflationDelta: -0.01}, project: projectRealAccumulation})",
+      "mc200kSorted": "runAccumulation({startingLumpSum: 0, contributionPerPeriod: 20000, escalateContributions: true, years: 20, stepsPerYear: 12, timing: 'arrear', meanReturn: 0.10, volatility: logAnnualSd(0.14), meanInflation: 0.055, inflationVolatility: 0.02, inflationFloor: -0.20, paths: 200000, seed: 20260910}).terminalRealSorted"
+    }
+  },
+  "cases": [
+    {
+      "id": "mulberry32-seed-42",
+      "fn": "mulberry32",
+      "args": [42],
+      "callResult": 5,
+      "expect": [
+        0.6011037519201636,
+        0.4482905589975417,
+        0.8524657934904099,
+        0.6697340414393693,
+        0.1748138987459242
+      ],
+      "tol": 1e-15,
+      "unit": "uniform in [0,1)",
+      "source": "spec/inflation.json, calculator 'seeded-prng', workedExample — vector produced by scratchpad/vec.mjs, a six-line standalone script sharing no code with the module under test. mulberry32 itself is Tommy Ettinger's public-domain generator (2017).",
+      "note": "The point of the seed is that this vector is identical on every engine, because every step is integer arithmetic or Math.imul. A permalink that cannot reproduce its own percentiles is not a permalink."
+    },
+    {
+      "id": "mulberry32-seed-1",
+      "fn": "mulberry32",
+      "args": [1],
+      "callResult": 3,
+      "expect": [0.6270739405881613, 0.0027357211802155, 0.5274470399599522],
+      "tol": 1e-15,
+      "unit": "uniform in [0,1)",
+      "source": "spec/inflation.json, calculator 'seeded-prng', workedExample — scratchpad/vec.mjs.",
+      "note": "A second seed, because a generator can be right for one starting state and wrong for the arithmetic that advances it."
+    },
+    {
+      "id": "normal-sampler-seed-42",
+      "fn": "makeNormalSampler",
+      "args": [{ "$fn": "rng42" }],
+      "callResult": 6,
+      "expect": [
+        2.167890815821,
+        -1.108766194245,
+        0.892600456636,
+        0.429842230632,
+        -1.302370413719,
+        0.106503137844
+      ],
+      "tol": 1e-11,
+      "unit": "standard normal",
+      "source": "spec/inflation.json, calculator 'seeded-prng', workedExample — Marsaglia polar variates from scratchpad/vec.mjs.",
+      "note": "Fixes the polar form AND the spare-variate ordering: the second value of each accepted pair is returned before the next pair is drawn. Swap that order and the sequence is still a valid sample and no longer reproducible."
+    },
+    {
+      "id": "simple-annual-sd-is-a-tagged-value",
+      "fn": "simpleAnnualSd",
+      "args": [0.14],
+      "expect": { "value": 0.14, "scale": "simple-annual-effective" },
+      "tol": 0,
+      "unit": "tagged standard deviation",
+      "source": "The tag itself, by definition: 0.14 declared as the standard deviation of ANNUAL EFFECTIVE returns, which is the scale assumptions.js declares for assumption.volatility (\"the standard deviation of ANNUAL EFFECTIVE (simple) returns. A simulator working in log space must convert rather than substitute\").",
+      "note": "The whole point of the tag is that risk.js can no longer accept 0.14 and quietly decide which of the two things it meant. rates.js refuses a bare annual rate for the identical reason."
+    },
+    {
+      "id": "log-annual-sd-is-a-tagged-value",
+      "fn": "logAnnualSd",
+      "args": [0.14],
+      "expect": { "value": 0.14, "scale": "log-annual" },
+      "tol": 0,
+      "unit": "tagged standard deviation",
+      "source": "The tag itself, by definition: 0.14 declared as the standard deviation of ln(1+R), which is the parameter a lognormal process consumes directly and needs no conversion.",
+      "note": "Same number, different claim. Which of these two a caller passes moves the 5% drawdown ruin figure from 44% to 48%."
+    },
+    {
+      "id": "log-sd-implied-by-a-simple-sd",
+      "fn": "toLogAnnualSd",
+      "args": [{ "$simpleSd": 0.14 }, 0.10],
+      "expect": 0.12676179879442911,
+      "tol": 1e-15,
+      "unit": "log return per year",
+      "source": "Closed form, inverted by hand from sd(R) = (1+m)sqrt(exp(sigma^2)-1): sigma_log = sqrt(ln(1 + (sd/(1+m))^2)) = sqrt(ln(1 + (0.14/1.10)^2)) = sqrt(ln(1.0161983471074382)) = sqrt(0.016068...). Independently reproduced by scripts/risk-reference.mjs.",
+      "note": "THE CONVERSION THIS MODULE USED TO SKIP. Substituting 0.14 for sigma_log instead of converting runs the simulation at a 15.48% simple standard deviation when told 14% — a 10.6% overstatement of the one input every band width and every ruin probability here is a pure function of."
+    },
+    {
+      "id": "simple-sd-implied-by-a-log-sd",
+      "fn": "toSimpleAnnualSd",
+      "args": [{ "$logSd": 0.14 }, 0.10],
+      "expect": 0.15475769036182085,
+      "tol": 1e-15,
+      "unit": "standard deviation of the annual effective return",
+      "source": "Closed form for a lognormal: sd(R) = (1+m)sqrt(exp(sigma_log^2)-1) = 1.10 x sqrt(exp(0.0196)-1) = 1.10 x sqrt(0.019793...). Cross-checked against a sampled measurement: 2,000,000 annual returns off this process have a measured standard deviation of 0.15477.",
+      "note": "The other direction, reported beside every run so a reader can check the spread actually being simulated against the one they typed. This is the number that was being simulated silently."
+    },
+    {
+      "id": "lognormal-drift-10pct-14vol",
+      "fn": "lognormalLogDrift",
+      "args": [0.10, { "$logSd": 0.14 }],
+      "expect": 0.08551017980432486,
+      "tol": 1e-15,
+      "unit": "log return per year",
+      "source": "Closed form for a lognormal: for X ~ N(mu, sigma^2), E[e^X] = e^(mu + sigma^2/2). Setting E[gross] = 1.10 at sigma = 0.14 gives mu = ln(1.10) - 0.14^2/2 = 0.09531017980432493 - 0.0098. The 0.14 is declared on the LOG scale, which is the only scale the half-variance term is defined on; the same 0.14 on the simple scale is a different sigma and has its own case above.",
+      "note": "Dropping the -sigma^2/2 term is the classic error. It lifts the sampled mean gross return from 1.10001 to 1.11095 (measured over 400,000 draws in scratchpad/mc2.mjs) — an extra 1.1 percentage points a year, compounded for the whole horizon."
+    },
+    {
+      "id": "return-process-monthly",
+      "fn": "returnProcess",
+      "args": [{ "meanReturn": 0.10, "volatility": { "$logSd": 0.14 }, "stepsPerYear": 12 }],
+      "expect": {
+        "logDriftPerStep": 0.007125848317027072,
+        "logSdPerStep": 0.04041451884327381,
+        "medianGrossReturn": 1.0892726498700582,
+        "netMeanReturn": 0.10,
+        "logAnnualSd": 0.14,
+        "simpleAnnualSd": 0.15475769036182085
+      },
+      "tol": 1e-15,
+      "unit": "log return per month / gross factor",
+      "source": "Hand arithmetic on the same closed form: drift 0.08551017980432486 / 12, and sigma / sqrt(12) = 0.14 / 3.4641016151377544. Variance is additive over independent steps, so the standard deviation scales with the square root, not linearly.",
+      "note": "The median gross annual return 1.0893 is BELOW the 1.10 mean that was typed in. That is not a bug — a lognormal's median sits under its mean — and it is the arithmetic reason a constant-return projection beats most simulated futures. `simpleAnnualSd` is stamped beside the input so it is visible that asking for a 14% LOG spread is asking for a 15.5% spread of actual annual returns."
+    },
+    {
+      "id": "return-process-monthly-from-a-simple-sd",
+      "fn": "returnProcess",
+      "args": [{ "meanReturn": 0.10, "volatility": { "$simpleSd": 0.14 }, "stepsPerYear": 12 }],
+      "expect": {
+        "logAnnualSd": 0.12676179879442911,
+        "simpleAnnualSd": 0.14,
+        "logSdPerStep": 0.036592979328462415,
+        "logDriftPerStep": 0.0072729919156271005,
+        "medianGrossReturn": 1.0911977028959807
+      },
+      "tol": 1e-15,
+      "unit": "log return per month / gross factor",
+      "source": "Hand arithmetic on the two closed forms in sequence: sigma_log = sqrt(ln(1 + (0.14/1.10)^2)) = 0.12676179879442911, then divided by sqrt(12) for the per-step spread, and ln(1.10) - sigma_log^2/2 = 0.0872759029875252 divided by 12 for the per-step drift.",
+      "note": "The same sentence as the case above — \"14% volatility\" — and a visibly narrower process. The scale matters twice over: variance is additive over independent steps only in LOG space, so a simple-scale sd has no square-root rule to be divided by in the first place."
+    },
+    {
+      "id": "return-process-net-of-1pct-fee",
+      "fn": "returnProcess",
+      "args": [{ "meanReturn": 0.10, "volatility": { "$simpleSd": 0.14 }, "stepsPerYear": 12, "annualFeeRate": 0.01 }],
+      "expect": { "netMeanReturn": 0.08899999999999997, "logAnnualSd": 0.12676179879442911 },
+      "tol": 1e-15,
+      "unit": "decimal per year",
+      "source": "An asset-based fee multiplies each year's gross return, so the net accumulation factor is (1+i)(1-f) = 1.10 x 0.99 = 1.089 and the net mean return is 0.089. Hand arithmetic; the same identity rates.netOfFee() implements.",
+      "note": "Not 0.10 - 0.01 = 0.09, and emphatically not the f/12-against-a-full-year form, which charges a twelfth of the annual fee against twelve months of growth. Netting happens on the ANNUAL figure and the per-step conversion happens afterwards. `logAnnualSd` is pinned at the fee-free value on purpose: a fee is a deterministic multiplier, so it scales sd(R) and (1+m) by the same (1-f) and cancels out of sigma_log entirely. Converting against the net mean instead would make a fund's volatility depend on what its platform charges."
+    },
+    {
+      "id": "percentile-convention-p95",
+      "fn": "percentileFromSorted",
+      "args": [[10, 20, 30, 40, 50, 60, 70, 80, 90, 100], 0.95],
+      "expect": 100,
+      "tol": 0,
+      "unit": "same as the samples",
+      "source": "The stated convention, applied by hand: index = min(n-1, floor(f*n)) = min(9, floor(9.5)) = 9, and the tenth element of the ascending list is 100.",
+      "note": "Pinned because the alternative conventions (ceil, or a linear interpolation) give 100 and 95 on this same list. Two panels disagreeing about p95 forever is exactly the off-by-one this shared helper exists to prevent."
+    },
+    {
+      "id": "percentile-convention-median",
+      "fn": "percentileFromSorted",
+      "args": [[10, 20, 30, 40, 50, 60, 70, 80, 90, 100], 0.5],
+      "expect": 60,
+      "tol": 0,
+      "unit": "same as the samples",
+      "source": "Same convention by hand: index = floor(0.5 x 10) = 5, and the sixth element is 60.",
+      "note": "On an even-length sample this deliberately picks an order statistic rather than averaging the middle two. An average is a value that never occurred, which matters when the samples are ruined paths sitting at exactly zero."
+    },
+    {
+      "id": "empirical-percentile-of-a-value",
+      "fn": "empiricalPercentileOf",
+      "args": [[1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 5.5],
+      "expect": 50,
+      "tol": 0,
+      "unit": "percent",
+      "source": "Hand count: five of the ten samples (1,2,3,4,5) are strictly below 5.5, so 50%.",
+      "note": "This is what converts the word 'pessimistic' into a percentile someone can check."
+    },
+    {
+      "id": "quantile-standard-error-median-of-1000",
+      "fn": "quantileStandardError",
+      "args": [{ "$range": [0, 1000] }, 0.5],
+      "expect": 16,
+      "tol": 0,
+      "unit": "same as the samples",
+      "source": "Order-statistic construction by hand: the count below the median is Binomial(1000, 0.5), standard deviation sqrt(1000 x 0.25) = 15.8114. Stepping that far either side of index 500 on the list 0..999 gives indices 484 and 516, whose values differ by 32; half of that is 16.",
+      "note": "Non-parametric on purpose. Assuming the wealth distribution is normal in order to put an error bar on its own percentiles would be circular, and it is not normal."
+    },
+    {
+      "id": "binomial-standard-error-65pct-10000",
+      "fn": "binomialStandardError",
+      "args": [0.65, 10000],
+      "expect": 0.004769696007084728,
+      "tol": 1e-15,
+      "unit": "probability",
+      "source": "sqrt(p(1-p)/n) = sqrt(0.65 x 0.35 / 10000) = sqrt(2.275e-5). Cross-checked empirically: eight independent seeds at 10,000 paths in scratchpad/mc2.mjs spread the 6%-draw ruin figure over 64.5%-65.9%, consistent with 0.48 percentage points.",
+      "note": "0.48pp is why the answer is '65%' and never '65.3%'. The third digit is noise from the seed."
+    },
+    {
+      "id": "rule-of-three-at-10000-paths",
+      "fn": "ruleOfThreeUpperBound",
+      "args": [10000],
+      "expect": 0.0003,
+      "tol": 1e-15,
+      "unit": "probability",
+      "source": "The rule of three: with zero events in n independent trials the 95% upper bound on the rate is about 3/n. Hanley & Lippman-Hand (1983), 'If nothing goes wrong, is everything all right?', JAMA 249(13).",
+      "note": "Exists so that a zero ruin count is never printed as '0% chance of running out'. The binomial standard error at p = 0 is exactly zero, which reads as certainty and means the opposite."
+    },
+    {
+      "id": "probability-rounds-to-1pct-at-10000-paths",
+      "fn": "probabilityReport",
+      "args": [6500, 10000],
+      "expect": { "rounded": 0.65, "granularity": 0.01, "basis": "binomial", "reportable": true },
+      "tol": 1e-15,
+      "unit": "probability",
+      "source": "The stated rule (finest grid whose step is at least two standard errors) applied by hand: SE = 0.004770, twice that is 0.00954, and 0.01 is the smallest grid at or above it.",
+      "note": "Matches the precision the spec's measured seed-to-seed spread supports: 0.60pp across eight seeds at 10,000 paths."
+    },
+    {
+      "id": "probability-rounds-to-5pct-at-1000-paths",
+      "fn": "probabilityReport",
+      "args": [650, 1000],
+      "expect": { "rounded": 0.65, "granularity": 0.05, "basis": "binomial", "reportable": true },
+      "tol": 1e-15,
+      "unit": "probability",
+      "source": "Same rule by hand: SE = sqrt(0.65 x 0.35 / 1000) = 0.015083, twice that is 0.030166, which is above 0.01 and below 0.05.",
+      "note": "The same 65% figure, one tenth the paths, and a tenfold coarser claim. The number did not change; what it is allowed to assert did."
+    },
+    {
+      "id": "probability-of-zero-events-is-not-zero",
+      "fn": "probabilityReport",
+      "args": [0, 10000],
+      "expect": { "value": 0, "rounded": null, "basis": "rule-of-three", "bound": 0.0003, "reportable": true },
+      "tol": 1e-15,
+      "unit": "probability",
+      "source": "Rule of three at n = 10,000 gives 3/10000 = 0.0003. Hanley & Lippman-Hand (1983).",
+      "note": "`rounded` is deliberately null: there is no point estimate to print. The only honest sentence is 'below 0.03% in this model', with the weight on the last three words."
+    },
+    {
+      "id": "probability-refuses-below-1000-paths",
+      "fn": "probabilityReport",
+      "args": [300, 500],
+      "expect": { "$throws": "RiskRefusalError" },
+      "tol": 0,
+      "unit": "none",
+      "source": "A refusal required by the specification: at 500 paths the standard error of a probability near 0.6 is 2.2 percentage points, wider than the differences a reader would be comparing. Rule stated in spec/inflation.json, monte-carlo-accumulation edgeCases ('paths < 1000 -> refuse to report a probability at all').",
+      "note": "There is no override flag. An escape hatch would be used, and then the refusal would be decoration."
+    },
+    {
+      "id": "probability-refuses-a-standard-error-no-grid-can-carry",
+      "fn": "probabilityReportFromEstimate",
+      "args": [{ "value": 0.65, "standardError": 0.03, "paths": 10000, "basis": "survival-weighted sample mean" }],
+      "expect": { "reportable": false, "basis": "refused", "rounded": null, "granularity": null },
+      "tol": 0,
+      "unit": "probability",
+      "source": "The stated rule applied by hand: twice a 3.0 percentage-point standard error is 6.0 points, which is wider than the coarsest grid the module will report on (5%), so there is no admissible rounding and the answer is a refusal. Rule stated in spec/inflation.json, monte-carlo-accumulation edgeCases.",
+      "note": "This branch was unreachable until this entry point existed. probabilityReport(count, paths) computes its own binomial standard error, and requirePaths already rejects everything below 1,000 paths, where 2*SE cannot exceed 0.05 — so the refusal that the docs describe as the third part of a three-part rule could never fire. It can now, because a weighted estimator supplies its own standard error, and this case is what proves the branch works rather than merely exists."
+    },
+    {
+      "id": "probability-that-rounds-to-zero-is-reported-as-a-bound",
+      "fn": "probabilityReportFromEstimate",
+      "args": [{ "value": 0.0002875, "standardError": 0.00005, "paths": 10000, "basis": "survival-weighted sample mean" }],
+      "expect": { "rounded": null, "basis": "rule-of-three", "bound": 0.0003875, "reportable": true },
+      "tol": 1e-15,
+      "unit": "probability",
+      "source": "Hand arithmetic: 0.0002875 on the finest admissible grid (1%) rounds to 0, so there is no point estimate to print. The bound is the larger of the estimate plus two standard errors (0.0002875 + 0.0001 = 0.0003875) and the rule of three at 10,000 paths (0.0003). Hanley & Lippman-Hand (1983) for the latter.",
+      "note": "A modelled 0.03% chance printed as \"0%\" is the same lie as a zero count printed as \"0%\", and it is the one the inline copy of this rule inside ruinWhileAlive used to tell: a survival basis that is zero over the years a pot actually fails in returned rounded: 0 with reportable: true. Rounding to zero is now a fork in the rule, not an arithmetic accident."
+    },
+    {
+      "id": "deterministic-flat-nominal-contribution",
+      "fn": "deterministicRealAccumulation",
+      "args": [{
+        "contributionPerPeriod": 20000, "years": 20, "stepsPerYear": 12, "timing": "arrear",
+        "returnRate": 0.10, "inflationRate": 0.06, "escalationRate": 0, "escalationFrequency": "per_period"
+      }],
+      "expect": {
+        "nominalTerminal": 14365184.56,
+        "realTerminal": 4479132.45,
+        "finalContributionReal": 6236.09
+      },
+      "tol": 0.01,
+      "unit": "ZAR",
+      "source": "spec/inflation.json, calculator 'index-cashflow-series', workedExample (a): R20,000/month flat, 20 years, 10% effective annual return, 6% inflation -> FV_nominal R14,365,184.56, FV_real R4,479,132.45. Computed by scratchpad/band.mjs.",
+      "note": "The headline trap of the whole area. R14.4m reads as wealth; it is R4.48m of buying power, and the final R20,000 contribution buys what R6,236 buys today. Note also what the geometric conversion is worth: using 0.10/12 instead of 1.10^(1/12)-1 gives R15,187,377 nominal, R822,000 of pure convention."
+    },
+    {
+      "id": "deterministic-escalated-offset-k",
+      "fn": "deterministicRealAccumulation",
+      "args": [{
+        "contributionPerPeriod": 20000, "years": 20, "stepsPerYear": 12, "timing": "arrear",
+        "returnRate": 0.10, "inflationRate": 0.06, "escalationRate": 0.06, "escalationFrequency": "per_period"
+      }],
+      "expect": { "nominalTerminal": 22663850.92, "realTerminal": 7066695.85 },
+      "tol": 0.01,
+      "unit": "ZAR",
+      "source": "spec/inflation.json, 'index-cashflow-series', workedExample (b): escalated at 6% per period with offset k -> FV_nominal R22,663,850.92, FV_real R7,066,695.85. Computed by scratchpad/band.mjs.",
+      "note": "Same English sentence as the previous case — 'R20,000 a month' — and 57.8% more real money. The UI must force this choice before showing any number, and this pair of goldens is why."
+    },
+    {
+      "id": "deterministic-escalated-offset-k-plus-1",
+      "fn": "deterministicRealAccumulation",
+      "args": [{
+        "contributionPerPeriod": 20000, "years": 20, "stepsPerYear": 12, "timing": "arrear",
+        "returnRate": 0.10, "inflationRate": 0.06, "escalationRate": 0.06,
+        "escalationFrequency": "per_period", "escalationOffset": "k_plus_1"
+      }],
+      "expect": { "realTerminal": 7101093.35 },
+      "tol": 0.01,
+      "unit": "ZAR",
+      "source": "Independent closed form, not a simulation: under the k_plus_1 index the deflated stream is exactly a level ordinary annuity at the exact real rate. r_real_monthly = (1.10/1.06)^(1/12)-1 = 0.003091541628, and 20000 x ((1+r)^240 - 1)/r = R7,101,093.35. spec/inflation.json 'index-cashflow-series', workedExample (c).",
+      "note": "Pins the index convention to the cent. The gap to the previous golden, R34,397, is exactly one month of inflation: 7,101,093.35 / 1.06^(1/12) = 7,066,695.85. Small, and it is the difference between two implementations of the same specification disagreeing forever."
+    },
+    {
+      "id": "deterministic-escalated-annual-step",
+      "fn": "deterministicRealAccumulation",
+      "args": [{
+        "contributionPerPeriod": 20000, "years": 20, "stepsPerYear": 12, "timing": "arrear",
+        "returnRate": 0.10, "inflationRate": 0.055, "escalationRate": null,
+        "escalationFrequency": "annual"
+      }],
+      "expect": { "realTerminal": 7277463.36, "convention.escalationRate": 0.055 },
+      "tol": 0.01,
+      "unit": "ZAR, today's money",
+      "source": "Term-by-term summation outside this module, in scripts/risk-reference.mjs: contribution 20,000 held flat within each year and multiplied by 1.055 at each year boundary, compounded at the geometric monthly equivalent of 10% effective, deflated by 1.055^20. R7,277,463.36. The same figure comes out of an independent Python summation.",
+      "note": "THE CASHFLOW THE MONTE CARLO ACTUALLY RUNS, which is not the one the scenario band used to be built on. The per-period reading of the same sentence gives R7,455,993.65 — 2.45% richer — and locating that endpoint in a distribution simulated on THIS stream is comparing two different plans. That mismatch moved the published percentile of the middle case by 2.3 points, and the identity test in risk.test.js (zero volatility, the two engines must agree to the cent) is what now holds the two conventions together."
+    },
+    {
+      "id": "mc-accumulation-20000-paths",
+      "fn": "runAccumulation",
+      "args": [{
+        "startingLumpSum": 0, "contributionPerPeriod": 20000, "escalateContributions": true,
+        "years": 20, "stepsPerYear": 12, "timing": "arrear",
+        "meanReturn": 0.10, "volatility": { "$logSd": 0.14 },
+        "meanInflation": 0.055, "inflationVolatility": 0.02, "inflationFloor": -0.20,
+        "paths": 20000, "seed": 20260910
+      }],
+      "expect": {
+        "percentiles.p5": 3619485.65,
+        "percentiles.p25": 5167969.13,
+        "percentiles.p50": 6688430.94,
+        "percentiles.p75": 8754158.39,
+        "percentiles.p95": 13323052.58,
+        "mean": 7336864.44
+      },
+      "tol": 0.01,
+      "unit": "ZAR, today's money",
+      "source": "spec/inflation.json, 'monte-carlo-accumulation', workedExample: p5 R3,619,486; p25 R5,167,969; p50 R6,688,431; p75 R8,754,158; p95 R13,323,053; mean R7,336,864. Computed by scratchpad/band.mjs at the same seed and path count.",
+      "note": "Exact to the cent because the run is seeded and deterministic. Each path is deflated by its OWN realised price index — deflating by the mean would strip all inflation uncertainty out of a number still labelled 'real'. The p5-to-p95 span is 3.7x, which is the honest headline; the median alone would be worse than the deterministic answer, because it would carry the same false authority with less information."
+    },
+    {
+      "id": "mc-drawdown-4pct-draw",
+      "fn": "runDrawdown",
+      "args": [{
+        "startingPot": 5000000, "initialAnnualDrawPct": 0.04, "years": 30, "stepsPerYear": 12,
+        "meanReturn": 0.10, "volatility": { "$logSd": 0.14 },
+        "meanInflation": 0.055, "inflationVolatility": 0.02, "inflationFloor": -0.20,
+        "paths": 10000, "seed": 20260910
+      }],
+      "expect": {
+        "probabilityOfRuin.rounded": 0.27,
+        "medianYearOfRuin": 23.333333333333332,
+        "percentiles.p50": 2794234.14,
+        "percentiles.p90": 17263808.12,
+        "drawConvention.timing": "advance",
+        "drawConvention.frequency": "monthly"
+      },
+      "tol": 0.01,
+      "unit": "ZAR / probability / years",
+      "source": "spec/inflation.json, 'monte-carlo-drawdown-ruin', workedExample: 4% initial draw -> 27% ruin, median ruin in year 23.3, p50 terminal real pot R2,794,234, p90 R17,263,808. Computed by scratchpad/mc2.mjs.",
+      "note": "The convention is part of the answer, not a footnote: this draw is MONTHLY and IN ADVANCE. The same '4% rule' gives four defensible numbers across annual-vs-monthly and advance-vs-arrear, so a rate quoted without both is unusable."
+    },
+    {
+      "id": "mc-drawdown-6pct-draw",
+      "fn": "runDrawdown",
+      "args": [{
+        "startingPot": 5000000, "initialAnnualDrawPct": 0.06, "years": 30, "stepsPerYear": 12,
+        "meanReturn": 0.10, "volatility": { "$logSd": 0.14 },
+        "meanInflation": 0.055, "inflationVolatility": 0.02, "inflationFloor": -0.20,
+        "paths": 10000, "seed": 20260910
+      }],
+      "expect": {
+        "probabilityOfRuin.rounded": 0.65,
+        "probabilityOfRuin.granularity": 0.01,
+        "medianYearOfRuin": 19.333333333333332,
+        "percentiles.p50": 0
+      },
+      "tol": 0.01,
+      "unit": "probability / years / ZAR",
+      "source": "spec/inflation.json, 'monte-carlo-drawdown-ruin', workedExample: 6% draw -> 65% ruin, median ruin year 19.3, p50 terminal R0. Standard-error check across eight independent seeds at 10,000 paths each ranged 64.5%-65.9%. Computed by scratchpad/mc2.mjs.",
+      "note": "Three percentage points of draw rate move ruin from roughly one-in-four to two-in-three. That sensitivity, not the level, is the finding — and the level is a property of an assumed 14% volatility that nobody can measure in advance."
+    },
+    {
+      "id": "mc-drawdown-5pct-on-a-simple-sd",
+      "fn": "runDrawdown",
+      "args": [{
+        "startingPot": 5000000, "initialAnnualDrawPct": 0.05, "years": 30, "stepsPerYear": 12,
+        "meanReturn": 0.10, "volatility": { "$simpleSd": 0.14 },
+        "meanInflation": 0.055, "inflationVolatility": 0.02, "inflationFloor": -0.20,
+        "paths": 10000, "seed": 20260910
+      }],
+      "expect": { "probabilityOfRuin.value": 0.4397, "probabilityOfRuin.rounded": 0.44 },
+      "tol": 1e-12,
+      "unit": "probability",
+      "source": "scripts/risk-reference.mjs, which converts the declared 14% simple standard deviation to sigma_log = 0.12676179879442911 by the closed form and then runs the documented process at that sigma: 4,397 of 10,000 paths deplete. Independently reproduced by a Python re-implementation at the same seed and path count.",
+      "note": "THE COST OF THE SCALE, in one pair of numbers. The identical sentence — a 5% draw at 14% volatility — reports 48% when 0.14 is substituted as a LOG standard deviation and 44% when it is converted from the SIMPLE one that assumptions.js actually declares. Neither reading is wrong; using one where the other was meant is, and it is a four-percentage-point error in the headline number of the whole module. The tagged argument is what makes the two visible instead of interchangeable."
+    },
+    {
+      "id": "ruin-while-alive-reduces-to-unconditional-under-certain-survival",
+      "fn": "ruinWhileAlive",
+      "args": [{ "$ref": "drawdown5pct" }, { "$fn": "survivalCertain" }],
+      "expect": {
+        "probabilityRuinWhileAlive.value": 0.4784,
+        "probabilityRuinUnconditional.value": 0.4784,
+        "overstatementFactor": 1
+      },
+      "tol": 1e-12,
+      "unit": "probability",
+      "source": "Two independent halves. The 47.84% is spec/inflation.json 'monte-carlo-drawdown-ruin' workedExample ('5% draw -> 48% ruin'), computed by scratchpad/mc2.mjs. The identity is algebra: P(ruin while alive) is the mean of S(T_p) over paths, so with S identically 1 it collapses term by term to the ruin count over paths.",
+      "note": "A degenerate case that catches the whole class of weighting errors — an off-by-one on the grid, a wrong denominator, non-ruined paths silently contributing a weight. If this does not come back exactly equal, nothing else the function reports means anything."
+    },
+    {
+      "id": "ruin-while-alive-hand-computable-case",
+      "fn": "ruinWhileAlive",
+      "args": [{ "$ref": "drawdownDegenerate" }, { "$fn": "survivalLinearHalf" }],
+      "expect": {
+        "probabilityRuinWhileAlive.value": 0.5,
+        "probabilityRuinUnconditional.value": 1,
+        "overstatementFactor": 2,
+        "expectedYearsAliveAndBroke": 0,
+        "probabilityAliveAtHorizon": 0.5
+      },
+      "tol": 1e-12,
+      "unit": "probability / years",
+      "source": "Hand arithmetic on a degenerate case, no simulation involved. At zero volatility a R1,200,000 pot drawing R100,000 at the start of each month is exactly empty after the twelfth draw, so every path ruins at t = 1.00 and the unconditional probability is 1. Under S(t) = 1 - t/2 we have S(1) = 0.5, so half of those ruins happen to someone still alive: P = 0.5, overstatement factor 2. The expected time alive with an empty pot is the integral of S from t=1 to the 1-year horizon, which is an integral over an interval of zero length and is therefore exactly 0.",
+      "note": "This case previously expected 0.0416667 years alive and broke, and cited \"the integral of S from t=1 to the 1-year horizon, which on the monthly grid is 0.5/12\" as the hand arithmetic for it — an integral over a zero-length interval asserted to be positive. It was not hand arithmetic; it was the implementation's own off-by-one written out in prose, and it would have blocked the fix rather than caught the bug. Depletion AT the horizon leaves no time to spend alive and broke. THE HEADLINE OF THIS MODULE, in its smallest form. 'A 100% chance of ruin within the horizon' and 'a 50% chance of ruin while you are alive to see it' are the same simulation. On plausible bases the real gap is comparable: at a 5% draw over 30 years the unconditional 48% falls to about 17% once weighted by a 65-year-old's survival, an overstatement factor near 2.8. Report both. Never the conditioned one alone — it says the horizon figure counts failures that happen after death, and nothing at all about how bad the failure is for the person it happens to."
+    },
+    {
+      "id": "ruin-while-alive-tail-integral-hand-computable-case",
+      "fn": "ruinWhileAlive",
+      "args": [{ "$ref": "drawdownHalfYear" }, { "$fn": "survivalLinearHalf" }],
+      "expect": {
+        "probabilityRuinWhileAlive.value": 0.75,
+        "expectedYearsAliveAndBroke": 0.3125,
+        "probabilityAliveAtHorizon": 0.5
+      },
+      "tol": 1e-12,
+      "unit": "probability / years",
+      "source": "Hand arithmetic on a degenerate case. A R1,200,000 pot drawing R200,000 at the start of each month, at zero return and zero volatility, is empty after the sixth draw, so every path depletes at exactly t = 0.5. Under S(t) = 1 - t/2 the weight on that ruin is S(0.5) = 0.75. The time alive and broke is the integral of S from 0.5 to 1 = [t - t^2/4] from 0.5 to 1 = 0.75 - 0.4375 = 0.3125, and S is linear so the trapezoid rule is exact on it.",
+      "note": "The companion to the degenerate case above: that one pins the empty interval at zero, this one pins a non-empty one at an area anyone can check on the back of an envelope. The previous implementation summed gridPoints - j + 1 full rectangles and returned 0.3645833 here — 16.7% too much — from a rule that spans one dt more time than the interval contains and, on a decreasing S, is biased upwards on top of that."
+    },
+    {
+      "id": "ruin-while-alive-refuses-a-rising-survival-function",
+      "fn": "ruinWhileAlive",
+      "args": [{ "$ref": "drawdownDegenerate" }, { "$fn": "survivalRising" }],
+      "expect": { "$throws": "RiskRefusalError" },
+      "tol": 0,
+      "unit": "none",
+      "source": "A refusal, not a computation: no survival function increases with time. Required by house rule 3 — where the injected basis cannot support an answer, throw a typed error carrying a plain-English reason rather than returning a mortality-weighted figure derived from it.",
+      "note": "The failure this guards against is directional. A survival function that rises makes ruin look rarer, which is the flattering direction, which is the direction a bug is least likely to be noticed in."
+    },
+    {
+      "id": "scenario-band-three-endpoints",
+      "fn": "scenarioBand",
+      "args": [{
+        "central": { "returnRate": 0.10, "inflationRate": 0.055 },
+        "pessimistic": { "returnDelta": -0.03, "inflationDelta": 0.02 },
+        "optimistic": { "returnDelta": 0.02, "inflationDelta": -0.01 },
+        "project": { "$fn": "projectRealAccumulation" }
+      }],
+      "expect": {
+        "cases.0.endpointReal": 4408644,
+        "cases.1.endpointReal": 7277463,
+        "cases.2.endpointReal": 10116411,
+        "cases.1.name": "constant-return",
+        "probabilityCaption": null
+      },
+      "tol": 1,
+      "unit": "ZAR, today's money",
+      "source": "Term-by-term summation in scripts/risk-reference.mjs on the contribution stream the Monte Carlo runs — flat within a year, stepped at the year boundary: pessimistic (7% return, 7.5% inflation) R4,408,643.56; constant-return (10%, 5.5%) R7,277,463.36; optimistic (12%, 4.5%) R10,116,411.05. The middle figure is independently reproduced by a Python summation sharing nothing with either.",
+      "note": "These three endpoints previously read R4,556,367 / R7,455,994 / R10,319,144, from the same rates on a DIFFERENT cashflow: the projection escalated the contribution every month while the simulation it is compared against escalates it once a year. Same stated inputs, a 2.45% richer stream, and nothing in either output said so. The middle case is named 'constant-return', never 'expected' or 'central'. Compounding one fixed return lands near the MEAN of a lognormal wealth distribution, and a lognormal mean sits well above its median. `probabilityCaption` is null by construction: a deterministic band is a sensitivity, and captioning three lines with a probability is the thing this function exists to refuse."
+    },
+    {
+      "id": "band-endpoints-located-in-the-simulated-distribution",
+      "fn": "locateBandInDistribution",
+      "args": [{ "$ref": "band" }, { "$ref": "mc200kSorted" }],
+      "expect": {
+        "cases.0.empiricalPercentile": 13.734,
+        "cases.1.empiricalPercentile": 58.777,
+        "cases.2.empiricalPercentile": 84.7485
+      },
+      "tol": 0.05,
+      "unit": "percentile",
+      "source": "scripts/risk-reference.mjs: against 200,000 paths on the same central assumptions (10% mean, a 14% LOG standard deviation, 5.5% inflation with 2pp sd, seed 20260910) and on the same contribution stream, the three deterministic endpoints sit at empirical percentiles 13.734, 58.777 and 84.7485. The reference reproduces the pre-existing 20,000-path percentile goldens to the cent, which is what qualifies it to have produced these.",
+      "note": "The most useful number on the page. (a) The default band spans about 71%, not the 90% every reader assumes from three lines. (b) The case a user would call 'central' is beaten by only 41.2% of simulated futures. These read 15.8 / 61.1 / 85.8 while the deterministic endpoints were built on a monthly-escalating contribution and the distribution on an annually-escalating one; the middle case alone moved 2.3 percentage points on nothing but that mismatch. Both facts are invisible until the deterministic endpoint is located in the distribution, which is why the two calculators must be able to talk to each other."
+    },
+    {
+      "id": "order-returns-worst-first",
+      "fn": "orderReturns",
+      "args": [[0.22, 0.15, 0.08, -0.03, -0.12, 0.19, 0.11, 0.04, -0.07, 0.14], "worst_first", 0],
+      "expect": [-0.12, -0.07, -0.03, 0.04, 0.08, 0.11, 0.14, 0.15, 0.19, 0.22],
+      "tol": 0,
+      "unit": "decimal per year",
+      "source": "The same ten returns sorted ascending by hand.",
+      "note": "Trivial by design. It is here because the reordering is the independent variable of the entire demonstration, and a sort comparator written as (a,b)=>a>b silently does nothing in JavaScript."
+    },
+    {
+      "id": "sequence-of-returns-no-cashflow-control",
+      "fn": "sequenceOfReturns",
+      "args": [{
+        "startingPot": 5000000,
+        "annualReturns": [0.22, 0.15, 0.08, -0.03, -0.12, 0.19, 0.11, 0.04, -0.07, 0.14],
+        "initialAnnualFlow": 0, "flowEscalation": 0.06, "ordering": "worst_first"
+      }],
+      "expect": {
+        "terminalBalanceNoFlow": 9418829.09,
+        "terminalBalance": 9418829.09
+      },
+      "tol": 0.01,
+      "unit": "ZAR",
+      "source": "Closed form: with no cashflows the terminal value is 5,000,000 x prod(1+r_k) = 5,000,000 x 1.8837658188 = R9,418,829.09, and multiplication is commutative so this is the same for every ordering. Arithmetic mean = 71/10 = 7.100% by hand. spec/inflation.json 'sequence-of-returns' workedExample gives the same R9,418,829.",
+      "note": "The control that makes the demonstration a proof rather than an anecdote. Both means are functions of the multiset, so neither can move when the order does — which is precisely why the outcome moving is worth showing."
+    },
+    {
+      "id": "sequence-of-returns-means-are-order-free",
+      "fn": "sequenceOfReturns",
+      "args": [{
+        "startingPot": 5000000,
+        "annualReturns": [0.22, 0.15, 0.08, -0.03, -0.12, 0.19, 0.11, 0.04, -0.07, 0.14],
+        "initialAnnualFlow": 350000, "flowEscalation": 0.06, "ordering": "best_first"
+      }],
+      "expect": { "arithmeticMean": 0.071, "geometricMean": 0.06537546555098706 },
+      "tol": 1e-12,
+      "unit": "decimal per year",
+      "source": "Hand arithmetic: the ten returns sum to 0.71, so the arithmetic mean is 7.100%. The geometric mean is 1.8837658188114972^(1/10) - 1 = 6.5375%. spec/inflation.json 'sequence-of-returns' workedExample quotes the same 7.100% and 6.5375%.",
+      "note": "Computed here on the BEST-FIRST ordering, while the control case above computes them on worst-first. Both must give these numbers: a mean is a function of the multiset, not of the sequence. That is the whole premise the demonstration rests on."
+    },
+    {
+      "id": "sequence-of-returns-worst-first",
+      "fn": "sequenceOfReturns",
+      "args": [{
+        "startingPot": 5000000,
+        "annualReturns": [0.22, 0.15, 0.08, -0.03, -0.12, 0.19, 0.11, 0.04, -0.07, 0.14],
+        "initialAnnualFlow": 350000, "flowEscalation": 0.06, "ordering": "worst_first"
+      }],
+      "expect": { "terminalBalance": 718332.10 },
+      "tol": 0.05,
+      "unit": "ZAR",
+      "source": "spec/inflation.json, calculator 'sequence-of-returns', workedExample: worst-first ends at R718,332 from a R5,000,000 pot with a first-year draw of R350,000 escalating 6%.",
+      "note": "The withdrawal is what breaks commutativity: a bad year early removes capital the later good years never get to compound on, and a fixed rand draw becomes a larger share of a smaller pot each year."
+    },
+    {
+      "id": "sequence-of-returns-best-first",
+      "fn": "sequenceOfReturns",
+      "args": [{
+        "startingPot": 5000000,
+        "annualReturns": [0.22, 0.15, 0.08, -0.03, -0.12, 0.19, 0.11, 0.04, -0.07, 0.14],
+        "initialAnnualFlow": 350000, "flowEscalation": 0.06, "ordering": "best_first"
+      }],
+      "expect": { "terminalBalance": 4546519.21 },
+      "tol": 0.05,
+      "unit": "ZAR",
+      "source": "spec/inflation.json, 'sequence-of-returns', workedExample: best-first ends at R4,546,519.",
+      "note": "Six point three times the worst-first outcome, from the same ten numbers, the same 7.100% arithmetic mean and the same 6.5375% geometric mean. No randomness anywhere in it, which is why this belongs on its own page: a reader who distrusts Monte Carlo cannot argue with arithmetic, and it is what earns the simulation its credibility."
+    },
+    {
+      "id": "sequence-of-returns-as-given",
+      "fn": "sequenceOfReturns",
+      "args": [{
+        "startingPot": 5000000,
+        "annualReturns": [0.22, 0.15, 0.08, -0.03, -0.12, 0.19, 0.11, 0.04, -0.07, 0.14],
+        "initialAnnualFlow": 350000, "flowEscalation": 0.06, "ordering": "as_given"
+      }],
+      "expect": { "terminalBalance": 3438471.67, "ruinYear": null },
+      "tol": 0.05,
+      "unit": "ZAR",
+      "source": "spec/inflation.json, 'sequence-of-returns', workedExample: as-given R3,438,472.",
+      "note": "The order the returns actually arrived in. It sits between the extremes, which is the honest thing to say about any one realised history: it was a draw, not a plan."
+    },
+    {
+      "id": "compare-orderings-spread",
+      "fn": "compareOrderings",
+      "args": [{
+        "startingPot": 5000000,
+        "annualReturns": [0.22, 0.15, 0.08, -0.03, -0.12, 0.19, 0.11, 0.04, -0.07, 0.14],
+        "initialAnnualFlow": 350000, "flowEscalation": 0.06
+      }],
+      "expect": { "spreadMultiple": 6.329271969753383 },
+      "tol": 1e-6,
+      "unit": "factor",
+      "source": "R4,546,519.21 / R718,332.10 from the two spec workedExample endpoints above = 6.3293.",
+      "note": "One number for the headline: same average return, same ten years, 6.3x the money depending only on the order they arrived in."
+    },
+    {
+      "id": "percentiles-to-rand",
+      "fn": "percentilesToRand",
+      "args": [{ "p50": 6688430.9412, "p95": 13323052.5849 }],
+      "expect": { "p50": 6688430.94, "p95": 13323052.58 },
+      "tol": 0,
+      "unit": "ZAR",
+      "source": "Half-away-from-zero rounding to two decimals applied by hand: 0.9412 -> 0.94, 0.5849 -> 0.58.",
+      "note": "Simulated balances are floats all the way through — they are draws from a distribution, not a schedule that has to reconcile — and they become money only here, at the boundary."
+    },
+    {
+      "id": "sustainable-draw-lands-near-the-tolerance-asked-for",
+      "fn": "solveSustainableDrawPct",
+      "args": [{
+        "ruinTolerance": 0.25,
+        "startingPot": 5000000, "years": 30, "stepsPerYear": 12,
+        "meanReturn": 0.10, "volatility": { "$logSd": 0.14 },
+        "meanInflation": 0.055, "inflationVolatility": 0.02, "inflationFloor": -0.20,
+        "paths": 5000, "seed": 20260910
+      }],
+      "expect": {
+        "achievedRuinProbability.value": 0.25,
+        "withinSamplingError": true,
+        "convention.timing": "advance",
+        "convention.frequency": "monthly"
+      },
+      "tol": 0.019,
+      "unit": "probability",
+      "source": "A property of the construction rather than a snapshot: the solver returns the draw rate at which the simulated ruin frequency equals the tolerance, so the achieved frequency must agree with the 25% asked for to within the estimator's own noise. The tolerance here is three binomial standard errors at 5,000 paths, 3 x sqrt(0.25 x 0.75 / 5000) = 1.84pp, widened to 1.9pp.",
+      "note": "Loose on purpose, and the looseness is the finding. At a fixed seed the ruin frequency is a noisy staircase in the draw rate — a path that ruins a month earlier consumes fewer random draws and shifts every path after it — so the answer is worth about two significant figures. `withinSamplingError` is returned so a caller can see whether the bisection actually converged or merely squeezed a bracket across a jump. The result carries its frequency and timing because 'a 3.9% safe withdrawal rate' means four different things without them."
+    }
+  ]
+}

@@ -1,0 +1,740 @@
+{
+  "topic": "amortise",
+  "referenceLoan": "R1,000,000 at 11.75% per annum nominal compounded monthly, 240 monthly instalments in arrears, level-periodic day count. This is the spec's reference loan and almost every case below is a view of it.",
+  "sourcePolicy": "Every expected number below comes from spec/loans.json (its formulae and workedExample strings), from hand arithmetic on a formula the spec states, or — where the spec prints no figure or prints a slip — from an independent re-derivation whose whole arithmetic is written out in the case's own source string, so a reader can redo it without running anything. Where the spec's printed figure disagrees with its own formula, the formula wins, the figure is called a slip, and the note shows the arithmetic. Nothing here was produced by running this module.",
+  "cases": [
+    {
+      "id": "periodic-rate-nominal-monthly",
+      "fn": "periodicRateFor",
+      "args": [{ "value": 0.1175, "basis": "nominal", "compoundsPerYear": 12 }, 12],
+      "expect": 0.00979166666666667,
+      "tol": 1e-12,
+      "unit": "decimal rate per month",
+      "source": "spec/loans.json pitfalls[0]: \"11.75% 'per annum compounded monthly' means i = 0.00979167\"; and loan-instalment.formula, \"i = j/m when rate_basis = nominal\".",
+      "note": "A nominal rate quoted at the payment frequency divides. This is the definition of nominal, not an approximation."
+    },
+    {
+      "id": "periodic-rate-effective-annual",
+      "fn": "periodicRateFor",
+      "args": [{ "value": 0.1175, "basis": "effective", "compoundsPerYear": 1 }, 12],
+      "expect": 0.009300823618865417,
+      "tol": 1e-12,
+      "unit": "decimal rate per month",
+      "source": "spec/loans.json pitfalls[0] states the formula i = 1.1175^(1/12)-1 for an effective-annual quote. Evaluated by hand: ln(1.1175) = 0.1110992..., /12 = 0.00925827..., expm1 = 0.0093008236...",
+      "note": "The spec prints 0.00929 for this, which is a rounding slip on its own formula (0.00930 to five places). The same pitfall prints an instalment of R10,570.11 and a gap of 'R267 a month'; both follow from the slip. See the next case."
+    },
+    {
+      "id": "instalment-on-an-effective-annual-quote",
+      "fn": "instalment",
+      "args": [{
+        "principal": 1000000,
+        "annualRate": { "value": 0.1175, "basis": "effective", "compoundsPerYear": 1 },
+        "paymentsPerYear": 12, "n": 240, "timing": "arrear", "dayCountBasis": "level-periodic"
+      }],
+      "pick": "instalmentExact",
+      "expect": 10431.668806398773,
+      "tol": 1e-6,
+      "unit": "ZAR per month",
+      "source": "spec/loans.json loan-instalment.formula PMT = P*i/(1-(1+i)^-n), evaluated at the i the spec's own pitfall formula gives for an effective-annual quote (0.0093008236...). a(240) = 95.86436..., 1,000,000/95.86436 = 10,431.67.",
+      "note": "The spec prints R10,570.11 here. It is a slip that follows from its 0.00929 rounding. The real gap against the nominal reading is R10,837.07 - R10,431.67 = R405.40 a month, not R267 — which strengthens rather than weakens the pitfall it is illustrating."
+    },
+    {
+      "id": "rate-basis-quoted-effective-annual",
+      "fn": "rateBasisComparison",
+      "args": [{ "value": 0.1175, "basis": "nominal", "compoundsPerYear": 12 }, 12],
+      "pick": "effectiveAnnualQuoted",
+      "expect": 0.124039021372784,
+      "tol": 1e-12,
+      "unit": "decimal effective annual rate",
+      "source": "spec/loans.json rate-conversion.workedExample: \"11.75% nominal compounded monthly: i = 0.009791666666..., EAR = 0.124039021372784\".",
+      "note": "The basis the instalment is computed on."
+    },
+    {
+      "id": "rate-basis-daily-accrual",
+      "fn": "rateBasisComparison",
+      "args": [{ "value": 0.1175, "basis": "nominal", "compoundsPerYear": 12 }, 12],
+      "pick": "effectiveAnnualDailyAccrual",
+      "expect": 0.124660,
+      "tol": 1e-6,
+      "unit": "decimal effective annual rate",
+      "source": "spec/loans.json pitfalls: \"a home loan accrues interest daily at r/365 and capitalises monthly, so the effective rate is (1+r/365)^365-1 = 12.4660%, not (1+r/12)^12-1 = 12.4039%\".",
+      "note": "The basis the balance actually costs. The 6.2 basis points between the two is why a level schedule sits a few rand from the statement every month, and why the interest line moves with month length in a way the level model cannot express."
+    },
+    {
+      "id": "instalment-reference-loan",
+      "fn": "instalment",
+      "args": [{
+        "principal": 1000000,
+        "annualRate": { "value": 0.1175, "basis": "nominal", "compoundsPerYear": 12 },
+        "paymentsPerYear": 12, "n": 240, "timing": "arrear", "dayCountBasis": "level-periodic"
+      }],
+      "pick": "instalmentExact",
+      "expect": 10837.070625429478,
+      "tol": 1e-9,
+      "unit": "ZAR per month",
+      "source": "spec/loans.json loan-instalment.workedExample: \"PMT = 10,837.070625429478 -> 10,837.07\".",
+      "note": "Unrounded. The payable amount is R10,837.07 half-away-from-zero."
+    },
+    {
+      "id": "instalment-total-interest",
+      "fn": "instalment",
+      "args": [{
+        "principal": 1000000,
+        "annualRate": { "value": 0.1175, "basis": "nominal", "compoundsPerYear": 12 },
+        "paymentsPerYear": 12, "n": 240, "timing": "arrear", "dayCountBasis": "level-periodic"
+      }],
+      "pick": "totalInterestExact",
+      "expect": 1600896.95,
+      "tol": 0.01,
+      "unit": "ZAR",
+      "source": "spec/loans.json loan-instalment.workedExample: \"total_paid = 2,600,896.95 ..., total_interest = 1,600,896.95\".",
+      "note": "This is the UNROUNDED instalment times 240. The spec's parenthetical '(= 10,837.07 x 240)' is a slip: the rounded instalment gives 2,600,896.80. Three defensible totals exist here — exact, rounded-times-n, and the schedule's own — and a page must say which it is showing."
+    },
+    {
+      "id": "instalment-first-period-split",
+      "fn": "instalment",
+      "args": [{
+        "principal": 1000000,
+        "annualRate": { "value": 0.1175, "basis": "nominal", "compoundsPerYear": 12 },
+        "paymentsPerYear": 12, "n": 240, "timing": "arrear", "dayCountBasis": "level-periodic"
+      }],
+      "pick": "firstPayment.interest",
+      "expect": 9791.67,
+      "tol": 0.01,
+      "unit": "ZAR",
+      "source": "spec/loans.json loan-instalment.workedExample: \"First period: interest 9,791.67, capital 1,045.40\".",
+      "note": "The number that shocks people: 90.4% of the first payment is interest."
+    },
+    {
+      "id": "instalment-crossover-period",
+      "fn": "instalment",
+      "args": [{
+        "principal": 1000000,
+        "annualRate": { "value": 0.1175, "basis": "nominal", "compoundsPerYear": 12 },
+        "paymentsPerYear": 12, "n": 240, "timing": "arrear", "dayCountBasis": "level-periodic"
+      }],
+      "pick": "crossoverPeriod",
+      "expect": 170,
+      "tol": 0,
+      "unit": "period index",
+      "source": "Derived from spec/loans.json loan-instalment.formula's own premise (capital_t > interest_t): capital is PMT*v^(n-t+1) and interest is PMT*(1-v^(n-t+1)), so capital wins when v^(n-t+1) > 1/2, i.e. n-t+1 < ln2/ln(1+i) = 71.135, i.e. t > 169.865, i.e. t = 170.",
+      "source_check": "Walked directly: period 169 splits R5,463.99 interest against R5,373.08 capital; period 170 splits R5,411.38 against R5,425.69.",
+      "note": "The spec's printed formula ceil(n - ln2/ln(1+i)) gives 169 and is off by one. An off-by-one here is invisible on a chart, which is why the test walks the actual split rather than trusting either formula."
+    },
+    {
+      "id": "instalment-crossover-on-a-short-term-is-period-one",
+      "fn": "instalment",
+      "args": [{
+        "principal": 400000,
+        "annualRate": { "value": 0.1175, "basis": "nominal", "compoundsPerYear": 12 },
+        "paymentsPerYear": 12, "n": 60, "timing": "arrear", "dayCountBasis": "level-periodic"
+      }],
+      "pick": "crossoverPeriod",
+      "expect": 1,
+      "tol": 0,
+      "unit": "period index",
+      "source": "Hand arithmetic on the same premise as the 240-month case: capital in period t is PMT*v^(n-t+1), interest is PMT*(1-v^(n-t+1)), so capital wins as soon as v^(n-t+1) > 1/2. At t = 1 that is v^60 = exp(-60 * ln(1.00979166666...)) = exp(-60 * 0.009744) = 0.5573051536238275, which is already above a half. Capital therefore exceeds interest in the very first payment.",
+      "source_check": "Walked directly: on R400,000 at 11.75%/12 over 60 the instalment is R8,847.33 (a(60) = 45.21138856607733 by explicit summation), and period 1 splits R3,916.67 of interest against R4,930.66 of capital — capital ahead from the start.",
+      "note": "ln2/ln(1+i) is 71.14 periods at this rate, so the closed form n + 1 - 71.14 goes NEGATIVE for every term of 70 or less — every vehicle and personal loan this module is meant to price. It used to return null there, which reads as 'capital never overtakes interest': the exact opposite of the truth. The formula is clamped at 1 rather than discarded."
+    },
+    {
+      "id": "instalment-crossover-at-the-boundary-term",
+      "fn": "instalment",
+      "args": [{
+        "principal": 400000,
+        "annualRate": { "value": 0.1175, "basis": "nominal", "compoundsPerYear": 12 },
+        "paymentsPerYear": 12, "n": 72, "timing": "arrear", "dayCountBasis": "level-periodic"
+      }],
+      "pick": "crossoverPeriod",
+      "expect": 2,
+      "tol": 0,
+      "unit": "period index",
+      "source": "Hand arithmetic, same premise: v^72 = 0.4958058777560881, which is BELOW a half, so capital loses in period 1; v^71 = 0.5006606436424498, which is above it, so capital wins in period 2.",
+      "note": "The first term at which the answer is not 1. Pinning the boundary as well as the interior is what stops a clamp from becoming a blanket: 71 must still give 1 and 72 must give 2, so a clamp that swallowed the whole formula would fail here."
+    },
+    {
+      "id": "instalment-advance-is-arrear-over-one-plus-i",
+      "fn": "instalment",
+      "args": [{
+        "principal": 1000000,
+        "annualRate": { "value": 0.1175, "basis": "nominal", "compoundsPerYear": 12 },
+        "paymentsPerYear": 12, "n": 240, "timing": "advance", "dayCountBasis": "level-periodic"
+      }],
+      "pick": "instalmentExact",
+      "expect": 10731.986590068387,
+      "tol": 1e-9,
+      "unit": "ZAR per month",
+      "source": "spec/loans.json loan-instalment.workedExample states the identity to assert: the advance instalment is the arrear one divided by exactly (1+i). 10,837.070625429478 / 1.00979166666... = 10,731.98659...",
+      "note": "The spec prints 10,732.03 beside that identity; the identity is right and the figure is a slip of 4 cents. SA bank instalments are in arrears, so 'advance' here is the spreadsheet-PMT-with-type-1 answer, not the bank's."
+    },
+    {
+      "id": "instalment-balloon-vehicle-finance",
+      "fn": "instalment",
+      "args": [{
+        "principal": 400000,
+        "annualRate": { "value": 0.12, "basis": "nominal", "compoundsPerYear": 12 },
+        "paymentsPerYear": 12, "n": 60, "timing": "arrear", "dayCountBasis": "level-periodic",
+        "balloon": 120000
+      }],
+      "pick": "instalmentExact",
+      "expect": 7428.445351772493,
+      "tol": 1e-9,
+      "unit": "ZAR per month",
+      "source": "spec/loans.json balloon-residual-loan.workedExample: \"PMT = (400,000 - 120,000*1.01^-60)*0.01/(1 - 1.01^-60) = 7,428.445351772493\".",
+      "note": "The balloon is priced as a lump at time n, so the instalment amortises only (P - B*v^n) and the balloon quietly accrues interest for the whole term."
+    },
+    {
+      "id": "term-from-payment-closed-form",
+      "fn": "termFromPayment",
+      "args": [{ "balance": 1000000, "periodicRate": 0.009791666666666666, "payment": 12837.070625429478 }],
+      "pick": "exact",
+      "expect": 147.64961223254176,
+      "tol": 1e-9,
+      "unit": "periods (deliberately not an integer)",
+      "source": "spec/loans.json extra-monthly-payment.workedExample: \"n' = -ln(1 - 1,000,000*0.00979166.../12,837.070625)/ln(1.00979166...) = 147.64961223254176\".",
+      "note": "The loan runs 148 payments with a smaller last one. Reporting total paid as A x 147.6496 is, per the spec's own pitfall list, the single most common bug in online loan calculators."
+    },
+    {
+      "id": "term-from-payment-refuses-below-interest",
+      "fn": "termFromPayment",
+      "args": [{ "balance": 1000000, "periodicRate": 0.009791666666666666, "payment": 9000 }],
+      "throws": "LoanRefusal",
+      "reasonMatch": "does not cover",
+      "detailPick": "minimumViablePayment",
+      "expect": 9791.666666666666,
+      "tol": 0.01,
+      "unit": "ZAR",
+      "source": "spec/loans.json pitfalls: \"-ln(1 - B*i/A)/ln(1+i) silently produces NaN or Infinity when A <= B*i ... Every place that formula appears needs an explicit guard that reports the minimum viable payment (B*i) in rand.\"",
+      "note": "Not an edge case — the case a struggling borrower reaches first. The refusal carries B*i so the UI can say what would hold the balance flat."
+    },
+    {
+      "id": "schedule-reconciles-exactly",
+      "fn": "amortisationSchedule",
+      "args": [{
+        "principal": 1000000,
+        "annualRate": { "value": 0.1175, "basis": "nominal", "compoundsPerYear": 12 },
+        "paymentsPerYear": 12, "n": 240, "timing": "arrear", "dayCountBasis": "level-periodic"
+      }],
+      "pick": "reconciliation.exact",
+      "expect": true,
+      "tol": 0,
+      "unit": "boolean",
+      "source": "House rule 4: sum(principal) === opening balance, sum(payment) === sum(principal)+sum(interest), closing balance === 0, on integers with no tolerance.",
+      "note": "The integer assertions themselves live in the test; this flag is what a UI can render."
+    },
+    {
+      "id": "schedule-row-1",
+      "fn": "amortisationSchedule",
+      "args": [{
+        "principal": 1000000,
+        "annualRate": { "value": 0.1175, "basis": "nominal", "compoundsPerYear": 12 },
+        "paymentsPerYear": 12, "n": 240, "timing": "arrear", "dayCountBasis": "level-periodic"
+      }],
+      "pick": "rows.0.closing",
+      "expect": 998954.60,
+      "tol": 0,
+      "unit": "ZAR",
+      "source": "spec/loans.json amortisation-schedule.workedExample: \"Row 1: opening 1,000,000.00, payment 10,837.07, interest 9,791.67, capital 1,045.40, closing 998,954.60\".",
+      "note": "Exact to the cent, so the tolerance is zero."
+    },
+    {
+      "id": "schedule-row-60-against-closed-form",
+      "fn": "amortisationSchedule",
+      "args": [{
+        "principal": 1000000,
+        "annualRate": { "value": 0.1175, "basis": "nominal", "compoundsPerYear": 12 },
+        "paymentsPerYear": 12, "n": 240, "timing": "arrear", "dayCountBasis": "level-periodic"
+      }],
+      "pick": "rows.59.closing",
+      "expect": 915191.59,
+      "tol": 0.50,
+      "unit": "ZAR",
+      "source": "spec/loans.json amortisation-schedule.workedExample: \"Row 60 closing balance = 915,191.59\", which is the closed-form prospective balance PMT*(1-(1+i)^-180)/i at the unrounded instalment.",
+      "note": "The spec asks for agreement within 5 cents; that is too tight once the instalment is rounded, and the shortfall is deterministic rather than noise. The rounded payment is R0.000625 light every month, and R0.000625 x s(60) = R0.000625 x 81.127 = R0.051 of it has accumulated by row 60, plus a few cents of interest-rounding. Tolerance 0.50, stated."
+    },
+    {
+      "id": "schedule-total-interest",
+      "fn": "amortisationSchedule",
+      "args": [{
+        "principal": 1000000,
+        "annualRate": { "value": 0.1175, "basis": "nominal", "compoundsPerYear": 12 },
+        "paymentsPerYear": 12, "n": 240, "timing": "arrear", "dayCountBasis": "level-periodic"
+      }],
+      "pick": "totals.interest",
+      "expect": 1600896.95,
+      "tol": 0.50,
+      "unit": "ZAR",
+      "source": "spec/loans.json amortisation-schedule.workedExample: \"sum(interest) = 1,600,896.95 +/- 0.50 (rounding drift tolerance, stated explicitly)\".",
+      "note": "The tolerance is the spec's own, and it exists because the schedule is built on the ROUNDED instalment while the closed form is not."
+    },
+    {
+      "id": "schedule-balloon-reconciles",
+      "fn": "amortisationSchedule",
+      "args": [{
+        "principal": 400000,
+        "annualRate": { "value": 0.12, "basis": "nominal", "compoundsPerYear": 12 },
+        "paymentsPerYear": 12, "n": 60, "timing": "arrear", "dayCountBasis": "level-periodic",
+        "balloon": 120000
+      }],
+      "pick": "finalPayment",
+      "expect": 127428.09,
+      "tol": 0.05,
+      "unit": "ZAR",
+      "source": "spec/loans.json balloon-residual-loan.formula: \"the retrospective balance at n equals B exactly\" (120,000.00 to 0.01). The final payment is therefore that period's instalment plus the balloon: 7,428.09 + 120,000 = 127,428.09, the 7,428.09 differing from the R7,428.45 instalment by the accumulated cent-rounding the final row absorbs.",
+      "note": "The balloon needs no separate term in the schedule: the instalment was priced to amortise down to exactly the balloon by period n, so at period n the opening balance IS the balloon."
+    },
+    {
+      "id": "schedule-refuses-negative-amortisation",
+      "fn": "amortisationSchedule",
+      "args": [{
+        "principal": 1000000,
+        "annualRate": { "value": 0.1175, "basis": "nominal", "compoundsPerYear": 12 },
+        "paymentsPerYear": 12, "n": 240, "timing": "arrear", "dayCountBasis": "level-periodic",
+        "instalmentOverride": 9000
+      }],
+      "throws": "LoanRefusal",
+      "reasonMatch": "does not cover",
+      "detailPick": "minimumViablePayment",
+      "expect": 9791.67,
+      "tol": 0.01,
+      "unit": "ZAR",
+      "source": "spec/loans.json amortisation-schedule.edgeCases: \"payment < opening_balance * i: negative amortisation ... Do not silently produce an infinite schedule ... surface a red 'this payment never repays the loan; minimum to hold the balance flat is B*i = R X' message.\"",
+      "note": "Refused at the first period rather than after 1,200 rows of a growing balance."
+    },
+    {
+      "id": "schedule-refuses-daily-accrual-without-period-lengths",
+      "fn": "amortisationSchedule",
+      "args": [{
+        "principal": 1000000,
+        "annualRate": { "value": 0.1175, "basis": "nominal", "compoundsPerYear": 12 },
+        "paymentsPerYear": 12, "n": 240, "timing": "arrear", "dayCountBasis": "actual-365-daily"
+      }],
+      "throws": "LoanRefusal",
+      "reasonMatch": "cannot read a calendar",
+      "source": "House rule 1: src/lib is pure — no calendar access — combined with spec/loans.json day-count-interest, whose whole point is that a 31-day month costs more than a 28-day one at the same rate.",
+      "note": "Assuming 30.4 days a month would silently reintroduce the level-model error that selecting daily accrual was meant to avoid."
+    },
+    {
+      "id": "remaining-balance-prospective-at-60",
+      "fn": "remainingBalance",
+      "args": [{
+        "principal": 1000000,
+        "annualRate": { "value": 0.1175, "basis": "nominal", "compoundsPerYear": 12 },
+        "paymentsPerYear": 12, "n": 240, "t": 60, "timing": "arrear", "dayCountBasis": "level-periodic"
+      }],
+      "pick": "balanceProspective",
+      "expect": 915191.5888794318,
+      "tol": 1e-6,
+      "unit": "ZAR",
+      "source": "spec/loans.json remaining-balance.workedExample: \"Prospective = 915,191.5888794318; retrospective = 915,191.588879432; discrepancy = 1.2e-10\".",
+      "note": "Closed form, no iteration: PMT * (1-(1+i)^-(n-t))/i."
+    },
+    {
+      "id": "remaining-balance-capital-repaid-after-a-quarter-of-the-term",
+      "fn": "remainingBalance",
+      "args": [{
+        "principal": 1000000,
+        "annualRate": { "value": 0.1175, "basis": "nominal", "compoundsPerYear": 12 },
+        "paymentsPerYear": 12, "n": 240, "t": 60, "timing": "arrear", "dayCountBasis": "level-periodic"
+      }],
+      "pick": "capitalRepaidSoFar",
+      "expect": 84808.41,
+      "tol": 0.01,
+      "unit": "ZAR",
+      "source": "spec/loans.json remaining-balance.workedExample: \"Capital repaid = 84,808.41 after paying 650,224.24 in instalments (interest paid 565,415.83) — i.e. 8.5% of the capital gone after 25% of the term.\"",
+      "note": "The reality check the page exists for."
+    },
+    {
+      "id": "remaining-balance-settlement-with-90-days-notice",
+      "fn": "remainingBalance",
+      "args": [{
+        "principal": 1000000,
+        "annualRate": { "value": 0.1175, "basis": "nominal", "compoundsPerYear": 12 },
+        "paymentsPerYear": 12, "n": 240, "t": 60, "timing": "arrear", "dayCountBasis": "level-periodic",
+        "noticeDays": 90
+      }],
+      "pick": "settlementAmount",
+      "expect": 941707.07,
+      "tol": 0.01,
+      "unit": "ZAR",
+      "source": "spec/loans.json remaining-balance.formula, \"accrue daily: B_t * (1 + (j/365)*notice_days) * (1 + penalty_pct/100)\", evaluated by hand: 915,191.5889 x (1 + 0.1175 x 90/365) = 915,191.5889 x 1.0289726027 = 915,191.5889 + 26,515.4821 = 941,707.07.",
+      "note": "The spec's workedExample prints 941,712.06 from that same expression, which is R4.99 out — the formula wins. Simple daily accrual over the notice period, not compound: that is the s126 shape."
+    },
+    {
+      "id": "remaining-balance-refuses-past-the-end",
+      "fn": "remainingBalance",
+      "args": [{
+        "principal": 1000000,
+        "annualRate": { "value": 0.1175, "basis": "nominal", "compoundsPerYear": 12 },
+        "paymentsPerYear": 12, "n": 240, "t": 241, "timing": "arrear", "dayCountBasis": "level-periodic"
+      }],
+      "throws": "LoanRefusal",
+      "reasonMatch": "past the end",
+      "source": "spec/loans.json remaining-balance.edgeCases: \"t > n: refuse rather than returning a negative balance.\"",
+      "note": "A negative balance would read as a refund the lender does not owe."
+    },
+    {
+      "id": "extra-payment-new-term-exact",
+      "fn": "extraPaymentEffect",
+      "args": [{
+        "balance": 1000000,
+        "annualRate": { "value": 0.1175, "basis": "nominal", "compoundsPerYear": 12 },
+        "paymentsPerYear": 12, "remainingN": 240,
+        "contractualInstalment": 10837.070625429478,
+        "extraPerPeriod": 2000,
+        "timing": "arrear", "dayCountBasis": "level-periodic"
+      }],
+      "pick": "newTermPeriodsExact",
+      "expect": 147.64961223254176,
+      "tol": 1e-9,
+      "unit": "periods",
+      "source": "spec/loans.json extra-monthly-payment.workedExample: \"n' = ... = 147.64961223254176. k = 148.\"",
+      "note": "Unrounded on purpose. The integer term and the reduced final payment are separate outputs."
+    },
+    {
+      "id": "extra-payment-final-payment",
+      "fn": "extraPaymentEffect",
+      "args": [{
+        "balance": 1000000,
+        "annualRate": { "value": 0.1175, "basis": "nominal", "compoundsPerYear": 12 },
+        "paymentsPerYear": 12, "remainingN": 240,
+        "contractualInstalment": 10837.070625429478,
+        "extraPerPeriod": 2000,
+        "timing": "arrear", "dayCountBasis": "level-periodic"
+      }],
+      "pick": "finalPayment",
+      "expect": 8353.35,
+      "tol": 0.01,
+      "unit": "ZAR",
+      "source": "spec/loans.json extra-monthly-payment.workedExample: \"Balance after 147 payments = 8,272.35, final payment = 8,353.35\".",
+      "note": "148 payments, the last one reduced. This is what ceil-plus-residual means in practice."
+    },
+    {
+      "id": "extra-payment-interest-saved",
+      "fn": "extraPaymentEffect",
+      "args": [{
+        "balance": 1000000,
+        "annualRate": { "value": 0.1175, "basis": "nominal", "compoundsPerYear": 12 },
+        "paymentsPerYear": 12, "remainingN": 240,
+        "contractualInstalment": 10837.070625429478,
+        "extraPerPeriod": 2000,
+        "timing": "arrear", "dayCountBasis": "level-periodic"
+      }],
+      "pick": "interestSaved",
+      "expect": 705494.22,
+      "tol": 0.01,
+      "unit": "ZAR",
+      "source": "spec/loans.json extra-monthly-payment.workedExample: \"Baseline interest 1,600,896.95 => interest_saved = 705,494.22, periods_saved = 240 - 148 = 92 (7 years 8 months). R2,000/month for 147 months = R294,000 of extra buys R705,494 of avoided interest.\"",
+      "note": "A scenario on a fixed rate, and contingent on not redrawing the money from an access bond. Both caveats ride along in the returned warnings."
+    },
+    {
+      "id": "lump-sum-shorten-term-new-term",
+      "fn": "lumpSumPrepayment",
+      "args": [{
+        "principal": 1000000,
+        "annualRate": { "value": 0.1175, "basis": "nominal", "compoundsPerYear": 12 },
+        "paymentsPerYear": 12, "n": 240, "paidAtPeriod": 60, "lumpSum": 100000,
+        "afterLumpBehaviour": "shorten_term",
+        "timing": "arrear", "dayCountBasis": "level-periodic"
+      }],
+      "pick": "newRemainingPeriodsExact",
+      "expect": 136.89453400501722,
+      "tol": 1e-9,
+      "unit": "periods",
+      "source": "spec/loans.json lump-sum-prepayment.workedExample: \"B_60 = 915,191.59 -> 815,191.59. Shorten term: n' = 136.89453400501722, k = 137\".",
+      "note": "43 periods saved off the 180 that remained."
+    },
+    {
+      "id": "lump-sum-shorten-term-interest-saved",
+      "fn": "lumpSumPrepayment",
+      "args": [{
+        "principal": 1000000,
+        "annualRate": { "value": 0.1175, "basis": "nominal", "compoundsPerYear": 12 },
+        "paymentsPerYear": 12, "n": 240, "paidAtPeriod": 60, "lumpSum": 100000,
+        "afterLumpBehaviour": "shorten_term",
+        "timing": "arrear", "dayCountBasis": "level-periodic"
+      }],
+      "pick": "interestSaved",
+      "expect": 367132.00,
+      "tol": 0.02,
+      "unit": "ZAR",
+      "source": "spec/loans.json lump-sum-prepayment.workedExample: \"Remaining cash paid = 1,483,540.71 vs 1,950,672.71 without the lump; interest saved = 1,950,672.71 - 1,483,540.71 - 100,000 = 367,132.00\".",
+      "note": "Net of the lump itself, which is what makes it comparable with the keep-term branch below."
+    },
+    {
+      "id": "lump-sum-keep-term-new-instalment",
+      "fn": "lumpSumPrepayment",
+      "args": [{
+        "principal": 1000000,
+        "annualRate": { "value": 0.1175, "basis": "nominal", "compoundsPerYear": 12 },
+        "paymentsPerYear": 12, "n": 240, "paidAtPeriod": 60, "lumpSum": 100000,
+        "afterLumpBehaviour": "reduce_instalment",
+        "timing": "arrear", "dayCountBasis": "level-periodic"
+      }],
+      "pick": "newInstalment",
+      "expect": 9652.94,
+      "tol": 0.01,
+      "unit": "ZAR per month",
+      "source": "spec/loans.json lump-sum-prepayment.workedExample formula PMT' = B'*i/(1-(1+i)^-180), evaluated by hand at B' = 815,191.5889: a(180) = 84.4499..., 815,191.5889/84.4499 = 9,652.94.",
+      "note": "The spec prints 9,652.98, four cents out on its own formula. Keeping the term and cutting the instalment saves R113,143.65 net of the lump against R367,132.00 for shortening — 69% less, not the 40% the spec computes, because the spec compares its net-of-lump shorten figure against a gross-of-lump keep figure. Both are returned net here, plus cashSavedOnInstalments for the gross view."
+    },
+    {
+      "id": "lump-sum-with-a-balloon-saves-the-lump-compounded-to-the-balloon-date",
+      "fn": "lumpSumPrepayment",
+      "args": [{
+        "principal": 400000,
+        "annualRate": { "value": 0.12, "basis": "nominal", "compoundsPerYear": 12 },
+        "paymentsPerYear": 12, "n": 60, "paidAtPeriod": 12, "lumpSum": 50000,
+        "afterLumpBehaviour": "shorten_term", "timing": "arrear",
+        "dayCountBasis": "level-periodic", "balloon": 120000
+      }],
+      "pick": "interestSaved",
+      "expect": 30611.303884123252,
+      "tol": 1e-6,
+      "unit": "ZAR",
+      "source": "First principles, no annuity factor needed. A balloon is the capital contractually standing at the end of the ORIGINAL term, and nothing the borrower prepays moves that date. The instalment is unchanged and every one of the 48 remaining instalments is unchanged, so the ONLY difference between the two contracts is that R50,000 leaves the borrower now instead of being borrowed until the balloon date 48 periods away. The saving is therefore exactly the interest that R50,000 would have cost over those 48 periods at 1% a period: 50,000 * (1.01^48 - 1) = 50,000 * 0.61222607768 = 30,611.303884123. Every other quantity in the branch cancels.",
+      "note": "The old branch amortised the post-lump balance to zero at the level instalment, reported the loan cleared in 54 periods and returned interestSaved = -R90,682.66. A prepayment at a positive rate can never save less than nothing, so the SIGN alone refuted it; this case pins the magnitude too. The balloon needs no golden of its own to be caught, because a branch that drops it cannot reproduce this number."
+    },
+    {
+      "id": "lump-sum-with-a-balloon-does-not-shorten-the-term",
+      "fn": "lumpSumPrepayment",
+      "args": [{
+        "principal": 400000,
+        "annualRate": { "value": 0.12, "basis": "nominal", "compoundsPerYear": 12 },
+        "paymentsPerYear": 12, "n": 60, "paidAtPeriod": 12, "lumpSum": 50000,
+        "afterLumpBehaviour": "shorten_term", "timing": "arrear",
+        "dayCountBasis": "level-periodic", "balloon": 120000
+      }],
+      "pick": "balloonAtTermEnd",
+      "expect": 39388.69611587675,
+      "tol": 1e-6,
+      "unit": "ZAR",
+      "source": "The lump grows at the loan rate against a balloon that does not move, so what is left of the balloon at the original term end is 120,000 - 50,000*1.01^48 = 120,000 - 80,611.30388412 = 39,388.69611588. Since that is positive the lump has not eaten the balloon, so the term cannot shorten at all: the borrower still pays 48 instalments and then a SMALLER balloon.",
+      "note": "'Shorten the term' is only available once the lump has grown past the balloon. Reporting a shortened term here told the borrower the loan was cleared while R120,000 was still contractually due at period 60."
+    },
+    {
+      "id": "lump-sum-refuses-when-it-settles-the-loan",
+      "fn": "lumpSumPrepayment",
+      "args": [{
+        "principal": 1000000,
+        "annualRate": { "value": 0.1175, "basis": "nominal", "compoundsPerYear": 12 },
+        "paymentsPerYear": 12, "n": 240, "paidAtPeriod": 60, "lumpSum": 1000000,
+        "afterLumpBehaviour": "shorten_term",
+        "timing": "arrear", "dayCountBasis": "level-periodic"
+      }],
+      "throws": "LoanRefusal",
+      "reasonMatch": "settles the loan",
+      "detailPick": "balanceBefore",
+      "expect": 915191.5888794318,
+      "tol": 1e-6,
+      "unit": "ZAR",
+      "source": "spec/loans.json lump-sum-prepayment.edgeCases: \"L >= B_t: the loan is settled; return the settlement figure (including notice interest) and the change due back, not a negative balance.\"",
+      "note": "The refusal carries the settlement amount and the change due."
+    },
+    {
+      "id": "lump-sum-refuses-without-the-branch-being-chosen",
+      "fn": "lumpSumPrepayment",
+      "args": [{
+        "principal": 1000000,
+        "annualRate": { "value": 0.1175, "basis": "nominal", "compoundsPerYear": 12 },
+        "paymentsPerYear": 12, "n": 240, "paidAtPeriod": 60, "lumpSum": 100000,
+        "timing": "arrear", "dayCountBasis": "level-periodic"
+      }],
+      "throws": "LoanRefusal",
+      "reasonMatch": "afterLumpBehaviour",
+      "source": "spec/loans.json lump-sum-prepayment.inputs describes after_lump_behaviour as \"the choice is the whole point\", and its edgeCases note that \"many lenders do NOT automatically shorten the term\".",
+      "note": "House rule 7's spirit: a default here would answer the user's question for them, and would answer it the way that saves the least money."
+    },
+    {
+      "id": "interest-only-post-io-instalment",
+      "fn": "interestOnlyLoan",
+      "args": [{
+        "principal": 1000000,
+        "annualRate": { "value": 0.1175, "basis": "nominal", "compoundsPerYear": 12 },
+        "paymentsPerYear": 12, "n": 240, "ioPeriods": 24, "afterIo": "amortise",
+        "timing": "arrear", "dayCountBasis": "level-periodic"
+      }],
+      "pick": "postIoInstalment",
+      "expect": 11150.73,
+      "tol": 0.01,
+      "unit": "ZAR per month",
+      "source": "spec/loans.json interest-only-period.workedExample: \"IO instalment = 1,000,000 * 0.00979166... = 9,791.67. Post-IO instalment over 216 periods = 11,150.73 (jump of 1,359.06, +13.9%)\".",
+      "note": "The capital has not shrunk by a cent in two years; it is simply squeezed into 216 periods instead of 240."
+    },
+    {
+      "id": "interest-only-extra-cost",
+      "fn": "interestOnlyLoan",
+      "args": [{
+        "principal": 1000000,
+        "annualRate": { "value": 0.1175, "basis": "nominal", "compoundsPerYear": 12 },
+        "paymentsPerYear": 12, "n": 240, "ioPeriods": 24, "afterIo": "amortise",
+        "timing": "arrear", "dayCountBasis": "level-periodic"
+      }],
+      "pick": "extraCostOfIoPhase",
+      "expect": 42659.67,
+      "tol": 0.01,
+      "unit": "ZAR",
+      "source": "spec/loans.json interest-only-period.workedExample: \"Total interest = ... 1,643,556.62 vs 1,600,896.95 with no IO window. The 24 'cheap' months cost 42,659.67\".",
+      "note": "Comparing total interest is fair HERE only because the amortise branch keeps the term. The extend branch runs longer and flags that its comparison is not like-for-like."
+    },
+    {
+      "id": "interest-only-refuses-a-shortfall-that-was-not-asked-for",
+      "fn": "interestOnlyLoan",
+      "args": [{
+        "principal": 1000000,
+        "annualRate": { "value": 0.1175, "basis": "nominal", "compoundsPerYear": 12 },
+        "paymentsPerYear": 12, "n": 240, "ioPeriods": 24, "afterIo": "amortise",
+        "ioPayment": 5000,
+        "timing": "arrear", "dayCountBasis": "level-periodic"
+      }],
+      "throws": "LoanRefusal",
+      "reasonMatch": "capitaliseShortfall",
+      "detailPick": "minimumViablePayment",
+      "expect": 9791.666666666666,
+      "tol": 0.01,
+      "unit": "ZAR",
+      "source": "spec/loans.json interest-only-period.inputs: capitalise_shortfall is \"true if the borrower pays LESS than the interest during the IO window\", and its edgeCases warn that this \"pushes the balance above the original principal\".",
+      "note": "A balance that grows past the original principal has to be a stated choice, never a silent one."
+    },
+    {
+      "id": "nca-style-initiation-fee-shape",
+      "fn": "ncaStyleInitiationFee",
+      "args": [{ "advance": 1000000, "base": 1207, "marginalRate": 0.10, "threshold": 10000, "cap": 5250, "vatRate": 0.15 }],
+      "pick": "inclVat",
+      "expect": 6037.50,
+      "tol": 0.01,
+      "unit": "ZAR",
+      "source": "spec/loans.json true-cost-of-credit.workedExample: \"initiation fee 5,250 excl VAT -> 6,037.50 incl 15% VAT\", with the formula from its inputs: \"R1,207 + 10% of (advance - 10,000), capped at R5,250, excl VAT\".",
+      "note": "Every one of R1,207 / 10% / R10,000 / R5,250 / 15% is a REQUIRED ARGUMENT, not a constant of this module. They are regulated figures that change, and the spec is explicit that it has not verified any of them. House rule 2: they belong in assumptions.js with an as-of stamp and a source, where a stale one is visible."
+    },
+    {
+      "id": "nca-style-initiation-fee-refuses-invented-constants",
+      "fn": "ncaStyleInitiationFee",
+      "args": [{ "advance": 1000000, "base": 1207, "marginalRate": 0.10, "threshold": 10000, "cap": 5250 }],
+      "throws": "LoanRefusal",
+      "reasonMatch": "refuses to own the values",
+      "source": "House rule 2, and spec/loans.json pitfalls: \"Fabricating regulatory constants ... None of them may be hardcoded into a formula, and none may be presented without its as-of stamp.\"",
+      "note": "A missing VAT rate is refused rather than defaulted to 15%."
+    },
+    {
+      "id": "true-cost-of-credit-instalment-on-the-capitalised-amount",
+      "fn": "trueCostOfCredit",
+      "args": [{
+        "amountAdvanced": 1000000,
+        "annualRate": { "value": 0.1175, "basis": "nominal", "compoundsPerYear": 12 },
+        "paymentsPerYear": 12, "n": 240, "timing": "arrear", "dayCountBasis": "level-periodic",
+        "initiationFee": 6037.50, "initiationFeeFinanced": true, "monthlyServiceFee": 69
+      }],
+      "pick": "totalPeriodicOutflow",
+      "expect": 10971.50,
+      "tol": 0.01,
+      "unit": "ZAR per month",
+      "source": "spec/loans.json true-cost-of-credit.workedExample: \"Instalment on 1,006,037.50 = 10,902.50; total monthly outflow = 10,971.50\".",
+      "note": "The instalment is on the CAPITALISED amount; the rate below is solved against the smaller amount actually advanced. Getting that pair backwards makes the fee vanish and returns the headline rate exactly."
+    },
+    {
+      "id": "true-cost-of-credit-effective-periodic-rate",
+      "fn": "trueCostOfCredit",
+      "args": [{
+        "amountAdvanced": 1000000,
+        "annualRate": { "value": 0.1175, "basis": "nominal", "compoundsPerYear": 12 },
+        "paymentsPerYear": 12, "n": 240, "timing": "arrear", "dayCountBasis": "level-periodic",
+        "initiationFee": 6037.50, "initiationFeeFinanced": true, "monthlyServiceFee": 69
+      }],
+      "pick": "effectivePeriodicRate",
+      "expect": 0.009952920425018053,
+      "tol": 1e-12,
+      "unit": "decimal rate per month",
+      "source": "spec/loans.json true-cost-of-credit.workedExample states the equation to solve, \"1,000,000 = 10,971.50 * (1-(1+x)^-240)/x\", and prints x = 0.009952919753974256. The printed root is a slip: substituting it back leaves about 5 cents of present value unaccounted for. Re-derived independently by 200-step bisection on the EXPLICIT summation sum_{t=1..240} 10,971.50*(1+x)^-t - 1,000,000, which converges to x = 0.009952920425018053 with a residual of -5.8e-09 rand — the limit of double precision on a sum of that size. The instalment feeding it is also re-derived by explicit summation: a(240) = 92.27585890724711, 1,006,037.50/a(240) = 10,902.499439330479, rounded half-up to 10,902.50, plus the R69 service fee = 10,971.50.",
+      "note": "The tolerance is 1e-12 rather than the previous 1e-8 because the expected value is now the root itself rather than the spec's printed approximation of it. Widening a tolerance to absorb a wrong expected value hides the disagreement; re-deriving the value exposes it. The test also checks the PV identity directly, which is the claim that actually matters."
+    },
+    {
+      "id": "true-cost-of-credit-both-annualisations",
+      "fn": "trueCostOfCredit",
+      "args": [{
+        "amountAdvanced": 1000000,
+        "annualRate": { "value": 0.1175, "basis": "nominal", "compoundsPerYear": 12 },
+        "paymentsPerYear": 12, "n": 240, "timing": "arrear", "dayCountBasis": "level-periodic",
+        "initiationFee": 6037.50, "initiationFeeFinanced": true, "monthlyServiceFee": 69
+      }],
+      "pick": "effectiveAnnualCost",
+      "expect": 0.126195,
+      "tol": 1e-6,
+      "unit": "decimal effective annual rate",
+      "source": "spec/loans.json true-cost-of-credit.workedExample: \"APR_nominal = 12x = 11.9435%; effective_annual_cost = 1.009952919...^12 - 1 = 12.6195%\".",
+      "note": "Both are returned, labelled. The nominal 11.9435% is the Reg-Z / NCA disclosure convention and understates the annual cost by 68 basis points; the headline 11.75% understates it by 87."
+    },
+    {
+      "id": "true-cost-of-credit-refuses-a-subsidised-loan",
+      "fn": "trueCostOfCredit",
+      "args": [{
+        "amountAdvanced": 1000000,
+        "annualRate": { "value": 0.0, "basis": "nominal", "compoundsPerYear": 12 },
+        "paymentsPerYear": 12, "n": 240, "timing": "arrear", "dayCountBasis": "level-periodic",
+        "monthlyServiceFee": -100
+      }],
+      "throws": "LoanRefusal",
+      "reasonMatch": "repays less than they received",
+      "source": "spec/loans.json true-cost-of-credit.edgeCases: \"x has no solution when SUM(CF) <= advance (a subsidised loan): the bracket is wrong; extend the lower bound below 0 or refuse with an explanation.\"",
+      "note": "Refused in words. Returning the bracket endpoint would look like a rate."
+    },
+    {
+      "id": "bond-hurdle-taxable-interest-at-45-percent",
+      "fn": "bondPrepaymentHurdle",
+      "args": [{
+        "bondRate": { "value": 0.1175, "basis": "nominal", "compoundsPerYear": 12 },
+        "wrapper": "taxable_interest", "propertyUse": "primary_residence",
+        "marginalRate": 0.45
+      }],
+      "pick": "requiredPreTaxReturn",
+      "expect": 0.2255254934,
+      "tol": 1e-9,
+      "unit": "decimal effective annual rate",
+      "source": "spec/loans.json bond-vs-invest.workedExample: \"Required pre-tax return to beat it: taxable interest at 45% marginal = 12.4039/(1-0.45) = 22.5525%\", with the instruction to \"assert the identity EAR/(1-t) for each wrapper to 1e-9\".",
+      "note": "The claim the page can make: for a 45% taxpayer, an extra rand into this bond is equivalent to a guaranteed 22.55% before tax in an interest-bearing account. The marginal rate is a REQUIRED argument — a statutory figure belongs in assumptions.js with an as-of stamp."
+    },
+    {
+      "id": "bond-hurdle-equity-at-effective-cgt",
+      "fn": "bondPrepaymentHurdle",
+      "args": [{
+        "bondRate": { "value": 0.1175, "basis": "nominal", "compoundsPerYear": 12 },
+        "wrapper": "taxable_equity_cgt", "propertyUse": "primary_residence",
+        "marginalRate": 0.45, "cgtInclusionRate": 0.40
+      }],
+      "pick": "requiredPreTaxReturn",
+      "expect": 0.1512670992,
+      "tol": 1e-9,
+      "unit": "decimal effective annual rate",
+      "source": "spec/loans.json bond-vs-invest.workedExample: \"equity at effective CGT 18% (45% x 40% inclusion) = 15.1267%\".",
+      "note": "Treating CGT as an annual charge overstates the drag, because the tax is deferred to disposal. The bias is stated in the returned taxNote so the reader knows which way it runs."
+    },
+    {
+      "id": "bond-hurdle-let-property-reverses-the-fork",
+      "fn": "bondPrepaymentHurdle",
+      "args": [{
+        "bondRate": { "value": 0.1175, "basis": "nominal", "compoundsPerYear": 12 },
+        "wrapper": "tfsa", "propertyUse": "let_property",
+        "marginalRate": 0.45
+      }],
+      "pick": "riskFreeAfterTaxReturn",
+      "expect": 0.0682214618,
+      "tol": 1e-9,
+      "unit": "decimal effective annual rate",
+      "source": "spec/loans.json bond-vs-invest.edgeCases: \"property_use = let_property: bond interest IS deductible against rental income, so prepaying gives up a deduction and the after-tax return on prepayment falls to EAR_bond x (1 - marginal).\" 0.124039021372784 x 0.55 = 0.0682214617...",
+      "note": "\"The single most important fork on this page\", per the spec, and the reason propertyUse has no default. Copying US mortgage-versus-invest reasoning without it gets landlords exactly backwards."
+    },
+    {
+      "id": "bond-hurdle-refuses-a-retirement-annuity-comparison",
+      "fn": "bondPrepaymentHurdle",
+      "args": [{
+        "bondRate": { "value": 0.1175, "basis": "nominal", "compoundsPerYear": 12 },
+        "wrapper": "retirement_annuity", "propertyUse": "primary_residence",
+        "marginalRate": 0.45
+      }],
+      "throws": "LoanRefusal",
+      "reasonMatch": "two-computation",
+      "source": "spec/loans.json bond-vs-invest.formula: \"for an RA the comparison is different in kind\", combined with review correction (b): SARS uses tax(income+extra) - tax(income), not a flat marginal rate.",
+      "note": "Refused rather than approximated. A flat marginal rate overstates the relief for anyone near a bracket edge, and the two-computation difference belongs to the tax module's taxDelta."
+    }
+  ]
+}
