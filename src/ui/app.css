@@ -197,7 +197,24 @@ kbd {
 /* ── Layout ───────────────────────────────────────────────────────────── */
 
 .shell { display: grid; grid-template-columns: var(--rail-w) 1fr; align-items: start; }
-@media (max-width: 1023px) { .shell { grid-template-columns: 1fr; } }
+
+/* On a narrow screen the answer comes FIRST and the menu after it. A visitor
+   arriving on a phone — often from a shared link — wants the number, and the
+   stacked rail was a full screen of menu before it. Search in the header
+   stays the fast way to another calculator. */
+@media (max-width: 1023px) {
+  .shell { display: flex; flex-direction: column; }
+  .main { order: 1; width: 100%; }
+  .rail { order: 2; width: 100%; }
+}
+
+/* The header must fit 375px: search collapses to its icon, and anything that
+   still does not fit wraps rather than running off the edge. */
+@media (max-width: 640px) {
+  .hdr { gap: 0.4rem; padding: 0.5rem 0.6rem; flex-wrap: wrap; }
+  .searchbtn { min-width: 0; padding: 0.42rem 0.5rem; }
+  .searchbtn span, .searchbtn kbd { display: none; }
+}
 
 .rail {
   position: sticky; top: 49px;
