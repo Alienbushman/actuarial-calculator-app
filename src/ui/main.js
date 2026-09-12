@@ -10,7 +10,6 @@ import { el, byId, mount } from './dom.js';
 import { parseHash, routeOf, getState, subscribe, setView, permalink, navigateTo, registerKinds } from './store.js';
 import { ALL, grouped, findCalc, validateRegistry } from './registry.js';
 import { renderCalculator, localKinds, groupTitle } from './calcpage.js';
-import { renderDeck } from './deck.js';
 import { renderPlan } from './planview.js';
 import { PLAN_INPUTS } from './plan.js';
 import { initPalette, openPalette, paletteOpen, rememberVisit } from './palette.js';
@@ -20,8 +19,7 @@ import { copyText } from './dom.js';
 const THEME_KEY = 'actuarial.theme';
 
 function kindsFor(route) {
-  // The deck is a view onto the plan, so it reads the plan's input kinds.
-  if (route === 'retire' || route === 'deck') {
+  if (route === 'retire') {
     const out = Object.create(null);
     for (const i of PLAN_INPUTS) out[i.key] = i.kind === 'money' ? 'money' : i.kind === 'enum' ? 'enum' : 'num';
     return out;
@@ -55,10 +53,8 @@ function render() {
   if (!calc) {
     view = el('div', {},
       el('div', { class: 'page__head' }, el('h1', {}, 'No calculator by that name')),
-      el('p', {}, `Nothing is called “${st.route}”. `, el('a', { href: '#/deck' }, 'Back to the start'),
+      el('p', {}, `Nothing is called “${st.route}”. `, el('a', { href: '#/retire' }, 'Back to the plan'),
         ' or press ', el('kbd', {}, 'Ctrl K'), ' to search.'));
-  } else if (calc.special === 'deck') {
-    view = renderDeck();
   } else if (calc.special === 'plan') {
     view = renderPlan();
   } else {
@@ -70,7 +66,7 @@ function render() {
     : null;
 
   mount(main, banner, view);
-  document.title = calc && calc.special !== 'deck' ? `${calc.title} · Actuarial` : 'Actuarial Calculator';
+  document.title = calc ? `${calc.title} · Actuarial` : 'Actuarial Calculator';
   if (calc) rememberVisit(calc.id);
   renderRail();
   renderHeader();

@@ -261,42 +261,6 @@ kbd {
   color: var(--text-muted); margin-bottom: 0.3rem;
 }
 
-/* ── The Answer Deck ──────────────────────────────────────────────────── */
-
-.deck { display: grid; gap: var(--gap); grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); }
-
-.qcard {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  padding: var(--pad);
-  display: flex; flex-direction: column; gap: 0.6rem;
-}
-.qcard__q { font-size: 1rem; line-height: 1.75; color: var(--text-dim); }
-.qcard__q strong { color: var(--text); font-weight: 550; }
-
-/* An input that lives inside a sentence. The user edits the question, not a
- * form — which is the whole reason the deck answers in seconds. */
-.inl {
-  font: inherit; font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--accent);
-  background: none;
-  border: 0; border-bottom: 1px dashed var(--accent-soft);
-  padding: 0 0.1rem; margin: 0 0.05rem;
-  width: 4.6em; text-align: right;
-  border-radius: 2px;
-}
-.inl:hover { border-bottom-style: solid; }
-.inl:focus { outline: none; border-bottom: 2px solid var(--accent); background: var(--accent-glow); }
-.inl--wide { width: 6.4em; }
-.inl--narrow { width: 2.9em; }
-.inl--pct { width: 3.6em; }
-
-/* Chrome/Safari draw spinners that steal the width and are useless for money. */
-.inl::-webkit-outer-spin-button, .inl::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-.inl[type="number"] { -moz-appearance: textfield; appearance: textfield; }
-
 /* ── Result cards ─────────────────────────────────────────────────────── */
 
 .result {

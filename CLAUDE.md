@@ -12,9 +12,9 @@ acceptance tests:
 - "if I have x lumpsum today, and I contribute X per month for the next 20 years,
   what will the monthly payout be"
 
-Both live in `src/ui/plan.js` as ONE model (accumulation then drawdown). The home
-screen (`deck.js`) and the plan page (`planview.js`) are two views of it and must
-never compute separately.
+Both live in `src/ui/plan.js` as ONE model (accumulation then drawdown). The plan
+page (`planview.js`) is the landing view; both of its answer cards render from that
+one model and must never compute separately.
 
 ## Non-negotiables
 

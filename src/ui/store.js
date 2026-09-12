@@ -123,7 +123,7 @@ export function decodeValue(kind, s) {
 const listeners = new Set();
 
 const state = {
-  route: 'deck',
+  route: 'retire',
   view: 'real',
   globals: defaultGlobals(),
   /** Only the globals the user actually moved. Everything else is the default. */
@@ -246,15 +246,6 @@ export function navigateTo(route) {
 }
 
 /**
- * Which bag of local inputs a route reads. The home deck is a view onto the
- * retirement plan, so it reads and writes the plan's inputs — and its link must
- * carry them, or a copied link to the home screen would drop every number on it.
- */
-function bagFor(route) {
-  return route === 'deck' ? 'retire' : route;
-}
-
-/**
  * The input kinds of each bag, recorded as routes are parsed or visited.
  *
  * The serialiser cannot work without them. A percentage is HELD as a decimal
@@ -265,7 +256,7 @@ function bagFor(route) {
 const kindsByBag = Object.create(null);
 
 export function registerKinds(route, kinds) {
-  if (kinds) kindsByBag[bagFor(route)] = kinds;
+  if (kinds) kindsByBag[route] = kinds;
 }
 
 export function setView(view) {
@@ -308,8 +299,8 @@ export function serialise() {
   for (const id of Object.keys(state.asm).sort()) {
     parts.push(`a.${id}=${trimNum(state.asm[id])}`);
   }
-  const bag = state.local[bagFor(state.route)];
-  const known = kindsByBag[bagFor(state.route)];
+  const bag = state.local[state.route];
+  const known = kindsByBag[state.route];
   if (bag) {
     for (const [k, v] of Object.entries(bag)) {
       if (v == null) continue;
@@ -326,7 +317,10 @@ export function serialise() {
 export function routeOf(hash) {
   const raw = String(hash || '').replace(/^#\/?/, '');
   const qi = raw.indexOf('?');
-  return (qi === -1 ? raw : raw.slice(0, qi)) || 'deck';
+  const route = (qi === -1 ? raw : raw.slice(0, qi)) || 'retire';
+  // The plan is the landing view. 'deck' was the old home screen; a bookmark
+  // to it lands on the plan rather than on "no calculator by that name".
+  return route === 'deck' ? 'retire' : route;
 }
 
 /**
@@ -347,7 +341,7 @@ export function parseHash(hash, localKinds) {
   state.unknownKeys = [];
   // The link is the whole truth for its route: a value set earlier in the
   // session but absent from the link must not survive into it.
-  const bagKey = bagFor(route);
+  const bagKey = route;
   state.local[bagKey] = Object.create(null);
   if (localKinds) kindsByBag[bagKey] = localKinds;
 

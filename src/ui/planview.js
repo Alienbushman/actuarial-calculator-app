@@ -87,7 +87,13 @@ export function renderPlan() {
       el('div', { class: 'eyebrow' }, 'Plan'),
       el('h1', {}, 'Plan my retirement'),
       el('p', {}, 'Your savings today, what you add each month, and the income it turns into — all in today\'s money, with the nominal figures beside them.')),
-    el('div', { class: 'grid2' }, form, out));
+    el('div', { class: 'grid2' }, form, out),
+    el('div', { style: 'display:flex;gap:.5rem;flex-wrap:wrap;margin-top:1rem' },
+      el('a', { class: 'btn', href: '#/income-from-pot' }, 'Income from a pot I already have'),
+      el('a', { class: 'btn', href: '#/money-last' }, 'How long will my money last?'),
+      el('a', { class: 'btn', href: '#/monte-carlo-drawdown' }, 'What are the odds it runs out?')),
+    el('p', { class: 'foot' },
+      'Projections, not forecasts. Returns are not guaranteed, nothing here is financial advice, and every figure is before tax unless a calculator says otherwise.'));
 }
 
 function echoText(key, plan) {

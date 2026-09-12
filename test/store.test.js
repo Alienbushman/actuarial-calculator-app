@@ -5,22 +5,21 @@
 // wrong:
 //   1. A bare in-app link (`#/bond-repayment`) re-parsed state from itself and
 //      silently reset every global assumption to its default.
-//   2. The home deck edits the plan's inputs, but its link carried only the
-//      deck's own (empty) inputs — so a copied link to the home screen dropped
-//      every number on it.
+//   2. A percentage held as a decimal was written to the link as a decimal and
+//      read back as a percent — a hundredfold error from a normal-looking link.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   parseHash, serialise, navigateTo, getState, setGlobal, setLocal, globalDefaultOf,
-  encodeMoney, decodeMoney, SCHEMA_VERSION, registerKinds,
+  encodeMoney, decodeMoney, SCHEMA_VERSION, registerKinds, routeOf,
 } from '../src/ui/store.js';
 import { ASSUMPTIONS } from '../src/lib/assumptions.js';
 
 const PLAN_KINDS = { pot: 'money', mon: 'money', yrs: 'num', dyrs: 'num', shape: 'enum', tim: 'enum' };
 
 function fresh(route) {
-  parseHash(`#/${route || 'deck'}?v=${SCHEMA_VERSION}`, PLAN_KINDS);
+  parseHash(`#/${route || 'retire'}?v=${SCHEMA_VERSION}`, PLAN_KINDS);
 }
 
 test('a permalink sets globals, and marks exactly the ones that differ from the default', () => {
@@ -44,20 +43,15 @@ test('following a bare in-app link keeps every assumption the user set', () => {
   assert.ok(st.overridden.has('inf'));
 });
 
-test('the home deck link carries the plan inputs it shows', () => {
-  fresh('deck');
-  setLocal('retire', 'mon', 35000, { silent: true });
-  setLocal('retire', 'yrs', 25, { silent: true });
-  const link = serialise();
-  assert.match(link, /^#\/deck\?/);
-  assert.match(link, /mon=35k/);
-  assert.match(link, /yrs=25/);
-
-  // And reading that link back restores them into the plan's bag.
-  fresh('retire');
-  parseHash(link, PLAN_KINDS);
-  assert.equal(getState().local.retire.mon, 35000);
-  assert.equal(getState().local.retire.yrs, 25);
+test('the plan is the landing view: an empty hash and the old home route both resolve to it', () => {
+  assert.equal(routeOf(''), 'retire');
+  assert.equal(routeOf('#/'), 'retire');
+  assert.equal(routeOf('#/deck?v=1&mon=30k'), 'retire');
+  parseHash('#/deck?v=1&mon=30k', PLAN_KINDS);
+  assert.equal(getState().route, 'retire');
+  assert.equal(getState().local.retire.mon, 30000);
+  assert.match(serialise(), /^#\/retire\?/);
+  assert.match(serialise(), /mon=30k/);
 });
 
 test('a permalink round-trips byte for byte', () => {
@@ -101,7 +95,7 @@ test('a percentage input survives its own link — held as a decimal, written as
 });
 
 test('a calculator reached by an in-app link writes its percentages correctly too', () => {
-  parseHash('#/deck?v=1', PLAN_KINDS);
+  parseHash('#/retire?v=1', PLAN_KINDS);
   registerKinds('bond-repayment', { rate: 'pct' });
   navigateTo('bond-repayment');
   setLocal('bond-repayment', 'rate', 0.1175, { silent: true });
@@ -126,17 +120,17 @@ test('a registry edit round-trips through the link, and an invalid one is droppe
   const inside = rec.value + 1;
   const outside = rec.min - 1;
 
-  fresh('deck');
-  parseHash(`#/deck?v=1&a.${rec.id}=${inside}`, PLAN_KINDS);
+  fresh('retire');
+  parseHash(`#/retire?v=1&a.${rec.id}=${inside}`, PLAN_KINDS);
   assert.equal(getState().asm[rec.id], inside);
   assert.match(serialise(), new RegExp(`a\\.${rec.id.replace(/\./g, '\\.')}=${inside}`));
 
-  parseHash(`#/deck?v=1&a.${rec.id}=${outside}`, PLAN_KINDS);
+  parseHash(`#/retire?v=1&a.${rec.id}=${outside}`, PLAN_KINDS);
   assert.equal(getState().asm[rec.id], undefined, 'an out-of-range registry edit was applied');
   assert.ok(getState().unknownKeys.includes(`a.${rec.id}`));
 });
 
 test('a link from a newer schema is flagged, never silently reinterpreted', () => {
-  parseHash('#/deck?v=99&mon=20k', PLAN_KINDS);
+  parseHash('#/retire?v=99&mon=20k', PLAN_KINDS);
   assert.equal(getState().unknownVersion, 99);
 });

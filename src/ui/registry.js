@@ -16,30 +16,20 @@ import { CALCULATORS as RISK } from './calcs/uncertainty.js';
 /** Group order is by likely use, not alphabet. Plan first; utilities last. */
 export const GROUP_ORDER = ['g-plan', 'g-grow', 'g-draw', 'g-debt', 'g-life', 'g-tax', 'g-rates', 'g-risk'];
 
-/** The flagship. Rendered by planview.js rather than calcpage.js, so it carries no compute(). */
+/** The flagship and the landing view. Rendered by planview.js rather than calcpage.js, so it carries no compute(). */
 export const PLAN_ENTRY = {
   id: 'retire',
   group: 'g-plan',
   title: 'Plan my retirement',
   question: 'What will I have when I stop working, and what monthly income will it pay — in today\'s money?',
-  synonyms: ['retirement', 'pension', 'plan', 'payout', 'income', 'lump sum', 'monthly contribution', 'drawdown', 'nest egg', 'future value'],
+  synonyms: ['home', 'start', 'retirement', 'pension', 'plan', 'payout', 'income', 'lump sum', 'monthly contribution', 'drawdown', 'nest egg', 'future value'],
   special: 'plan',
-};
-
-/** The home screen: the user's two questions, answered live. */
-export const DECK_ENTRY = {
-  id: 'deck',
-  group: 'g-plan',
-  title: 'The two questions',
-  question: 'What will my savings be worth in today\'s money, and what will they pay me?',
-  synonyms: ['home', 'start', 'overview', 'quick answer'],
-  special: 'deck',
 };
 
 export const CALCULATORS = [...GROW, ...DRAW, ...DEBT, ...LIFE, ...TAX, ...RATES, ...RISK];
 
 /** Everything navigable, in rail order. */
-export const ALL = [DECK_ENTRY, PLAN_ENTRY, ...CALCULATORS];
+export const ALL = [PLAN_ENTRY, ...CALCULATORS];
 
 const BY_ID = new Map(ALL.map((c) => [c.id, c]));
 

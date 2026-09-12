@@ -299,6 +299,7 @@ function globalsBlock(calc, refresh) {
 const GROUP_TITLES = {
   'g-plan': 'Plan',
   'g-grow': 'Save & grow',
+  'g-invest': 'Compare investments',
   'g-draw': 'Draw down',
   'g-debt': 'Debt',
   'g-life': 'Life-contingent',

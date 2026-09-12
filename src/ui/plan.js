@@ -8,7 +8,7 @@
 //    years, what will the monthly payout be"
 //
 // They are the accumulation and decumulation halves of the same thing. So there
-// is one model, computed once, and both the deck cards and the plan page are
+// is one model, computed once, and both answer cards on the plan page are
 // views onto it. Computed separately they would eventually disagree — a
 // different timing default, a different fee convention — and a user would have
 // no way to tell which half was wrong.
