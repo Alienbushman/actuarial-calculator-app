@@ -59,6 +59,23 @@ pre-round (`money.roundMoney`).
 Real is the big number and nominal secondary, everywhere, unless the user flips
 the header toggle. The exact Fisher relation, never `nominal − inflation`.
 
+### 6. The investment comparison is like-for-like or it is refused
+`src/lib/invest.js` (wrappers: RA, TFSA, discretionary, endowment, cash, bond
+prepayment) and `src/lib/property.js` (a geared buy-to-let) compare the SAME cash
+flows after tax and fees in today's money. The rules that keep that honest: one
+shared gross return, stamped as such; the RA is always a BRACKET (after-tax cash
+only, and cash plus the PV of the compulsory income) with the refund fork shown,
+never one number; a TFSA leg whose contributions exceed the caps diverts the
+excess to a taxable side account rather than pricing the 40% penalty as if it
+were the wrapper's tax; CGT timing is bracketed (held to the end vs realised
+annually), never a guessed turnover; the interest exemption and CGT exclusion are
+credited only by `assumption.allowances.shareAvailable` (default 0); dividends are
+split local / REIT / foreign because each is taxed differently; s20A ring-fencing
+is modelled with its three-of-five trigger and the (unverified) top-bracket gate;
+property IRR runs on the MONTHLY investor cash flows. Owner-occupied buy-vs-rent
+is owned by a sibling project and is refused by name, not approximated. The
+endowment leg refuses until `endowment.dividendsTaxApplies` has a sourced record.
+
 ## Architecture
 
 - `src/lib/` — pure maths. No DOM, no `Date`, no `Math.random` (a seeded PRNG is

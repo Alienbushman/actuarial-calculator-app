@@ -28,7 +28,7 @@ function defaultsOf(calc) {
 
 test('the registry is valid: unique ids, known groups, a compute() on every calculator', () => {
   assert.equal(validateRegistry(), true);
-  assert.ok(CALCULATORS.length >= 45, `expected the full catalogue, found ${CALCULATORS.length}`);
+  assert.ok(CALCULATORS.length >= 51, `expected the full catalogue, found ${CALCULATORS.length}`);
 });
 
 test('every group has calculators in it', () => {

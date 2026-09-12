@@ -1,0 +1,2507 @@
+{
+  "topic": "invest",
+  "taxYear": "2026/27",
+  "note": "Worked examples for the wrapper engine. Every expected figure is arithmetic written out in `source` on the stated fixture, done by hand or by closed form before the case was run; none was taken from running the module. FIXTURES: the tax table is the published 2026/27 individual table; the invest figures are the registry's except where a case says FIXTURE (cgt.annualExclusion 40 000 is the PRIOR value, kept so the arithmetic matches the design's worked examples; assumption.tax.refundLagMonths 0 so a refund lands at month 12; assumption.tax.bracketsIndexedToCpi 0 and inflation 0 so nominal and today's money coincide and every rand figure is exactly the fixture; endowment.dividendsTaxApplies 1 because the registry has no such record and the endowment leg refuses without one). Monthly rounding convention: the loop rounds growth to a cent each month, so a closed-form expectation carries a `tol` in CENTS; annual tax arithmetic on a stated bucket is exact (tol 0).",
+  "conventions": {
+    "rates": "decimal fraction, not percent",
+    "money": "integer cents wherever the field name ends in Cents",
+    "argResolution": "\"$taxData\" is the satax bundle built from taxTable + saTaxValues; \"$investTaxData\" is the invest bundle built from taxTable + investValues; {\"annualEffective\": x} and {\"annualNominal\": [x, m]} are tagged rates",
+    "expectThrows": "a case with expectThrows asserts the call throws an error whose .reason (or .message) matches the regex"
+  },
+  "taxTable": {
+    "taxYear": "2026/27",
+    "income": [
+      {
+        "from": 0,
+        "to": 245100,
+        "base": 0,
+        "rate": 0.18
+      },
+      {
+        "from": 245100,
+        "to": 383100,
+        "base": 44118,
+        "rate": 0.26
+      },
+      {
+        "from": 383100,
+        "to": 530200,
+        "base": 79998,
+        "rate": 0.31
+      },
+      {
+        "from": 530200,
+        "to": 695800,
+        "base": 125599,
+        "rate": 0.36
+      },
+      {
+        "from": 695800,
+        "to": 887000,
+        "base": 185215,
+        "rate": 0.39
+      },
+      {
+        "from": 887000,
+        "to": 1878600,
+        "base": 259783,
+        "rate": 0.41
+      },
+      {
+        "from": 1878600,
+        "to": null,
+        "base": 666339,
+        "rate": 0.45
+      }
+    ],
+    "rebates": {
+      "primary": 17820,
+      "secondary": 9765,
+      "tertiary": 3249,
+      "secondaryFromAge": 65,
+      "tertiaryFromAge": 75
+    },
+    "retirementLumpSum": [
+      {
+        "from": 0,
+        "to": 550000,
+        "base": 0,
+        "rate": 0
+      },
+      {
+        "from": 550000,
+        "to": 770000,
+        "base": 0,
+        "rate": 0.18
+      },
+      {
+        "from": 770000,
+        "to": 1155000,
+        "base": 39600,
+        "rate": 0.27
+      },
+      {
+        "from": 1155000,
+        "to": null,
+        "base": 143550,
+        "rate": 0.36
+      }
+    ],
+    "withdrawalLumpSum": [
+      {
+        "from": 0,
+        "to": 27500,
+        "base": 0,
+        "rate": 0
+      },
+      {
+        "from": 27500,
+        "to": 726000,
+        "base": 0,
+        "rate": 0.18
+      },
+      {
+        "from": 726000,
+        "to": 1089000,
+        "base": 125730,
+        "rate": 0.27
+      },
+      {
+        "from": 1089000,
+        "to": null,
+        "base": 223740,
+        "rate": 0.36
+      }
+    ],
+    "transferDuty": [
+      {
+        "from": 0,
+        "to": 1210000,
+        "base": 0,
+        "rate": 0
+      },
+      {
+        "from": 1210000,
+        "to": 1663800,
+        "base": 0,
+        "rate": 0.03
+      },
+      {
+        "from": 1663800,
+        "to": 2329300,
+        "base": 13614,
+        "rate": 0.06
+      },
+      {
+        "from": 2329300,
+        "to": 2994800,
+        "base": 53544,
+        "rate": 0.08
+      },
+      {
+        "from": 2994800,
+        "to": 13310000,
+        "base": 106784,
+        "rate": 0.11
+      },
+      {
+        "from": 13310000,
+        "to": null,
+        "base": 1241456,
+        "rate": 0.13
+      }
+    ]
+  },
+  "saTaxValues": {
+    "s11f.percentageLimit": 0.275,
+    "s11f.annualCap": 430000,
+    "s11f.thirdLegExcludesCapitalGain": 1,
+    "twoPot.minimumWithdrawal": 2000,
+    "twoPot.withdrawalsPerTaxYear": 1,
+    "retirement.deMinimisThreshold": 360000,
+    "retirement.maxCashFraction": 0.3333333333333333,
+    "livingAnnuity.commutationThreshold": 150000
+  },
+  "investValues": {
+    "cgt.inclusionRateIndividual": 0.4,
+    "cgt.annualExclusion": 40000,
+    "cgt.primaryResidenceGainExclusion": 3000000,
+    "cgt.primaryResidenceProceedsThreshold": 2000000,
+    "cgt.retirementBenefitsExcluded": 1,
+    "cgt.longTermPolicyPaymentsExcluded": 1,
+    "dividends.withholdingRate": 0.2,
+    "dividends.localExemptFromIncomeTax": 1,
+    "dividends.reitTaxedAsIncome": 1,
+    "dividends.reitWithholdingRateResident": 0,
+    "dividends.foreign.includedFraction": 0.4444444444444444,
+    "interest.exemptionUnder65": 23800,
+    "interest.exemption65plus": 34500,
+    "tfsa.annualLimit": 46000,
+    "tfsa.lifetimeLimit": 500000,
+    "tfsa.penaltyRate": 0.4,
+    "endowment.policyholderFundIncomeTaxRate": 0.3,
+    "endowment.cgtInclusionRate": 0.4,
+    "endowment.restrictionPeriodYears": 5,
+    "endowment.excessPremiumTrigger": 0.2,
+    "endowment.feePerYear": 0.02,
+    "endowment.dividendsTaxApplies": 1,
+    "twoPot.savingsShareOfContributions": 0.3333333333333333,
+    "twoPot.retirementShareOfContributions": 0.6666666666666666,
+    "retirement.raMinimumRetirementAge": 55,
+    "retirement.annuityIncomeTaxedAsIncome": 1,
+    "portfolio.foreignDividendShare": 0.35,
+    "portfolio.reitDividendShare": 0.1,
+    "s10c.exemptNonDeductedContributions": 1,
+    "assumption.tax.refundLagMonths": 0,
+    "assumption.tax.bracketsIndexedToCpi": 0,
+    "vat.standardRate": 0.15,
+    "rates.repo": 0.07,
+    "nca.mortgageMaxSpreadOverRepo": 0.12
+  },
+  "cases": [
+    {
+      "id": "bundle-builds-from-fixture",
+      "fn": "investTaxDataFromAssumptions",
+      "args": {
+        "taxTable": "$taxTable",
+        "values": "$investValues"
+      },
+      "expect": {
+        "taxYear": "2026/27",
+        "cgt.inclusionRateIndividual": 0.4,
+        "interest.seniorFromAge": 65,
+        "twoPot.savingsShare": 0.3333333333333333,
+        "endowment.dividendsTaxApplies": 1,
+        "settlement.refundLagMonths": 0
+      },
+      "tol": 0,
+      "unit": "mixed",
+      "source": "The bundle is a relabelling of the fixture: the 40% inclusion rate is the SARS rates guide Issue 18 section 10.1 figure, the senior age 65 is the table's rebates.secondaryFromAge, the one-third savings share is the two-pot split in the existing registry, and the refund lag is the fixture's 0.",
+      "note": "The seam: a missing id is refused, a present one is copied under the research's name."
+    },
+    {
+      "id": "disc-interest-only-flat-45",
+      "fn": "discretionaryAccount",
+      "args": {
+        "plan": {
+          "openingCents": 100000000,
+          "contributionCents": 0,
+          "cashflow": "level_nominal",
+          "timing": "arrear",
+          "termYears": 1
+        },
+        "market": {
+          "grossReturn": {
+            "annualEffective": 0.1
+          },
+          "annualFee": 0,
+          "inflation": 0,
+          "returnMix": {
+            "interest": 1,
+            "dividend": 0,
+            "capitalGrowth": 0
+          },
+          "dividendSplit": {
+            "foreign": 0,
+            "reit": 0
+          }
+        },
+        "taxpayer": {
+          "basis": "flat",
+          "rate": 0.45
+        },
+        "allowances": {
+          "interestExemptionShare": 0,
+          "cgtExclusionShare": 0
+        },
+        "cgtRealisation": "hold_to_end",
+        "settlement": "in_year",
+        "taxData": "$taxData",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "closingCents": 105500000,
+        "taxes.interestCents": 4500000,
+        "deferredCgtCents": 0,
+        "afterTaxValueCents": 105500000
+      },
+      "tol": {
+        "closingCents": 3,
+        "afterTaxValueCents": 3,
+        "taxes.interestCents": 2,
+        "default": 0
+      },
+      "unit": "cents",
+      "source": "R1 000 000 at 10% effective: the monthly rate is 1.1^(1/12) - 1 = 0.797414% and twelve months of it compound to exactly 10%, so the year's interest is R100 000.00. A flat 45% on R100 000 is R45 000.00, settled at month 12 from the account: 1 100 000 - 45 000 = R1 055 000.00 = 105 500 000 cents. Twelve monthly roundings to the cent explain the tolerance.",
+      "note": "The simplest possible taxable account: all interest, no exemption credited, no CGT."
+    },
+    {
+      "id": "disc-interest-exemption-credited-in-full",
+      "fn": "discretionaryAccount",
+      "args": {
+        "plan": {
+          "openingCents": 100000000,
+          "contributionCents": 0,
+          "cashflow": "level_nominal",
+          "timing": "arrear",
+          "termYears": 1
+        },
+        "market": {
+          "grossReturn": {
+            "annualEffective": 0.1
+          },
+          "annualFee": 0,
+          "inflation": 0,
+          "returnMix": {
+            "interest": 1,
+            "dividend": 0,
+            "capitalGrowth": 0
+          },
+          "dividendSplit": {
+            "foreign": 0,
+            "reit": 0
+          }
+        },
+        "taxpayer": {
+          "basis": "flat",
+          "rate": 0.45,
+          "age": 40
+        },
+        "allowances": {
+          "interestExemptionShare": 1,
+          "cgtExclusionShare": 0
+        },
+        "cgtRealisation": "hold_to_end",
+        "settlement": "in_year",
+        "taxData": "$taxData",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "closingCents": 106571000,
+        "rows.0.exemptionCreditedCents": 2380000
+      },
+      "tol": {
+        "closingCents": 3,
+        "default": 0
+      },
+      "unit": "cents",
+      "source": "SARS Interest and Dividends page: the under-65 exemption is R23 800. Interest R100 000 less R23 800 = R76 200 taxable; 45% of that is R34 290.00; 1 100 000 - 34 290 = R1 065 710.00 = 106 571 000 cents. The credited exemption is 2 380 000 cents.",
+      "note": "The exemption is credited only because the caller said the whole of it was free (share 1); the calculator ships 0."
+    },
+    {
+      "id": "disc-dividends-dwt-at-source-monthly",
+      "fn": "discretionaryAccount",
+      "args": {
+        "plan": {
+          "openingCents": 100000000,
+          "contributionCents": 0,
+          "cashflow": "level_nominal",
+          "timing": "arrear",
+          "termYears": 1
+        },
+        "market": {
+          "grossReturn": {
+            "annualEffective": 0.1
+          },
+          "annualFee": 0,
+          "inflation": 0,
+          "returnMix": {
+            "interest": 0,
+            "dividend": 1,
+            "capitalGrowth": 0
+          },
+          "dividendSplit": {
+            "foreign": 0,
+            "reit": 0
+          }
+        },
+        "taxpayer": {
+          "basis": "flat",
+          "rate": 0.45
+        },
+        "allowances": {
+          "interestExemptionShare": 0,
+          "cgtExclusionShare": 0
+        },
+        "cgtRealisation": "hold_to_end",
+        "settlement": "in_year",
+        "taxData": "$taxData",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "closingCents": 107929560,
+        "taxes.dividendsWithholdingCents": 1982389,
+        "taxes.interestCents": 0
+      },
+      "tol": {
+        "closingCents": 300,
+        "taxes.dividendsWithholdingCents": 30,
+        "default": 0
+      },
+      "unit": "cents",
+      "source": "Budget 2026 Tax Guide: dividends tax is a final 20% withheld by the payer. Withheld MONTHLY as each dividend arrives, the reinvestment base is the net dividend, so closing = 1 000 000 x (1 + 0.8 x m)^12 with m = 1.1^(1/12) - 1 = 0.0079741404: (1.0063793123)^12 = 1.0792956, i.e. R1 079 295.60. The DWT withheld is 20% of the gross dividends 1 000 000 x ((1 + 0.8m)^12 - 1) / 0.8 = R99 119.50 -> R19 823.90. NOT R1 080 000 and NOT R20 000: taxing dividends at year end would overstate the pot by R704.",
+      "note": "Pins that withholding is at source, month by month."
+    },
+    {
+      "id": "disc-capital-growth-hold-to-end-2y",
+      "fn": "discretionaryAccount",
+      "args": {
+        "plan": {
+          "openingCents": 100000000,
+          "contributionCents": 0,
+          "cashflow": "level_nominal",
+          "timing": "arrear",
+          "termYears": 2
+        },
+        "market": {
+          "grossReturn": {
+            "annualEffective": 0.1
+          },
+          "annualFee": 0,
+          "inflation": 0,
+          "returnMix": {
+            "interest": 0,
+            "dividend": 0,
+            "capitalGrowth": 1
+          },
+          "dividendSplit": {
+            "foreign": 0,
+            "reit": 0
+          }
+        },
+        "taxpayer": {
+          "basis": "flat",
+          "rate": 0.45
+        },
+        "allowances": {
+          "interestExemptionShare": 0,
+          "cgtExclusionShare": 0
+        },
+        "cgtRealisation": "hold_to_end",
+        "settlement": "in_year",
+        "taxData": "$taxData",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "closingCents": 121000000,
+        "deferredCgtCents": 3780000,
+        "afterTaxValueCents": 117220000
+      },
+      "tol": 10,
+      "unit": "cents",
+      "source": "Two years at 10% with nothing taxed on the way: 1 000 000 x 1.21 = R1 210 000. Gain R210 000, no exclusion credited, included at the 40% inclusion rate (SARS rates guide Issue 18 s10.1) = R84 000, at a flat 45% = R37 800.00 = 3 780 000 cents of deferred CGT; after-tax value 1 210 000 - 37 800 = R1 172 200.",
+      "note": "Hold-to-end: one disposal at the horizon."
+    },
+    {
+      "id": "disc-capital-growth-annual-2y",
+      "fn": "discretionaryAccount",
+      "args": {
+        "plan": {
+          "openingCents": 100000000,
+          "contributionCents": 0,
+          "cashflow": "level_nominal",
+          "timing": "arrear",
+          "termYears": 2
+        },
+        "market": {
+          "grossReturn": {
+            "annualEffective": 0.1
+          },
+          "annualFee": 0,
+          "inflation": 0,
+          "returnMix": {
+            "interest": 0,
+            "dividend": 0,
+            "capitalGrowth": 1
+          },
+          "dividendSplit": {
+            "foreign": 0,
+            "reit": 0
+          }
+        },
+        "taxpayer": {
+          "basis": "flat",
+          "rate": 0.45
+        },
+        "allowances": {
+          "interestExemptionShare": 0,
+          "cgtExclusionShare": 0
+        },
+        "cgtRealisation": "annual",
+        "settlement": "in_year",
+        "taxData": "$taxData",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "closingCents": 117072400,
+        "deferredCgtCents": 0,
+        "afterTaxValueCents": 117072400
+      },
+      "tol": 10,
+      "unit": "cents",
+      "source": "Year 1 gain R100 000, included 40% = R40 000, at 45% = R18 000 paid at month 12 -> R1 082 000. Year 2 gain 108 200, included 43 280, tax 19 476 -> 1 190 200 - 19 476 = R1 170 724.00 = 117 072 400 cents. Against hold-to-end (R1 172 200) the deferral is worth R1 476, which is the point of bracketing the two.",
+      "note": "The churned-portfolio worst case."
+    },
+    {
+      "id": "disc-tables-cgt-wholly-in-36-band",
+      "fn": "discretionaryAccount",
+      "args": {
+        "plan": {
+          "openingCents": 100000000,
+          "contributionCents": 0,
+          "cashflow": "level_nominal",
+          "timing": "arrear",
+          "termYears": 1
+        },
+        "market": {
+          "grossReturn": {
+            "annualEffective": 0.1
+          },
+          "annualFee": 0,
+          "inflation": 0,
+          "returnMix": {
+            "interest": 0,
+            "dividend": 0,
+            "capitalGrowth": 1
+          },
+          "dividendSplit": {
+            "foreign": 0,
+            "reit": 0
+          }
+        },
+        "taxpayer": {
+          "basis": "tables",
+          "taxableIncome": 600000,
+          "age": 40
+        },
+        "allowances": {
+          "interestExemptionShare": 0,
+          "cgtExclusionShare": 1
+        },
+        "cgtRealisation": "annual",
+        "settlement": "in_year",
+        "taxData": "$taxData",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "taxes.cgtRealisedCents": 864000,
+        "rows.0.exclusionCreditedCents": 4000000
+      },
+      "tol": 0,
+      "unit": "cents",
+      "source": "Gain R100 000 less the FIXTURE exclusion R40 000 = R60 000, included at 40% = R24 000. On the 2026/27 table an income of 600 000 sits in the 530 200 - 695 800 band at 36% and 624 000 is still inside it, so tax(624 000) - tax(600 000) = 0.36 x 24 000 = R8 640.00 exactly.",
+      "note": "Tables basis: the two-computation difference, which here equals the band rate only because the amount does not cross a boundary."
+    },
+    {
+      "id": "disc-reit-taxed-as-income-not-dwt",
+      "fn": "discretionaryAccount",
+      "args": {
+        "plan": {
+          "openingCents": 100000000,
+          "contributionCents": 0,
+          "cashflow": "level_nominal",
+          "timing": "arrear",
+          "termYears": 1
+        },
+        "market": {
+          "grossReturn": {
+            "annualEffective": 0.1
+          },
+          "annualFee": 0,
+          "inflation": 0,
+          "returnMix": {
+            "interest": 0,
+            "dividend": 1,
+            "capitalGrowth": 0
+          },
+          "dividendSplit": {
+            "foreign": 0,
+            "reit": 1
+          }
+        },
+        "taxpayer": {
+          "basis": "flat",
+          "rate": 0.45
+        },
+        "allowances": {
+          "interestExemptionShare": 1,
+          "cgtExclusionShare": 0
+        },
+        "cgtRealisation": "hold_to_end",
+        "settlement": "in_year",
+        "taxData": "$taxData",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "taxes.dividendsWithholdingCents": 0,
+        "taxes.reitCents": 4500000,
+        "closingCents": 105500000,
+        "rows.0.exemptionCreditedCents": 0
+      },
+      "tol": {
+        "closingCents": 3,
+        "taxes.reitCents": 2,
+        "default": 0
+      },
+      "unit": "cents",
+      "source": "SARS Interpretation Note 97: a REIT distribution to a resident is ordinary income at the marginal rate and exempt from dividends tax (s64F(1)(l)); the interest exemption does not apply to it. So R100 000 of REIT distributions bear no DWT, no exemption, and 45% at year end = R45 000, leaving R1 055 000 - the same as the interest case, not the R1 079 296 the DWT case gives.",
+      "note": "Pins the REIT bucket: 20% at source would be wrong in both directions."
+    },
+    {
+      "id": "disc-foreign-dividends-included-at-20-over-45",
+      "fn": "discretionaryAccount",
+      "args": {
+        "plan": {
+          "openingCents": 100000000,
+          "contributionCents": 0,
+          "cashflow": "level_nominal",
+          "timing": "arrear",
+          "termYears": 1
+        },
+        "market": {
+          "grossReturn": {
+            "annualEffective": 0.1
+          },
+          "annualFee": 0,
+          "inflation": 0,
+          "returnMix": {
+            "interest": 0,
+            "dividend": 1,
+            "capitalGrowth": 0
+          },
+          "dividendSplit": {
+            "foreign": 1,
+            "reit": 0
+          }
+        },
+        "taxpayer": {
+          "basis": "flat",
+          "rate": 0.315
+        },
+        "allowances": {
+          "interestExemptionShare": 0,
+          "cgtExclusionShare": 0
+        },
+        "cgtRealisation": "hold_to_end",
+        "settlement": "in_year",
+        "taxData": "$taxData",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "taxes.dividendsWithholdingCents": 0,
+        "taxes.foreignDividendsCents": 1400000,
+        "closingCents": 108600000
+      },
+      "tol": {
+        "closingCents": 3,
+        "taxes.foreignDividendsCents": 3,
+        "default": 0
+      },
+      "unit": "cents",
+      "source": "SARS Interpretation Note 93 / s10B(3): 20/45 of a foreign dividend is included and taxed at the marginal rate, so at 31.5% the effective rate is 0.315 x 20/45 = 14.0%, not 20%. On R100 000 of foreign dividends: included 44 444.44, tax at 31.5% = R14 000.00; closing 1 100 000 - 14 000 = R1 086 000.",
+      "note": "At 45% the same bucket would bear exactly 20%; at 31.5% it bears 14%, which the flat-DWT model got wrong by R6 000 on this case."
+    },
+    {
+      "id": "tfsa-penalty-annual-excess-standalone",
+      "fn": "tfsaAccount",
+      "args": {
+        "plan": {
+          "openingCents": 5000000,
+          "contributionCents": 0,
+          "cashflow": "level_nominal",
+          "timing": "arrear",
+          "termYears": 1
+        },
+        "market": {
+          "grossReturn": {
+            "annualEffective": 0.1
+          },
+          "annualFee": 0,
+          "inflation": 0,
+          "returnMix": {
+            "interest": 1,
+            "dividend": 0,
+            "capitalGrowth": 0
+          },
+          "dividendSplit": {
+            "foreign": 0,
+            "reit": 0
+          }
+        },
+        "priorContributions": {
+          "lifetimeCents": 0,
+          "thisTaxYearCents": 0
+        },
+        "excessTreatment": "penalty",
+        "settlement": "in_year",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "closingCents": 5500000,
+        "penalty.totalCents": 160000,
+        "penalty.byYear.0.cause": "annual",
+        "afterTaxValueNetOfPenaltyCents": 5340000
+      },
+      "tol": {
+        "closingCents": 1,
+        "afterTaxValueNetOfPenaltyCents": 1,
+        "default": 0
+      },
+      "unit": "cents",
+      "source": "SARS tax-free investments page: R46 000 a year, 40% on the excess. R50 000 in year 1 exceeds the limit by R4 000; 40% of that is R1 600.00 = 160 000 cents. The account itself grows untaxed to R55 000; the penalty is a tax on the person, reported beside it: 55 000 - 1 600 = R53 400 net of penalty.",
+      "note": "The STANDALONE over-contribution path; compareWrappers refuses it as a leg."
+    },
+    {
+      "id": "tfsa-lifetime-cap-reached-in-year-11",
+      "fn": "tfsaAccount",
+      "args": {
+        "plan": {
+          "openingCents": 0,
+          "contributionCents": 0,
+          "cashflow": "level_nominal",
+          "timing": "arrear",
+          "termYears": 11,
+          "extraLumps": [
+            {
+              "month": 1,
+              "cents": 4600000
+            },
+            {
+              "month": 13,
+              "cents": 4600000
+            },
+            {
+              "month": 25,
+              "cents": 4600000
+            },
+            {
+              "month": 37,
+              "cents": 4600000
+            },
+            {
+              "month": 49,
+              "cents": 4600000
+            },
+            {
+              "month": 61,
+              "cents": 4600000
+            },
+            {
+              "month": 73,
+              "cents": 4600000
+            },
+            {
+              "month": 85,
+              "cents": 4600000
+            },
+            {
+              "month": 97,
+              "cents": 4600000
+            },
+            {
+              "month": 109,
+              "cents": 4600000
+            },
+            {
+              "month": 121,
+              "cents": 4600000
+            }
+          ]
+        },
+        "market": {
+          "grossReturn": {
+            "annualEffective": 0.1
+          },
+          "annualFee": 0,
+          "inflation": 0,
+          "returnMix": {
+            "interest": 1,
+            "dividend": 0,
+            "capitalGrowth": 0
+          },
+          "dividendSplit": {
+            "foreign": 0,
+            "reit": 0
+          }
+        },
+        "priorContributions": {
+          "lifetimeCents": 0,
+          "thisTaxYearCents": 0
+        },
+        "excessTreatment": "penalty",
+        "settlement": "in_year",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "penalty.totalCents": 240000,
+        "penalty.byYear.0.cause": "lifetime",
+        "penalty.byYear.0.year": 11,
+        "limits.yearLifetimeCapReached": 11,
+        "limits.lifetimeLimitCents": 50000000
+      },
+      "tol": 0,
+      "unit": "cents",
+      "source": "SARS tax-free investments page: R500 000 lifetime. Ten years of R46 000 use R460 000; in year 11 the room left is R40 000, so R46 000 exceeds it by R6 000 and 40% of that is R2 400.00 = 240 000 cents, cause 'lifetime'. The lifetime cap is held nominal.",
+      "note": "The lifetime limit binds before the annual one does."
+    },
+    {
+      "id": "tfsa-divert-excess-to-side-account",
+      "fn": "tfsaAccount",
+      "args": {
+        "plan": {
+          "openingCents": 5000000,
+          "contributionCents": 0,
+          "cashflow": "level_nominal",
+          "timing": "arrear",
+          "termYears": 1
+        },
+        "market": {
+          "grossReturn": {
+            "annualEffective": 0.1
+          },
+          "annualFee": 0,
+          "inflation": 0,
+          "returnMix": {
+            "interest": 1,
+            "dividend": 0,
+            "capitalGrowth": 0
+          },
+          "dividendSplit": {
+            "foreign": 0,
+            "reit": 0
+          }
+        },
+        "priorContributions": {
+          "lifetimeCents": 0,
+          "thisTaxYearCents": 0
+        },
+        "excessTreatment": "divert_to_discretionary",
+        "sideAccount": {
+          "taxpayer": {
+            "basis": "flat",
+            "rate": 0.45
+          },
+          "allowances": {
+            "interestExemptionShare": 0,
+            "cgtExclusionShare": 0
+          },
+          "cgtRealisation": "hold_to_end"
+        },
+        "settlement": "in_year",
+        "taxData": "$taxData",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "closingCents": 5060000,
+        "diverted.totalCents": 400000,
+        "sideAccount.closingCents": 422000,
+        "combinedAfterTaxValueTodaysMoneyCents": 5482000,
+        "penalty.totalCents": 0
+      },
+      "tol": {
+        "closingCents": 1,
+        "sideAccount.closingCents": 1,
+        "combinedAfterTaxValueTodaysMoneyCents": 2,
+        "default": 0
+      },
+      "unit": "cents",
+      "source": "R46 000 fits the annual limit and grows untaxed to R50 600; the R4 000 excess is diverted at time 0 to a taxable side account: 4 000 x 1.1 = 4 400, interest 400 at 45% = 180, closing R4 220. Combined R54 820. The cash flows are identical to the other wrappers to the cent and no penalty arises.",
+      "note": "The like-for-like treatment of an excess."
+    },
+    {
+      "id": "tfsa-refuses-excess-by-default",
+      "fn": "tfsaAccount",
+      "args": {
+        "plan": {
+          "openingCents": 5000000,
+          "contributionCents": 0,
+          "cashflow": "level_nominal",
+          "timing": "arrear",
+          "termYears": 1
+        },
+        "market": {
+          "grossReturn": {
+            "annualEffective": 0.1
+          },
+          "annualFee": 0,
+          "inflation": 0,
+          "returnMix": {
+            "interest": 1,
+            "dividend": 0,
+            "capitalGrowth": 0
+          },
+          "dividendSplit": {
+            "foreign": 0,
+            "reit": 0
+          }
+        },
+        "priorContributions": {
+          "lifetimeCents": 0,
+          "thisTaxYearCents": 0
+        },
+        "excessTreatment": "refuse",
+        "settlement": "in_year",
+        "investTaxData": "$investTaxData"
+      },
+      "expectThrows": "exceed the annual limit .* by 4000\\.00",
+      "expect": null,
+      "tol": 0,
+      "unit": "refusal",
+      "source": "R50 000 against a R46 000 annual limit (SARS tax-free investments page) is R4 000 over; under 'refuse' the leg declines to be compared rather than model a 40% penalty as if it were the wrapper's tax.",
+      "note": "The default in compareWrappers."
+    },
+    {
+      "id": "ra-flat-41-refund-spent",
+      "fn": "retirementAnnuity",
+      "args": {
+        "plan": {
+          "openingCents": 10000000,
+          "contributionCents": 0,
+          "cashflow": "level_nominal",
+          "timing": "arrear",
+          "termYears": 1
+        },
+        "market": {
+          "grossReturn": {
+            "annualEffective": 0.1
+          },
+          "annualFee": 0,
+          "inflation": 0,
+          "returnMix": {
+            "interest": 1,
+            "dividend": 0,
+            "capitalGrowth": 0
+          },
+          "dividendSplit": {
+            "foreign": 0,
+            "reit": 0
+          }
+        },
+        "taxpayer": {
+          "basis": "flat",
+          "rate": 0.41,
+          "taxableIncome": 600000,
+          "age": 40
+        },
+        "refund": "spent",
+        "reliefTiming": "annual_refund",
+        "excessTreatment": "carry_forward",
+        "otherRetirementContributionsCents": 0,
+        "settlement": "in_year",
+        "taxData": "$taxData",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "fund.closingCents": 11000000,
+        "refunds.returnedToInvestorCents": 4100000,
+        "sideAccount": null,
+        "relief.byYear.0.allowableCents": 10000000,
+        "relief.byYear.0.landsInMonth": 12,
+        "fund.savingsComponentCents": 3666667,
+        "fund.retirementComponentCents": 7333333
+      },
+      "tol": {
+        "fund.closingCents": 3,
+        "fund.savingsComponentCents": 2,
+        "fund.retirementComponentCents": 2,
+        "default": 0
+      },
+      "unit": "cents",
+      "source": "Budget 2026 Tax Guide s11F: 27.5% of the greater of remuneration or taxable income, capped at R430 000. On R600 000 the percentage leg is R165 000 > R100 000 contributed < R430 000, so the whole R100 000 is allowable and at a flat 41% the relief is R41 000, landing at month 12 (fixture lag 0). SPENT: it is returned to the investor, not added anywhere; the fund is 100 000 x 1.1 = R110 000, split one third / two thirds by construction (36 666.67 / 73 333.33).",
+      "note": "The refund fork that must not touch the fund."
+    },
+    {
+      "id": "ra-flat-41-refund-reinvested-discretionary",
+      "fn": "retirementAnnuity",
+      "args": {
+        "plan": {
+          "openingCents": 10000000,
+          "contributionCents": 0,
+          "cashflow": "level_nominal",
+          "timing": "arrear",
+          "termYears": 1
+        },
+        "market": {
+          "grossReturn": {
+            "annualEffective": 0.1
+          },
+          "annualFee": 0,
+          "inflation": 0,
+          "returnMix": {
+            "interest": 1,
+            "dividend": 0,
+            "capitalGrowth": 0
+          },
+          "dividendSplit": {
+            "foreign": 0,
+            "reit": 0
+          }
+        },
+        "taxpayer": {
+          "basis": "flat",
+          "rate": 0.41,
+          "taxableIncome": 600000,
+          "age": 40
+        },
+        "refund": "reinvest_discretionary",
+        "reliefTiming": "annual_refund",
+        "excessTreatment": "carry_forward",
+        "otherRetirementContributionsCents": 0,
+        "sideAccount": {
+          "allowances": {
+            "interestExemptionShare": 0,
+            "cgtExclusionShare": 0
+          },
+          "cgtRealisation": "hold_to_end"
+        },
+        "settlement": "in_year",
+        "taxData": "$taxData",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "fund.closingCents": 11000000,
+        "sideAccount.closingCents": 4100000,
+        "refunds.returnedToInvestorCents": 0,
+        "refunds.reinvestedIntoSideAccountCents": 4100000
+      },
+      "tol": {
+        "fund.closingCents": 3,
+        "default": 0
+      },
+      "unit": "cents",
+      "source": "Same relief of R41 000 (see ra-flat-41-refund-spent); it lands in the side account at month 12, the last month of the plan, and has earned nothing yet, so the side account closes at exactly R41 000 while the fund is unchanged at R110 000.",
+      "note": "A refund landing at month 12 earns nothing that year - the pitfall the design names."
+    },
+    {
+      "id": "ra-flat-41-refund-reinvested-in-ra-2y",
+      "fn": "retirementAnnuity",
+      "args": {
+        "plan": {
+          "openingCents": 10000000,
+          "contributionCents": 0,
+          "cashflow": "level_nominal",
+          "timing": "arrear",
+          "termYears": 2
+        },
+        "market": {
+          "grossReturn": {
+            "annualEffective": 0.1
+          },
+          "annualFee": 0,
+          "inflation": 0,
+          "returnMix": {
+            "interest": 1,
+            "dividend": 0,
+            "capitalGrowth": 0
+          },
+          "dividendSplit": {
+            "foreign": 0,
+            "reit": 0
+          }
+        },
+        "taxpayer": {
+          "basis": "flat",
+          "rate": 0.41,
+          "taxableIncome": 600000,
+          "age": 40
+        },
+        "refund": "reinvest_ra",
+        "reliefTiming": "annual_refund",
+        "excessTreatment": "carry_forward",
+        "otherRetirementContributionsCents": 0,
+        "settlement": "in_year",
+        "taxData": "$taxData",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "fund.closingCents": 18291000,
+        "relief.totalSavingCents": 5781000,
+        "relief.byYear.1.contributionsCents": 4100000,
+        "relief.byYear.1.savingCents": 1681000,
+        "relief.nonDeductedContributionsCents": 1681000
+      },
+      "tol": {
+        "fund.closingCents": 3,
+        "default": 0
+      },
+      "unit": "cents",
+      "source": "Year 1: fund 110 000 at month 12 plus the R41 000 refund reinvested = R151 000. The reinvested R41 000 is a year-2 contribution (assessed in year 2, since it landed on the last day of year 1), well under the s11F limits, so the year-2 relief is 0.41 x 41 000 = R16 810, landing at month 24. Fund at month 24 = 151 000 x 1.1 + 16 810 = R182 910.00; total relief 41 000 + 16 810 = R57 810. The year-2 refund of R16 810 lands at month 24 - the horizon - and no year of assessment follows, so it is a contribution never deducted (1 681 000 cents), which s10C sets off tax-free at exit.",
+      "note": "REINVEST_RA compounds the deduction; capped by section11FRelief every year."
+    },
+    {
+      "id": "ra-s11f-cap-binds-and-carries-forward",
+      "fn": "retirementAnnuity",
+      "args": {
+        "plan": {
+          "openingCents": 20000000,
+          "contributionCents": 0,
+          "cashflow": "level_nominal",
+          "timing": "arrear",
+          "termYears": 2
+        },
+        "market": {
+          "grossReturn": {
+            "annualEffective": 0.1
+          },
+          "annualFee": 0,
+          "inflation": 0,
+          "returnMix": {
+            "interest": 1,
+            "dividend": 0,
+            "capitalGrowth": 0
+          },
+          "dividendSplit": {
+            "foreign": 0,
+            "reit": 0
+          }
+        },
+        "taxpayer": {
+          "basis": "flat",
+          "rate": 0.41,
+          "taxableIncome": 600000,
+          "age": 40
+        },
+        "refund": "spent",
+        "reliefTiming": "annual_refund",
+        "excessTreatment": "carry_forward",
+        "otherRetirementContributionsCents": 0,
+        "settlement": "in_year",
+        "taxData": "$taxData",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "relief.byYear.0.allowableCents": 16500000,
+        "relief.byYear.0.savingCents": 6765000,
+        "relief.byYear.0.carriedOutCents": 3500000,
+        "relief.byYear.1.carriedInCents": 3500000,
+        "relief.byYear.1.savingCents": 1435000,
+        "relief.nonDeductedContributionsCents": 0
+      },
+      "tol": 0,
+      "unit": "cents",
+      "source": "s11F on R600 000: min(R430 000 cap, 27.5% x 600 000 = R165 000, income before capital gain R600 000 on the Act's reading) = R165 000. Contributing R200 000 in year 1: allowable 165 000, relief 0.41 x 165 000 = R67 650, and R35 000 carries forward (not lost - SARS FAQ on s11F). Year 2 has no new contribution, so the carried R35 000 is deducted: 0.41 x 35 000 = R14 350; nothing remains undeducted at the end.",
+      "note": "Pins that the loop chains disallowedCarriedForward through section11FRelief unchanged."
+    },
+    {
+      "id": "ra-employer-match-is-free-money",
+      "fn": "retirementAnnuity",
+      "args": {
+        "plan": {
+          "openingCents": 10000000,
+          "contributionCents": 0,
+          "cashflow": "level_nominal",
+          "timing": "arrear",
+          "termYears": 1
+        },
+        "market": {
+          "grossReturn": {
+            "annualEffective": 0.1
+          },
+          "annualFee": 0,
+          "inflation": 0,
+          "returnMix": {
+            "interest": 1,
+            "dividend": 0,
+            "capitalGrowth": 0
+          },
+          "dividendSplit": {
+            "foreign": 0,
+            "reit": 0
+          }
+        },
+        "taxpayer": {
+          "basis": "flat",
+          "rate": 0.41,
+          "taxableIncome": 600000,
+          "age": 40
+        },
+        "refund": "spent",
+        "reliefTiming": "annual_refund",
+        "excessTreatment": "carry_forward",
+        "otherRetirementContributionsCents": 0,
+        "employerMatchFraction": 0.5,
+        "settlement": "in_year",
+        "taxData": "$taxData",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "fund.closingCents": 16500000,
+        "relief.employerMatchTotalCents": 5000000,
+        "relief.byYear.0.savingCents": 4100000,
+        "contributions.totalNominalCents": 15000000
+      },
+      "tol": {
+        "fund.closingCents": 3,
+        "default": 0
+      },
+      "unit": "cents",
+      "source": "A 50% match on R100 000 puts R150 000 into the fund, which grows to R165 000. The match is a taxable fringe benefit of R50 000 and the whole R150 000 is deductible under s11F (150 000 < 165 000), so at a flat 41% the net relief is 0.41 x (150 000 - 50 000) = R41 000 - exactly what the own contribution alone earns. The match nets to zero in tax and is R50 000 of free money in the fund.",
+      "note": "Why an RA with a match wins by construction."
+    },
+    {
+      "id": "exit-flat-18-bracket-and-identity",
+      "fn": "retirementExit",
+      "args": {
+        "fundCents": 120000000,
+        "savingsComponentCents": 40000000,
+        "retirementComponentCents": 80000000,
+        "cashElection": "max",
+        "postRetirement": {
+          "basis": "flat",
+          "rate": 0.18
+        },
+        "yearsToRetirement": 0,
+        "inflation": 0,
+        "taxData": "$taxData",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "cash.availableCents": 40000000,
+        "cash.lumpSumTaxCents": 0,
+        "cash.netCents": 40000000,
+        "annuity.afterTaxValueCents": 65600000,
+        "wealthEquivalentCents": 105600000,
+        "bracket.lowerAfterTaxCashOnlyCents": 40000000,
+        "bracket.upperWealthEquivalentCents": 105600000,
+        "components.deMinimisAppliesToRetirementComponent": false
+      },
+      "tol": 0,
+      "unit": "cents",
+      "source": "The retirement component R800 000 is above the R360 000 de minimis (SARS two-pot page, 1 Mar 2026), so only the savings component R400 000 is cash; on the retirement lump-sum table R400 000 is inside the R550 000 zero band, tax 0. Flat 18% on the annuitised R800 000: the PV of a level after-tax income at the same rate the capital is annuitised at is capital x (1 - 0.18) = R656 000 exactly, whatever the horizon. Lower bracket R400 000 (cash only); upper R1 056 000.",
+      "note": "The flat-basis identity, and the bracket instead of a single value."
+    },
+    {
+      "id": "exit-flat-lump-sum-table-engaged",
+      "fn": "retirementExit",
+      "args": {
+        "fundCents": 210000000,
+        "savingsComponentCents": 70000000,
+        "retirementComponentCents": 140000000,
+        "cashElection": "max",
+        "postRetirement": {
+          "basis": "flat",
+          "rate": 0.18
+        },
+        "yearsToRetirement": 0,
+        "inflation": 0,
+        "taxData": "$taxData",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "cash.lumpSumTaxCents": 2700000,
+        "cash.netCents": 67300000,
+        "annuity.afterTaxValueCents": 114800000,
+        "wealthEquivalentCents": 182100000
+      },
+      "tol": 0,
+      "unit": "cents",
+      "source": "SARS retirement lump sum table 2027: 0% to R550 000, then 18% to R770 000. On R700 000 cash: 0.18 x (700 000 - 550 000) = R27 000 tax, net R673 000. Annuity 1 400 000 x 0.82 = R1 148 000. Wealth-equivalent (upper) R1 821 000.",
+      "note": "The R550 000 band is once per lifetime; priors of 0 here."
+    },
+    {
+      "id": "exit-tables-small-annuity-untaxed",
+      "fn": "retirementExit",
+      "args": {
+        "fundCents": 120000000,
+        "savingsComponentCents": 40000000,
+        "retirementComponentCents": 80000000,
+        "cashElection": "max",
+        "postRetirement": {
+          "basis": "tables",
+          "otherIncome": 0,
+          "age": 65,
+          "horizonYears": 20,
+          "realRate": 0.03
+        },
+        "yearsToRetirement": 0,
+        "inflation": 0,
+        "taxData": "$taxData",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "annuity.annuityFactor": 15.323799106,
+        "annuity.grossIncomePerYearCents": 5220637,
+        "annuity.afterTaxValueCents": 80000000,
+        "annuity.effectiveTaxRate": 0
+      },
+      "tol": {
+        "annuity.annuityFactor": 1e-8,
+        "annuity.grossIncomePerYearCents": 2,
+        "annuity.afterTaxValueCents": 100,
+        "default": 0
+      },
+      "unit": "cents",
+      "source": "Annuity-due factor at 3% over 20 years: ((1 - 1.03^-20) / 0.03) x 1.03 = 14.877475 x 1.03 = 15.323799. Income = 800 000 / 15.323799 = R52 206.37 a year. At 65 the tax threshold is R153 250 (2026/27 rebates 17 820 + 9 765 against the 18% band), so the income is untaxed and the after-tax value is the capital, R800 000, within the cents rounding of the income.",
+      "note": "A small annuity with no other income pays nothing; (a) equals the capital."
+    },
+    {
+      "id": "exit-tables-with-other-income",
+      "fn": "retirementExit",
+      "args": {
+        "fundCents": 120000000,
+        "savingsComponentCents": 40000000,
+        "retirementComponentCents": 80000000,
+        "cashElection": "max",
+        "postRetirement": {
+          "basis": "tables",
+          "otherIncome": 500000,
+          "age": 65,
+          "horizonYears": 20,
+          "realRate": 0.03
+        },
+        "yearsToRetirement": 0,
+        "inflation": 0,
+        "taxData": "$taxData",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "annuity.taxPerYearCents": 1728429,
+        "annuity.effectiveTaxRate": 0.3310763,
+        "annuity.afterTaxValueCents": 53513894
+      },
+      "tol": {
+        "annuity.taxPerYearCents": 2,
+        "annuity.effectiveTaxRate": 0.000001,
+        "annuity.afterTaxValueCents": 200,
+        "default": 0
+      },
+      "unit": "cents",
+      "source": "Income R52 206.37 on top of R500 000: the 31% band ends at 530 200, so 30 200 at 31% = 9 362.00 and the remaining 22 006.37 at 36% = 7 922.29, total R17 284.29 a year, an effective 33.1076%. Both computations sit above the threshold at every age, so the 75+ rebate cancels in the difference and the rate is constant; PV of the after-tax income at the annuitisation rate = 800 000 x (1 - 0.3310763) = R535 138.94.",
+      "note": "The constant-rate identity holds because the rebates cancel; it would not for a retiree near the threshold."
+    },
+    {
+      "id": "exit-s10c-sets-off-non-deducted-against-lump-sum",
+      "fn": "retirementExit",
+      "args": {
+        "fundCents": 210000000,
+        "savingsComponentCents": 70000000,
+        "retirementComponentCents": 140000000,
+        "nonDeductedContributionsCents": 10000000,
+        "cashElection": "max",
+        "postRetirement": {
+          "basis": "flat",
+          "rate": 0.18
+        },
+        "yearsToRetirement": 0,
+        "inflation": 0,
+        "taxData": "$taxData",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "cash.s10cSetOffCents": 10000000,
+        "cash.lumpSumTaxCents": 900000,
+        "cash.netCents": 69100000
+      },
+      "tol": 0,
+      "unit": "cents",
+      "source": "ITA s10C (flag shipped 'inferred'): contributions never deducted come out tax-free, lump sum first. R100 000 of the R700 000 cash is sheltered, leaving R600 000 on the retirement table: 0.18 x (600 000 - 550 000) = R9 000, against R27 000 without the set-off (exit-flat-lump-sum-table-engaged). Net cash 700 000 - 9 000 = R691 000.",
+      "note": "An over-contributor is not taxed twice."
+    },
+    {
+      "id": "endowment-interest-only-fund-rate-30",
+      "fn": "endowmentPolicy",
+      "args": {
+        "plan": {
+          "openingCents": 100000000,
+          "contributionCents": 0,
+          "cashflow": "level_nominal",
+          "timing": "arrear",
+          "termYears": 5
+        },
+        "market": {
+          "grossReturn": {
+            "annualEffective": 0.1
+          },
+          "annualFee": 0,
+          "inflation": 0,
+          "returnMix": {
+            "interest": 1,
+            "dividend": 0,
+            "capitalGrowth": 0
+          },
+          "dividendSplit": {
+            "foreign": 0,
+            "reit": 0
+          }
+        },
+        "settlement": "in_year",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "rows.0.closingCents": 107000000,
+        "rows.0.taxSettled.fundIncome": 3000000,
+        "basis.effectiveCgtRate": 0.12,
+        "restriction.periodYears": 5,
+        "basis.feeOverridden": true
+      },
+      "tol": {
+        "rows.0.closingCents": 3,
+        "rows.0.taxSettled.fundIncome": 2,
+        "basis.effectiveCgtRate": 1e-12,
+        "default": 0
+      },
+      "unit": "cents",
+      "source": "SARS rates guide Issue 18 s1.3.1: the individual policyholder fund pays 30% on interest. Year-1 interest R100 000, tax R30 000 at month 12, closing R1 070 000. The effective CGT rate is the ABC of CGT for Companies Table 3 row 40% x 30% = 12%, computed at call time. The fee 0 is an override of the endowment default 2%, and the basis says so.",
+      "note": "Taxed inside the fund; nothing on the way out."
+    },
+    {
+      "id": "endowment-refuses-inside-restriction-period",
+      "fn": "endowmentPolicy",
+      "args": {
+        "plan": {
+          "openingCents": 100000000,
+          "contributionCents": 0,
+          "cashflow": "level_nominal",
+          "timing": "arrear",
+          "termYears": 4
+        },
+        "market": {
+          "grossReturn": {
+            "annualEffective": 0.1
+          },
+          "annualFee": 0,
+          "inflation": 0,
+          "returnMix": {
+            "interest": 1,
+            "dividend": 0,
+            "capitalGrowth": 0
+          }
+        },
+        "settlement": "in_year",
+        "investTaxData": "$investTaxData"
+      },
+      "expectThrows": "restriction",
+      "expect": null,
+      "tol": 0,
+      "unit": "refusal",
+      "source": "Long-term Insurance Act regulations Part 4: a five-year restriction period from the first premium. A four-year horizon is a surrender inside it - a different, penalised contract - and is refused by name.",
+      "note": "Compare at five years or more."
+    },
+    {
+      "id": "cash-nominal-8pct-monthly-flat-45",
+      "fn": "cashDeposit",
+      "args": {
+        "plan": {
+          "openingCents": 10000000,
+          "contributionCents": 0,
+          "cashflow": "level_nominal",
+          "timing": "arrear",
+          "termYears": 1
+        },
+        "depositRate": {
+          "annualNominal": [
+            0.08,
+            12
+          ]
+        },
+        "inflation": 0,
+        "taxpayer": {
+          "basis": "flat",
+          "rate": 0.45
+        },
+        "allowances": {
+          "interestExemptionShare": 0
+        },
+        "settlement": "in_year",
+        "taxData": "$taxData",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "closingCents": 10456497,
+        "taxes.interestCents": 373498,
+        "basis.depositAnnualEffective": 0.0829995,
+        "basis.monthlyRate": 0.006666666666666667
+      },
+      "tol": {
+        "closingCents": 3,
+        "taxes.interestCents": 2,
+        "basis.depositAnnualEffective": 1e-7,
+        "basis.monthlyRate": 1e-15,
+        "default": 0
+      },
+      "unit": "cents",
+      "source": "A bank quote of 8% nominal compounded monthly divides at its own frequency: 0.08/12 exactly per month (rates.perPeriod). Interest on R100 000 = 100 000 x ((1 + 0.08/12)^12 - 1) = R8 299.95; effective annual 8.29995%. Flat 45% = R3 734.98; closing 108 299.95 - 3 734.98 = R104 564.97.",
+      "note": "The i/12 rule applied the one place it is the definition."
+    },
+    {
+      "id": "bond-prepayment-primary-residence-tax-free",
+      "fn": "bondPrepayment",
+      "args": {
+        "plan": {
+          "openingCents": 10000000,
+          "contributionCents": 0,
+          "cashflow": "level_nominal",
+          "timing": "arrear",
+          "termYears": 1
+        },
+        "bondRate": {
+          "annualNominal": [
+            0.11,
+            12
+          ]
+        },
+        "inflation": 0,
+        "outstandingBalanceCents": 1000000000,
+        "remainingTermMonths": 240,
+        "propertyUse": "primary_residence",
+        "settlement": "in_year",
+        "taxData": "$taxData",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "closingCents": 11157188,
+        "taxes.deductionForgoneCents": 0,
+        "interestSavedCents": 1157188
+      },
+      "tol": {
+        "closingCents": 3,
+        "interestSavedCents": 3,
+        "default": 0
+      },
+      "unit": "cents",
+      "source": "Interest saved on an owner-occupied bond is neither income nor deductible (existing debt bond-vs-invest reasoning, restated in the research). R100 000 prepaid at 11% nominal monthly: 100 000 x (1 + 0.11/12)^12 = R111 571.88, of which R11 571.88 is interest saved, none of it taxed. The R10m balance on a 240-month level instalment is nowhere near settled.",
+      "note": "The guaranteed after-tax return at the bond rate."
+    },
+    {
+      "id": "bond-prepayment-let-property-deduction-forgone",
+      "fn": "bondPrepayment",
+      "args": {
+        "plan": {
+          "openingCents": 10000000,
+          "contributionCents": 0,
+          "cashflow": "level_nominal",
+          "timing": "arrear",
+          "termYears": 1
+        },
+        "bondRate": {
+          "annualNominal": [
+            0.11,
+            12
+          ]
+        },
+        "inflation": 0,
+        "outstandingBalanceCents": 1000000000,
+        "remainingTermMonths": 240,
+        "propertyUse": "let_property",
+        "taxpayer": {
+          "basis": "flat",
+          "rate": 0.45
+        },
+        "settlement": "in_year",
+        "taxData": "$taxData",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "closingCents": 10636454,
+        "taxes.deductionForgoneCents": 520735
+      },
+      "tol": {
+        "closingCents": 3,
+        "taxes.deductionForgoneCents": 2,
+        "default": 0
+      },
+      "unit": "cents",
+      "source": "On a let property the bond interest IS deductible, so the R11 571.88 of interest saved is a deduction forgone: at a flat 45% that costs R5 207.35, leaving 111 571.88 - 5 207.35 = R106 364.53 - the rate x (1 - marginal) case the research says must not share a formula with the primary-residence one.",
+      "note": "The two property uses give different answers by construction."
+    },
+    {
+      "id": "bond-prepayment-refuses-contributions-above-balance",
+      "fn": "bondPrepayment",
+      "args": {
+        "plan": {
+          "openingCents": 10000000,
+          "contributionCents": 0,
+          "cashflow": "level_nominal",
+          "timing": "arrear",
+          "termYears": 1
+        },
+        "bondRate": {
+          "annualNominal": [
+            0.11,
+            12
+          ]
+        },
+        "inflation": 0,
+        "outstandingBalanceCents": 5000000,
+        "remainingTermMonths": 240,
+        "propertyUse": "primary_residence",
+        "settlement": "in_year",
+        "taxData": "$taxData",
+        "investTaxData": "$investTaxData"
+      },
+      "expectThrows": "settled before the horizon",
+      "expect": null,
+      "tol": 0,
+      "unit": "refusal",
+      "source": "R100 000 of prepayments against a R50 000 balance settles the bond outright; there is no bond rate to earn on the rest, so the leg refuses rather than crediting interest on nothing.",
+      "note": "The refusal the critique asked for."
+    },
+    {
+      "id": "after-tax-return-discretionary-interest-flat-45",
+      "fn": "afterTaxReturn",
+      "args": {
+        "wrapper": "discretionary",
+        "grossReturn": {
+          "annualEffective": 0.1
+        },
+        "annualFee": 0,
+        "inflation": 0.045,
+        "returnMix": {
+          "interest": 1,
+          "dividend": 0,
+          "capitalGrowth": 0
+        },
+        "dividendSplit": {
+          "foreign": 0,
+          "reit": 0
+        },
+        "taxpayer": {
+          "basis": "flat",
+          "rate": 0.45
+        },
+        "allowances": {
+          "interestExemptionShare": 0,
+          "cgtExclusionShare": 0
+        },
+        "cgtRealisation": "hold_to_end",
+        "termYears": 1,
+        "taxData": "$taxData",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "afterTaxAnnualEffectiveNominal": 0.055,
+        "afterTaxAnnualEffectiveReal": 0.0095694,
+        "taxDragAnnual": 0.045,
+        "feeDragAnnual": 0,
+        "isBracket": false
+      },
+      "tol": 0.000001,
+      "unit": "rate",
+      "source": "10% all interest at a flat 45% keeps 5.5% nominal; tax drag 4.5 points. Real by the exact Fisher relation: 1.055 / 1.045 - 1 = 0.95694%, not the 1.0% subtraction would give.",
+      "note": "The inflation of 4.5% enters only the Fisher step: the bracketsIndexedToCpi fixture is 0 and a flat rate has no brackets."
+    },
+    {
+      "id": "after-tax-return-fee-netted-annually",
+      "fn": "afterTaxReturn",
+      "args": {
+        "wrapper": "discretionary",
+        "grossReturn": {
+          "annualEffective": 0.1
+        },
+        "annualFee": 0.015,
+        "inflation": 0.045,
+        "returnMix": {
+          "interest": 1,
+          "dividend": 0,
+          "capitalGrowth": 0
+        },
+        "dividendSplit": {
+          "foreign": 0,
+          "reit": 0
+        },
+        "taxpayer": {
+          "basis": "flat",
+          "rate": 0.45
+        },
+        "allowances": {
+          "interestExemptionShare": 0,
+          "cgtExclusionShare": 0
+        },
+        "cgtRealisation": "hold_to_end",
+        "termYears": 1,
+        "taxData": "$taxData",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "netOfFeeAnnualEffective": 0.0835,
+        "afterTaxAnnualEffectiveNominal": 0.045925,
+        "feeDragAnnual": 0.0165
+      },
+      "tol": 0.000001,
+      "unit": "rate",
+      "source": "rates.netOfFee: (1 + 0.10)(1 - 0.015) - 1 = 8.35% net, a fee drag of 1.65 points (not 1.5: the fee is taken off the grown balance). 55% of 8.35% = 4.5925% after tax.",
+      "note": "Fees are netted annually, then converted."
+    },
+    {
+      "id": "ra-break-even-post-retirement-rate-hand-solved",
+      "fn": "raBreakEven",
+      "args": {
+        "solveFor": "postRetirementFlatRate",
+        "plan": {
+          "openingCents": 120000000,
+          "contributionCents": 0,
+          "cashflow": "level_nominal",
+          "timing": "arrear",
+          "termYears": 1
+        },
+        "market": {
+          "grossReturn": {
+            "annualEffective": 0.1
+          },
+          "annualFee": 0,
+          "inflation": 0,
+          "returnMix": {
+            "interest": 1,
+            "dividend": 0,
+            "capitalGrowth": 0
+          },
+          "dividendSplit": {
+            "foreign": 0,
+            "reit": 0
+          }
+        },
+        "taxpayer": {
+          "basis": "flat",
+          "rate": 0.45,
+          "taxableIncome": 600000,
+          "age": 54
+        },
+        "allowances": {
+          "interestExemptionShare": 0,
+          "cgtExclusionShare": 0
+        },
+        "cgtRealisation": "hold_to_end",
+        "settlement": "in_year",
+        "ra": {
+          "refund": "spent",
+          "reliefTiming": "annual_refund",
+          "excessTreatment": "carry_forward",
+          "otherRetirementContributionsCents": 0,
+          "exit": {
+            "postRetirement": {
+              "basis": "flat",
+              "rate": 0.2
+            },
+            "cashElection": "max",
+            "priors": {}
+          }
+        },
+        "taxData": "$taxData",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "found": true,
+        "rate": 0.1894737,
+        "solveFor": "postRetirementFlatRate"
+      },
+      "tol": {
+        "rate": 0.0001,
+        "default": 0
+      },
+      "unit": "rate",
+      "source": "RA fund 1 200 000 x 1.1 = R1 320 000; the refund (on the R165 000 s11F allows against R600 000) is SPENT so it does not count. Savings third R440 000 is cash inside the R550 000 zero band (tax 0); the retirement two thirds R880 000 is above the R360 000 de minimis, so it is annuitised. s10C: R1 035 000 of the contributions were never deducted, so R440 000 is set off against the lump sum first (Second Schedule) and the remaining R595 000 shelters the annuity, leaving 880 000 - 595 000 = R285 000 of annuitised capital taxable; the upper bracket is 440 000 + 880 000 - 285 000 x r. Discretionary: R1 320 000 less 45% of R120 000 interest = R1 266 000. Break-even: 1 320 000 - 285 000 r = 1 266 000 gives r = 54 000 / 285 000 = 18.9474%.",
+      "note": "Hand-solvable because the fund and the discretionary pot are one-year closed forms and the s10C set-off is a subtraction; the solver only has to find the root. Without s10C the root would be 54 000 / 880 000 = 6.14%; a R100 000 fund would have no root at all, its retirement component being under the de minimis threshold so the whole fund is cash."
+    },
+    {
+      "id": "compare-wrappers-one-year-at-55",
+      "fn": "compareWrappers",
+      "args": {
+        "plan": {
+          "openingCents": 10000000,
+          "contributionCents": 0,
+          "cashflow": "level_nominal",
+          "timing": "arrear",
+          "termYears": 1
+        },
+        "market": {
+          "grossReturn": {
+            "annualEffective": 0.1
+          },
+          "annualFee": 0,
+          "inflation": 0,
+          "returnMix": {
+            "interest": 1,
+            "dividend": 0,
+            "capitalGrowth": 0
+          },
+          "dividendSplit": {
+            "foreign": 0,
+            "reit": 0
+          }
+        },
+        "taxpayer": {
+          "basis": "tables",
+          "taxableIncome": 600000,
+          "age": 54
+        },
+        "allowances": {
+          "interestExemptionShare": 0,
+          "cgtExclusionShare": 0
+        },
+        "cgtRealisation": "hold_to_end",
+        "settlement": "in_year",
+        "ageNow": 54,
+        "ra": {
+          "refund": "spent",
+          "reliefTiming": "annual_refund",
+          "excessTreatment": "carry_forward",
+          "otherRetirementContributionsCents": 0,
+          "exit": {
+            "postRetirement": {
+              "basis": "tables",
+              "otherIncome": 0,
+              "age": 55,
+              "horizonYears": 20,
+              "realRate": 0.03
+            },
+            "cashElection": "max",
+            "priors": {}
+          }
+        },
+        "tfsa": {
+          "priorContributions": {
+            "lifetimeCents": 0,
+            "thisTaxYearCents": 0
+          }
+        },
+        "cash": {
+          "depositRate": {
+            "annualNominal": [
+              0.08,
+              12
+            ]
+          }
+        },
+        "taxData": "$taxData",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "legs.discretionary.value.afterTaxValueTodaysMoneyCents.lower": 10640000,
+        "legs.cash.value.afterTaxValueTodaysMoneyCents.lower": 10531197,
+        "legs.retirement_annuity.value.afterTaxValueTodaysMoneyCents.lower": 11000000,
+        "legs.retirement_annuity.value.afterTaxValueTodaysMoneyCents.upper": 11000000,
+        "legs.retirement_annuity.byRefundFork.spent.refundsReturnedTodaysMoneyCents": 3449000,
+        "legs.retirement_annuity.value.isBracket": false,
+        "legs.tfsa.value": null,
+        "legs.endowment.value": null,
+        "contributedTodaysMoneyCents": 10000000,
+        "contributionsIdenticalAcrossLegs": true,
+        "sharedAssumptions.sameGrossReturn": true,
+        "sharedAssumptions.feeOverrides.endowment": 0.02,
+        "horizon.ageAtEnd": 55,
+        "legs.retirement_annuity.exit.components.deMinimisAppliesToRetirementComponent": true,
+        "legs.retirement_annuity.exit.cash.lumpSumTaxCents": 0
+      },
+      "tol": {
+        "legs.discretionary.value.afterTaxValueTodaysMoneyCents.lower": 3,
+        "legs.cash.value.afterTaxValueTodaysMoneyCents.lower": 3,
+        "legs.retirement_annuity.value.afterTaxValueTodaysMoneyCents.lower": 3,
+        "legs.retirement_annuity.value.afterTaxValueTodaysMoneyCents.upper": 3,
+        "default": 0
+      },
+      "unit": "cents",
+      "source": "R100 000 for one year from age 54 (horizon 55 = the minimum RA retirement age, so the RA answers). Discretionary: interest R10 000 on the 2026/27 table, tax(610 000) - tax(600 000) = 0.36 x 10 000 = 3 600, leaving R106 400. Cash at 8% nominal monthly: interest 8 299.95, tax 0.36 x 8 299.95 = 2 987.98, leaving R105 311.97. RA: relief = tax(600 000) - tax(500 000) = 0.36 x 69 800 + 0.31 x 30 200 = 25 128 + 9 362 = R34 490 returned (spent); fund R110 000. Its retirement two-thirds, R73 333.33, is at or below the R360 000 de minimis (SARS two-pot page, 1 Mar 2026), so the WHOLE fund may be taken in cash; R110 000 sits inside the R550 000 zero band, tax 0, and both bounds of the bracket are R110 000 - the bracket collapses because nothing is annuitised. TFSA: R100 000 exceeds R46 000 and is refused (leg recorded, not thrown). Endowment: one year is inside the five-year restriction, refused. The endowment fee override is stamped as 0.02 (endowment.feePerYear) even though the leg refused.",
+      "note": "Every leg refusal is caught and recorded; contributions are identical across the legs that answered; a fund small enough for the de minimis rule is all cash."
+    },
+    {
+      "id": "refuse-offshore-direct-by-name",
+      "fn": "refuseOutOfScope",
+      "args": {
+        "question": "offshore_direct"
+      },
+      "expectThrows": "Offshore direct holdings are out of scope",
+      "expect": null,
+      "tol": 0,
+      "unit": "refusal",
+      "source": "The research's couldNotVerify and the critique's missing list: foreign interest carries no exemption, para 43 and s6quat apply, and the exchange-control allowances are not tax figures. Refused by name rather than approximated.",
+      "note": "refuseOutOfScope takes the question as a positional string."
+    },
+    {
+      "id": "ra-monthly-paye-reinvested-in-ra-2y-counted-once",
+      "fn": "retirementAnnuity",
+      "args": {
+        "plan": {
+          "openingCents": 10000000,
+          "contributionCents": 0,
+          "cashflow": "level_nominal",
+          "timing": "arrear",
+          "termYears": 2
+        },
+        "market": {
+          "grossReturn": {
+            "annualEffective": 0.1
+          },
+          "annualFee": 0,
+          "inflation": 0,
+          "returnMix": {
+            "interest": 1,
+            "dividend": 0,
+            "capitalGrowth": 0
+          },
+          "dividendSplit": {
+            "foreign": 0,
+            "reit": 0
+          }
+        },
+        "taxpayer": {
+          "basis": "flat",
+          "rate": 0.41,
+          "taxableIncome": 600000,
+          "age": 40
+        },
+        "refund": "reinvest_ra",
+        "reliefTiming": "monthly_paye",
+        "excessTreatment": "carry_forward",
+        "otherRetirementContributionsCents": 0,
+        "settlement": "in_year",
+        "taxData": "$taxData",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "relief.byYear.0.contributionsCents": 10000000,
+        "relief.byYear.0.savingCents": 4100000,
+        "relief.byYear.1.contributionsCents": 4100000,
+        "relief.byYear.1.savingCents": 1681000,
+        "relief.totalSavingCents": 5781000,
+        "relief.nonDeductedContributionsCents": 1681000,
+        "refunds.reinvestedIntoRaCents": 5781000,
+        "fund.closingCents": 18569871
+      },
+      "tol": {
+        "fund.closingCents": 5,
+        "default": 0
+      },
+      "unit": "cents",
+      "source": "Year 1: R100 000 contributed, relief 0.41 x 100 000 = R41 000 credited through PAYE as twelfths of R3 416.66 in months 1-11 and R3 416.74 in month 12 (the residue), each reinvested the month it lands. Those twelve lumps were not in the pool the year-1 relief was computed on, so they are YEAR-2 contributions: exactly R41 000 of them, once - not R82 000 - so the year-2 relief is 0.41 x 41 000 = R16 810 (twelfths of R1 400.83, residue R1 400.87 in month 24) and the total relief is R57 810. The year-2 twelfths land after the last year of assessment closes, so R16 810 is a contribution never deducted. Fund at month 24 = 100 000 x 1.1^2 + sum over k=1..12 of L1(k) x (1+m)^(24-k) + sum over k=13..24 of L2(k) x (1+m)^(24-k), with m = 1.1^(1/12) - 1 (a lump lands after the month's growth, so it earns 24 - k months) = R185 698.71; the loop rounds growth to a cent 24 times, hence the tolerance.",
+      "note": "Regression: relief credited monthly and reinvested is a next-year contribution ONCE. An earlier version scheduled each twelfth for next year's assessment AND deferred the whole year's relief into next year's pool, doubling year 2 to R82 000 and compounding the error every year."
+    },
+    {
+      "id": "disc-negative-year-taxes-nothing-flat",
+      "fn": "discretionaryAccount",
+      "args": {
+        "plan": {
+          "openingCents": 100000000,
+          "contributionCents": 0,
+          "cashflow": "level_nominal",
+          "timing": "arrear",
+          "termYears": 1
+        },
+        "market": {
+          "grossReturn": {
+            "annualEffective": -0.05
+          },
+          "annualFee": 0,
+          "inflation": 0,
+          "returnMix": {
+            "interest": 0.25,
+            "dividend": 0.2,
+            "capitalGrowth": 0.55
+          }
+        },
+        "taxpayer": {
+          "basis": "flat",
+          "rate": 0.45
+        },
+        "allowances": {
+          "interestExemptionShare": 0,
+          "cgtExclusionShare": 0
+        },
+        "cgtRealisation": "annual",
+        "settlement": "in_year",
+        "taxData": "$taxData",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "taxes.interestCents": 0,
+        "taxes.reitCents": 0,
+        "taxes.foreignDividendsCents": 0,
+        "taxes.dividendsWithholdingCents": 0,
+        "taxes.cgtRealisedCents": 0,
+        "taxes.totalSettledCents": 0,
+        "rows.0.exemptionCreditedCents": 0,
+        "closingCents": 95000000
+      },
+      "tol": {
+        "closingCents": 3,
+        "default": 0
+      },
+      "unit": "cents",
+      "source": "A 5% fall on R1 000 000 splits by the 25/20/55 mix into negative interest, dividend and capital buckets. Nothing in the Income Tax Act refunds tax on a negative interest or dividend receipt - there is no such receipt; an assessed loss is carried forward, never paid out (s20) - and a capital loss is an assessed capital loss carried forward under the Eighth Schedule, never refunded. So every tax bucket is 0 and the account simply falls to 1 000 000 x 0.95 = R950 000.00.",
+      "note": "Regression: the flat basis used to hand back 45% of the negative REIT and foreign buckets as a credit (taxes.reitCents -45 000) while the tables basis skipped them, so the two bases disagreed on the same inputs."
+    },
+    {
+      "id": "disc-negative-year-taxes-nothing-tables",
+      "fn": "discretionaryAccount",
+      "args": {
+        "plan": {
+          "openingCents": 100000000,
+          "contributionCents": 0,
+          "cashflow": "level_nominal",
+          "timing": "arrear",
+          "termYears": 1
+        },
+        "market": {
+          "grossReturn": {
+            "annualEffective": -0.05
+          },
+          "annualFee": 0,
+          "inflation": 0,
+          "returnMix": {
+            "interest": 0.25,
+            "dividend": 0.2,
+            "capitalGrowth": 0.55
+          }
+        },
+        "taxpayer": {
+          "basis": "tables",
+          "taxableIncome": 600000,
+          "age": 40
+        },
+        "allowances": {
+          "interestExemptionShare": 1,
+          "cgtExclusionShare": 1
+        },
+        "cgtRealisation": "annual",
+        "settlement": "in_year",
+        "taxData": "$taxData",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "taxes.interestCents": 0,
+        "taxes.reitCents": 0,
+        "taxes.foreignDividendsCents": 0,
+        "taxes.dividendsWithholdingCents": 0,
+        "taxes.cgtRealisedCents": 0,
+        "taxes.totalSettledCents": 0,
+        "rows.0.exemptionCreditedCents": 0,
+        "rows.0.exclusionCreditedCents": 0,
+        "closingCents": 95000000
+      },
+      "tol": {
+        "closingCents": 3,
+        "default": 0
+      },
+      "unit": "cents",
+      "source": "The same losing year on the tables basis with the full exemption and exclusion shares credited: there is no positive interest for the R23 800 exemption to shelter and no gain for the R40 000 exclusion to reduce, so both credits are 0 (not negative), every bucket is 0, and the account falls to 1 000 000 x 0.95 = R950 000.00 - identical to the flat basis, as it must be when nothing is taxed.",
+      "note": "Regression: the credited exemption used to be min(negative interest, exemption) = a negative number in the row."
+    },
+    {
+      "id": "endowment-negative-year-taxes-nothing-inside-the-fund",
+      "fn": "endowmentPolicy",
+      "args": {
+        "plan": {
+          "openingCents": 100000000,
+          "contributionCents": 0,
+          "cashflow": "level_nominal",
+          "timing": "arrear",
+          "termYears": 5
+        },
+        "market": {
+          "grossReturn": {
+            "annualEffective": -0.05
+          },
+          "annualFee": 0,
+          "inflation": 0,
+          "returnMix": {
+            "interest": 1,
+            "dividend": 0,
+            "capitalGrowth": 0
+          }
+        },
+        "settlement": "in_year",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "taxes.incomeCents": 0,
+        "taxes.dividendsCents": 0,
+        "taxes.cgtCents": 0,
+        "taxes.totalCents": 0,
+        "closingCents": 77378094
+      },
+      "tol": {
+        "closingCents": 3,
+        "default": 0
+      },
+      "unit": "cents",
+      "source": "R1 000 000 falling 5% a year for five years inside the policyholder fund: the fund is taxed on income at 30%, and a year with no income (negative \"interest\" is the mix split of a loss, not a receipt) bears no tax and earns no refund, so the policy is worth exactly 1 000 000 x 0.95^5 = R773 780.94 at maturity - not a cent richer for having been \"taxed\".",
+      "note": "Regression: the fund used to be credited 30% of the negative income each year (taxes.incomeCents -69 930.56), leaving it R63 048 above the pure decline."
+    },
+    {
+      "id": "disc-annual-realisation-mid-year-withdrawal-taxed-once",
+      "fn": "discretionaryAccount",
+      "args": {
+        "plan": {
+          "openingCents": 100000000,
+          "contributionCents": 0,
+          "cashflow": "level_nominal",
+          "timing": "arrear",
+          "termYears": 1,
+          "withdrawals": [
+            {
+              "month": 6,
+              "cents": 50000000
+            }
+          ]
+        },
+        "market": {
+          "grossReturn": {
+            "annualEffective": 0.1
+          },
+          "annualFee": 0,
+          "inflation": 0,
+          "returnMix": {
+            "interest": 0,
+            "dividend": 0,
+            "capitalGrowth": 1
+          },
+          "dividendSplit": {
+            "foreign": 0,
+            "reit": 0
+          }
+        },
+        "taxpayer": {
+          "basis": "flat",
+          "rate": 0.45
+        },
+        "allowances": {
+          "interestExemptionShare": 0,
+          "cgtExclusionShare": 0
+        },
+        "cgtRealisation": "annual",
+        "settlement": "in_year",
+        "taxData": "$taxData",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "growth.capitalCents": 7559558,
+        "taxes.cgtRealisedCents": 1360720,
+        "deferredCgtCents": 0,
+        "contributions.withdrawalsCents": 50000000
+      },
+      "tol": {
+        "growth.capitalCents": 5,
+        "taxes.cgtRealisedCents": 3,
+        "default": 0
+      },
+      "unit": "cents",
+      "source": "Capital-only at 10%: six months of growth on R1 000 000 = 1 000 000 x (1.1^0.5 - 1) = R48 808.85, then R500 000 is withdrawn (realising its pro-rata slice of the gain) leaving R548 808.85, which grows R26 786.73 over the second half - total capital growth R75 595.58. Annual realisation taxes ALL of the year's gain exactly once: included 40% = R30 238.23, at the flat 45% = R13 607.20. The half-year growth factors are exact; the loop rounds twelve times.",
+      "note": "Regression: the annual branch used to add the realised slice AND the whole year's capital bucket (which still contained that slice), taxing R41 888 more; hold-to-end on the same inputs gives realised 4 188.37 + deferred 9 418.84 = the same R13 607.21."
+    },
+    {
+      "id": "ra-break-even-refuses-a-horizon-before-the-minimum-retirement-age",
+      "fn": "raBreakEven",
+      "args": {
+        "solveFor": "postRetirementFlatRate",
+        "plan": {
+          "openingCents": 0,
+          "contributionCents": 500000,
+          "cashflow": "level_nominal",
+          "timing": "advance",
+          "termYears": 10
+        },
+        "market": {
+          "grossReturn": {
+            "annualEffective": 0.09
+          },
+          "annualFee": 0.015,
+          "inflation": 0.045,
+          "returnMix": {
+            "interest": 1,
+            "dividend": 0,
+            "capitalGrowth": 0
+          }
+        },
+        "taxpayer": {
+          "basis": "tables",
+          "taxableIncome": 600000,
+          "age": 30
+        },
+        "allowances": {
+          "interestExemptionShare": 0,
+          "cgtExclusionShare": 0
+        },
+        "cgtRealisation": "hold_to_end",
+        "settlement": "in_year",
+        "ra": {
+          "refund": "spent",
+          "reliefTiming": "annual_refund",
+          "excessTreatment": "carry_forward",
+          "otherRetirementContributionsCents": 0,
+          "exit": {
+            "postRetirement": {
+              "basis": "flat",
+              "rate": 0.2
+            },
+            "cashElection": "max",
+            "priors": {}
+          }
+        },
+        "taxData": "$taxData",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {},
+      "expectThrows": "before the fund's minimum retirement age of 55",
+      "tol": 0,
+      "unit": "refusal",
+      "source": "A 30-year-old with a ten-year horizon exits at 40, and an RA cannot be accessed before the fund's minimum retirement age (retirement.raMinimumRetirementAge, 55 in the fixture; the Income Tax Act s1 definition of \"retirement annuity fund\" and the Pension Funds Act). compareWrappers and afterTaxReturn refuse the RA leg on the same gate; the break-even is the same comparison and must refuse too rather than solve a rate on locked money.",
+      "note": "Regression: raBreakEven used to return found: true, rate 0.21 at age 30 over 10 years."
+    },
+    {
+      "id": "after-tax-return-tfsa-keeps-the-net-of-fee-return",
+      "fn": "afterTaxReturn",
+      "args": {
+        "wrapper": "tfsa",
+        "grossReturn": {
+          "annualEffective": 0.09
+        },
+        "annualFee": 0.015,
+        "inflation": 0.045,
+        "returnMix": {
+          "interest": 0.25,
+          "dividend": 0.2,
+          "capitalGrowth": 0.55
+        },
+        "termYears": 10,
+        "taxData": "$taxData",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "refused": null,
+        "netOfFeeAnnualEffective": 0.07365,
+        "afterTaxAnnualEffectiveNominal": 0.07365,
+        "taxDragAnnual": 0,
+        "feeDragAnnual": 0.01635,
+        "lumpCents": 4600000,
+        "isBracket": false
+      },
+      "tol": {
+        "netOfFeeAnnualEffective": 0.000001,
+        "afterTaxAnnualEffectiveNominal": 0.00001,
+        "taxDragAnnual": 0.00001,
+        "feeDragAnnual": 0.000001,
+        "default": 0
+      },
+      "unit": "rate",
+      "source": "Nothing inside a TFSA is taxed and nothing on withdrawal (Budget 2026 Tax Guide: amounts received by or accrued on tax free investments are exempt from income tax including tax on capital gains; dividends tax is not withheld), so inside its limits the after-tax return IS the net-of-fee return: (1 + 0.09)(1 - 0.015) - 1 = 7.365%, a fee drag of 1.635 points and a tax drag of 0. The lump solved on is the annual limit, R46 000 (tfsa.annualLimit in the fixture), so the account is inside both limits by construction; the CAGR of 120 cent-rounded months differs from 7.365% in the sixth decimal.",
+      "note": "Regression: afterTaxReturn used to solve every wrapper on a R1 000 000 lump, which always breaches the TFSA limits, so the TFSA row could never answer and the \"keeps the net-of-fee return\" branch was unreachable."
+    },
+    {
+      "id": "bond-prepayment-refuses-a-rate-above-the-nca-ceiling",
+      "fn": "bondPrepayment",
+      "args": {
+        "plan": {
+          "openingCents": 10000000,
+          "contributionCents": 0,
+          "cashflow": "level_nominal",
+          "timing": "arrear",
+          "termYears": 1
+        },
+        "bondRate": {
+          "annualNominal": [
+            0.6,
+            12
+          ]
+        },
+        "inflation": 0.045,
+        "outstandingBalanceCents": 1000000000,
+        "remainingTermMonths": 240,
+        "propertyUse": "primary_residence",
+        "settlement": "in_year",
+        "taxData": "$taxData",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {},
+      "expectThrows": "above the NCA ceiling for a mortgage of repo 7\\.00% \\+ 12\\.00 points = 19\\.00% nominal monthly",
+      "tol": 0,
+      "unit": "refusal",
+      "source": "National Credit Act Regulations (GN 1080 in GG 39379, 6 May 2016), Regulation 42(1) Table A: the maximum prescribed interest rate on a mortgage agreement is RR + 12% per year, RR being the repo rate (fixture rates.repo 7.00%, nca.mortgageMaxSpreadOverRepo 0.12), i.e. 19.00% nominal compounded monthly = 20.745% effective. A bond at 60% nominal monthly (79.586% effective) is a loan no lender may write, so a prepayment cannot earn it; the ceiling is compared on the effective-annual basis so the quote's own basis does not matter.",
+      "note": "Regression: bondPrepayment accepted any tagged rate and credited a 60% \"guaranteed\" return."
+    },
+    {
+      "id": "bond-prepayment-accepts-a-rate-at-the-nca-ceiling",
+      "fn": "bondPrepayment",
+      "args": {
+        "plan": {
+          "openingCents": 10000000,
+          "contributionCents": 0,
+          "cashflow": "level_nominal",
+          "timing": "arrear",
+          "termYears": 1
+        },
+        "bondRate": {
+          "annualNominal": [
+            0.19,
+            12
+          ]
+        },
+        "inflation": 0.045,
+        "outstandingBalanceCents": 1000000000,
+        "remainingTermMonths": 240,
+        "propertyUse": "primary_residence",
+        "settlement": "in_year",
+        "taxData": "$taxData",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "basis.ncaCeiling.nominalMonthly": 0.19,
+        "basis.ncaCeiling.repo": 0.07,
+        "basis.ncaCeiling.spreadOverRepo": 0.12,
+        "basis.bondAnnualEffective": 0.207450998,
+        "closingCents": 12074510
+      },
+      "tol": {
+        "basis.ncaCeiling.nominalMonthly": 1e-12,
+        "basis.bondAnnualEffective": 1e-8,
+        "closingCents": 3,
+        "default": 0
+      },
+      "unit": "cents",
+      "source": "Exactly at the Reg 42(1) Table A ceiling of repo 7.00% + 12 points = 19.00% nominal monthly the rate is lawful and the leg answers: R100 000 prepaid on a primary residence saves interest at 19%/12 a month, tax-free, so after twelve months it is worth 100 000 x (1 + 0.19/12)^12 = R120 745.10 (effective 20.7451%). The ceiling is stamped on the basis so a card can print it.",
+      "note": "Boundary: the ceiling itself is not refused; only a rate above it."
+    },
+    {
+      "id": "disc-tables-deferred-cgt-stacked-above-the-final-year-interest",
+      "fn": "discretionaryAccount",
+      "args": {
+        "plan": {
+          "openingCents": 300000000,
+          "contributionCents": 0,
+          "cashflow": "level_nominal",
+          "timing": "arrear",
+          "termYears": 1
+        },
+        "market": {
+          "grossReturn": {
+            "annualEffective": 0.1
+          },
+          "annualFee": 0,
+          "inflation": 0,
+          "returnMix": {
+            "interest": 0.5,
+            "dividend": 0,
+            "capitalGrowth": 0.5
+          },
+          "dividendSplit": {
+            "foreign": 0,
+            "reit": 0
+          }
+        },
+        "taxpayer": {
+          "basis": "tables",
+          "taxableIncome": 600000,
+          "age": 40
+        },
+        "allowances": {
+          "interestExemptionShare": 0,
+          "cgtExclusionShare": 0
+        },
+        "cgtRealisation": "hold_to_end",
+        "settlement": "in_year",
+        "taxData": "$taxData",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "taxes.interestCents": 5562601,
+        "deferredCgtCents": 2340000,
+        "growth.interestCents": 15000002,
+        "growth.capitalCents": 14999999
+      },
+      "tol": {
+        "taxes.interestCents": 1,
+        "growth.interestCents": 3,
+        "growth.capitalCents": 3,
+        "default": 0
+      },
+      "unit": "cents",
+      "source": "R3 000 000 at 10% for one year, half interest (R150 000.02 after the cent split) and half capital (R149 999.99, included at 40% = R60 000). On the 2026/27 table with the primary rebate of R17 820: tax(600 000) = 125 599 + 0.36 x 69 800 - 17 820 = R132 907; tax(750 000.02) = 185 215 + 0.39 x 54 200.02 - 17 820 = R188 533.01, so the interest costs R55 626.01 = 5 562 601 cents; the deferred gain then sits ABOVE the interest, tax(810 000.02) - tax(750 000.02) = 0.39 x 60 000 = R23 400.00 = 2 340 000 cents, because the year's income plus interest is already in the 39% band (695 800 - 887 000). Total 7 902 601 = tax(810 000.02) - tax(600 000), the two-computation difference on everything the year adds.",
+      "note": "Regression: the horizon disposal used to be stacked on the taxpayer's income ALONE, tax(660 000) - tax(600 000) = 0.36 x 60 000 = R21 600, understating the deferred CGT by R1 800 whenever the gain crosses into a higher band on top of the year's income items."
+    },
+    {
+      "id": "ra-employer-match-lands-even-when-divert-leaves-no-room",
+      "fn": "retirementAnnuity",
+      "args": {
+        "plan": {
+          "openingCents": 10000000,
+          "contributionCents": 0,
+          "cashflow": "level_nominal",
+          "timing": "arrear",
+          "termYears": 1
+        },
+        "market": {
+          "grossReturn": {
+            "annualEffective": 0.1
+          },
+          "annualFee": 0,
+          "inflation": 0,
+          "returnMix": {
+            "interest": 1,
+            "dividend": 0,
+            "capitalGrowth": 0
+          },
+          "dividendSplit": {
+            "foreign": 0,
+            "reit": 0
+          }
+        },
+        "taxpayer": {
+          "basis": "flat",
+          "rate": 0.41,
+          "taxableIncome": 600000,
+          "age": 40
+        },
+        "refund": "spent",
+        "reliefTiming": "annual_refund",
+        "excessTreatment": "divert_to_discretionary",
+        "otherRetirementContributionsCents": 16500000,
+        "employerMatchFraction": 0.5,
+        "sideAccount": {
+          "allowances": {
+            "interestExemptionShare": 0,
+            "cgtExclusionShare": 0
+          },
+          "cgtRealisation": "hold_to_end"
+        },
+        "settlement": "in_year",
+        "taxData": "$taxData",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "fund.closingCents": 5500000,
+        "relief.employerMatchTotalCents": 5000000,
+        "contributions.employerMatchCents": 5000000,
+        "diverted.totalCents": 10000000,
+        "relief.nonDeductedContributionsCents": 3625000,
+        "contributions.ownNominalCents": 10000000
+      },
+      "tol": {
+        "fund.closingCents": 3,
+        "default": 0
+      },
+      "unit": "cents",
+      "source": "Other retirement contributions of R165 000 against R600 000 of income already fill 27.5% x 600 000; the 50% match of R50 000 is a fringe benefit that lifts the base to R650 000, so the s11F limit becomes 27.5% x 650 000 = R178 750 and the RA (own R100 000 + match R50 000) has R13 750 of room. Under divert_to_discretionary every rand of the member's own R100 000 is diverted to the side account, but the employer pays the match whatever the member's deduction room: R50 000 lands in the fund and grows to 50 000 x 1.1 = R55 000. The match slice the year could not deduct, 50 000 - 13 750 = R36 250, is a contribution never deducted (s10C) and is reported as such.",
+      "note": "Regression: the match used to be computed on what the room let INTO the fund (0), so the fund closed at 0 while relief.employerMatchTotalCents still said R50 000 - two figures for the same money."
+    },
+    {
+      "id": "compare-wrappers-own-rate-legs-are-not-overrides",
+      "fn": "compareWrappers",
+      "args": {
+        "plan": {
+          "openingCents": 0,
+          "contributionCents": 300000,
+          "cashflow": "level_nominal",
+          "timing": "advance",
+          "termYears": 1
+        },
+        "market": {
+          "grossReturn": {
+            "annualEffective": 0.09
+          },
+          "annualFee": 0.015,
+          "inflation": 0.045,
+          "returnMix": {
+            "interest": 0.25,
+            "dividend": 0.2,
+            "capitalGrowth": 0.55
+          }
+        },
+        "taxpayer": {
+          "basis": "tables",
+          "taxableIncome": 600000,
+          "age": 55
+        },
+        "allowances": {
+          "interestExemptionShare": 0,
+          "cgtExclusionShare": 0
+        },
+        "cgtRealisation": "hold_to_end",
+        "settlement": "in_year",
+        "ageNow": 55,
+        "ra": {
+          "refund": "spent",
+          "reliefTiming": "annual_refund",
+          "excessTreatment": "carry_forward",
+          "otherRetirementContributionsCents": 0,
+          "exit": {
+            "postRetirement": {
+              "basis": "flat",
+              "rate": 0.26
+            },
+            "priors": {},
+            "cashElection": "max"
+          }
+        },
+        "tfsa": {
+          "priorContributions": {
+            "lifetimeCents": 0,
+            "thisTaxYearCents": 0
+          }
+        },
+        "cash": {
+          "depositRate": {
+            "annualNominal": [
+              0.08,
+              12
+            ]
+          }
+        },
+        "bond": {
+          "bondRate": {
+            "annualNominal": [
+              0.105,
+              12
+            ]
+          },
+          "outstandingBalanceCents": 5000000000,
+          "remainingTermMonths": 480,
+          "propertyUse": "primary_residence"
+        },
+        "taxData": "$taxData",
+        "investTaxData": "$investTaxData"
+      },
+      "expect": {
+        "sharedAssumptions.sameGrossReturn": true,
+        "sharedAssumptions.legsWithOverrides": [],
+        "sharedAssumptions.ownRateLegs": [
+          "cash",
+          "bond_prepayment"
+        ],
+        "legs.cash.refused": null,
+        "legs.bond_prepayment.refused": null
+      },
+      "tol": 0,
+      "unit": "stamp",
+      "source": "With no overrides supplied nothing was overridden, so legsWithOverrides is empty and sameGrossReturn is true. Cash and a bond prepayment earn their own quoted rates by construction (a deposit rate and a bond rate are not the shared gross return - methodology rule 2 shares the gross return across the MARKET wrappers), which is a different fact from an override and is stamped separately as ownRateLegs.",
+      "note": "Regression: the cash leg (and the bond leg when present) used to be pushed onto legsWithOverrides on every run while sameGrossReturn read true - two stamps that contradicted each other for a reader."
+    }
+  ]
+}

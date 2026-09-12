@@ -1,0 +1,2393 @@
+{
+  "topic": "property",
+  "taxYear": "2026/27",
+  "sourcePolicy": "Every expected number below comes from a published table quoted verbatim in the research (SARS transfer duty rows, the deeds office schedule, the LSSA guideline reproduction, the NCA regulation, the 2026/27 income-tax brackets) or from the design brief's worked examples, with the hand arithmetic written out in the case's own source string so a reader can redo it without running anything. Nothing here was produced by running this module. The two fixture bundles below are DATA copied from the registry (the same SARS figures), and the test file asserts they still equal what the live registry builds.",
+  "fixtures": {
+    "taxData": {
+      "taxYear": "2026/27",
+      "incomeTax": {
+        "brackets": [
+          {
+            "from": 0,
+            "to": 245100,
+            "base": 0,
+            "rate": 0.18
+          },
+          {
+            "from": 245100,
+            "to": 383100,
+            "base": 44118,
+            "rate": 0.26
+          },
+          {
+            "from": 383100,
+            "to": 530200,
+            "base": 79998,
+            "rate": 0.31
+          },
+          {
+            "from": 530200,
+            "to": 695800,
+            "base": 125599,
+            "rate": 0.36
+          },
+          {
+            "from": 695800,
+            "to": 887000,
+            "base": 185215,
+            "rate": 0.39
+          },
+          {
+            "from": 887000,
+            "to": 1878600,
+            "base": 259783,
+            "rate": 0.41
+          },
+          {
+            "from": 1878600,
+            "to": null,
+            "base": 666339,
+            "rate": 0.45
+          }
+        ],
+        "rebates": {
+          "primary": 17820,
+          "secondary": 9765,
+          "tertiary": 3249,
+          "secondaryFromAge": 65,
+          "tertiaryFromAge": 75
+        }
+      },
+      "retirementLumpSum": {
+        "brackets": [
+          {
+            "from": 0,
+            "to": 550000,
+            "base": 0,
+            "rate": 0
+          },
+          {
+            "from": 550000,
+            "to": 770000,
+            "base": 0,
+            "rate": 0.18
+          },
+          {
+            "from": 770000,
+            "to": 1155000,
+            "base": 39600,
+            "rate": 0.27
+          },
+          {
+            "from": 1155000,
+            "to": null,
+            "base": 143550,
+            "rate": 0.36
+          }
+        ]
+      },
+      "withdrawalLumpSum": {
+        "brackets": [
+          {
+            "from": 0,
+            "to": 27500,
+            "base": 0,
+            "rate": 0
+          },
+          {
+            "from": 27500,
+            "to": 726000,
+            "base": 0,
+            "rate": 0.18
+          },
+          {
+            "from": 726000,
+            "to": 1089000,
+            "base": 125730,
+            "rate": 0.27
+          },
+          {
+            "from": 1089000,
+            "to": null,
+            "base": 223740,
+            "rate": 0.36
+          }
+        ]
+      },
+      "section11F": {
+        "percentageLimit": 0.275,
+        "annualCap": 430000,
+        "thirdLegBasis": "act"
+      },
+      "twoPot": {
+        "minimumWithdrawal": 2000,
+        "withdrawalsPerTaxYear": 1
+      },
+      "deMinimis": {
+        "annuitisationThreshold": 360000,
+        "maxCashFraction": 0.3333333333333333,
+        "livingAnnuityCommutationThreshold": 150000
+      }
+    },
+    "propertyTaxData": {
+      "taxYear": "2026/27",
+      "transferDuty": {
+        "brackets": [
+          {
+            "from": 0,
+            "to": 1210000,
+            "base": 0,
+            "rate": 0
+          },
+          {
+            "from": 1210000,
+            "to": 1663800,
+            "base": 0,
+            "rate": 0.03
+          },
+          {
+            "from": 1663800,
+            "to": 2329300,
+            "base": 13614,
+            "rate": 0.06
+          },
+          {
+            "from": 2329300,
+            "to": 2994800,
+            "base": 53544,
+            "rate": 0.08
+          },
+          {
+            "from": 2994800,
+            "to": 13310000,
+            "base": 106784,
+            "rate": 0.11
+          },
+          {
+            "from": 13310000,
+            "to": null,
+            "base": 1241456,
+            "rate": 0.13
+          }
+        ],
+        "period": {
+          "effectiveFrom": "2026-04-01",
+          "effectiveTo": "2027-03-31",
+          "sourceUrl": "https://www.treasury.gov.za/documents/National%20Budget/2026/sars/Budget%202026%20Tax%20guide.pdf"
+        },
+        "vatTransactionsExempt": 1
+      },
+      "cgt": {
+        "inclusionRateIndividual": 0.4,
+        "annualExclusion": 50000,
+        "primaryResidenceGainExclusion": 3000000
+      },
+      "vat": {
+        "standardRate": 0.15
+      },
+      "s20a": {
+        "lossYearsRequired": 3,
+        "lossWindowYears": 5,
+        "automaticLossYears": 6,
+        "automaticWindowYears": 10,
+        "residentialLettingUnrelatedUseThreshold": 0.8,
+        "residentialLettingMinShareOfYear": 0.5,
+        "topBracketIncomeGate": 1,
+        "topBracketFrom": 1878600
+      },
+      "nca": {
+        "bondInitiationFeeBase": 1100,
+        "bondInitiationFeeRate": 0.1,
+        "bondInitiationFeeThreshold": 10000,
+        "bondInitiationFeeCap": 5250,
+        "monthlyServiceFeeCap": 60,
+        "mortgageMaxSpreadOverRepo": 0.12
+      },
+      "rates": {
+        "repo": 0.07
+      },
+      "deeds": {
+        "lodgementFee": 52,
+        "transferFeeRows": [
+          {
+            "from": 0,
+            "to": 100000,
+            "base": 50,
+            "rate": 0
+          },
+          {
+            "from": 100000,
+            "to": 200000,
+            "base": 114,
+            "rate": 0
+          },
+          {
+            "from": 200000,
+            "to": 300000,
+            "base": 727,
+            "rate": 0
+          },
+          {
+            "from": 300000,
+            "to": 600000,
+            "base": 956,
+            "rate": 0
+          },
+          {
+            "from": 600000,
+            "to": 800000,
+            "base": 1346,
+            "rate": 0
+          },
+          {
+            "from": 800000,
+            "to": 1000000,
+            "base": 1546,
+            "rate": 0
+          },
+          {
+            "from": 1000000,
+            "to": 2000000,
+            "base": 1738,
+            "rate": 0
+          },
+          {
+            "from": 2000000,
+            "to": 4000000,
+            "base": 2408,
+            "rate": 0
+          },
+          {
+            "from": 4000000,
+            "to": 6000000,
+            "base": 2922,
+            "rate": 0
+          },
+          {
+            "from": 6000000,
+            "to": 8000000,
+            "base": 3480,
+            "rate": 0
+          },
+          {
+            "from": 8000000,
+            "to": 10000000,
+            "base": 4068,
+            "rate": 0
+          },
+          {
+            "from": 10000000,
+            "to": 15000000,
+            "base": 4844,
+            "rate": 0
+          },
+          {
+            "from": 15000000,
+            "to": 20000000,
+            "base": 5818,
+            "rate": 0
+          },
+          {
+            "from": 20000000,
+            "to": null,
+            "base": 7751,
+            "rate": 0
+          }
+        ],
+        "bondFeeRows": [
+          {
+            "from": 0,
+            "to": 150000,
+            "base": 561,
+            "rate": 0
+          },
+          {
+            "from": 150000,
+            "to": 300000,
+            "base": 727,
+            "rate": 0
+          },
+          {
+            "from": 300000,
+            "to": 600000,
+            "base": 956,
+            "rate": 0
+          },
+          {
+            "from": 600000,
+            "to": 800000,
+            "base": 1346,
+            "rate": 0
+          },
+          {
+            "from": 800000,
+            "to": 1000000,
+            "base": 1546,
+            "rate": 0
+          },
+          {
+            "from": 1000000,
+            "to": 2000000,
+            "base": 1738,
+            "rate": 0
+          },
+          {
+            "from": 2000000,
+            "to": 4000000,
+            "base": 2408,
+            "rate": 0
+          },
+          {
+            "from": 4000000,
+            "to": 6000000,
+            "base": 2922,
+            "rate": 0
+          },
+          {
+            "from": 6000000,
+            "to": 8000000,
+            "base": 3480,
+            "rate": 0
+          },
+          {
+            "from": 8000000,
+            "to": 10000000,
+            "base": 4068,
+            "rate": 0
+          },
+          {
+            "from": 10000000,
+            "to": 15000000,
+            "base": 4844,
+            "rate": 0
+          },
+          {
+            "from": 15000000,
+            "to": 20000000,
+            "base": 5818,
+            "rate": 0
+          },
+          {
+            "from": 20000000,
+            "to": 30000000,
+            "base": 6781,
+            "rate": 0
+          },
+          {
+            "from": 30000000,
+            "to": null,
+            "base": 9690,
+            "rate": 0
+          }
+        ]
+      },
+      "conveyancing": {
+        "guidelineRows": [
+          {
+            "from": 0,
+            "to": 100000,
+            "base": 6875,
+            "rate": 0,
+            "blockSize": null,
+            "increment": 0
+          },
+          {
+            "from": 100000,
+            "to": 500000,
+            "base": 6875,
+            "rate": 0.022,
+            "blockSize": 50000,
+            "increment": 1100
+          },
+          {
+            "from": 500000,
+            "to": 1000000,
+            "base": 15675,
+            "rate": 0.0212,
+            "blockSize": 100000,
+            "increment": 2120
+          },
+          {
+            "from": 1000000,
+            "to": 5000000,
+            "base": 26275,
+            "rate": 0.0106,
+            "blockSize": 200000,
+            "increment": 2120
+          },
+          {
+            "from": 5000000,
+            "to": null,
+            "base": 68675,
+            "rate": 0.00534,
+            "blockSize": 1000000,
+            "increment": 5340
+          }
+        ],
+        "feesAreGuidelineOnly": 1
+      },
+      "indexing": {
+        "bracketsIndexedToCpi": 1
+      },
+      "settlement": {
+        "refundLagMonths": 6
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "transfer-duty-r2-5m",
+      "fn": "transferDuty",
+      "args": [
+        {
+          "priceCents": 250000000,
+          "purchaseType": "transfer_duty",
+          "brackets": "$transferDutyBrackets"
+        }
+      ],
+      "pick": "dutyCents",
+      "expect": 6720000,
+      "tol": 0,
+      "unit": "cents",
+      "source": "SARS transfer duty page, \"2027 (With effect from 1 April 2026) - No changes from last year\", rows verbatim: \"1 - 1 210 000: 0%; 1 210 001 - 1 663 800: 3% of the value above R1 210 000; 1 663 801 - 2 329 300: R13 614 + 6% above R1 663 800; 2 329 301 - 2 994 800: R53 544 + 8% above R2 329 300; 2 994 801 - 13 310 000: R106 784 + 11% above R2 994 800; 13 310 001 and above: R1 241 456 + 13% above R13 310 000\". Hand: R2 500 000 is in the 2 329 301 - 2 994 800 band; 53 544 + 0.08 x (2 500 000 - 2 329 300 = 170 700) = 53 544 + 13 656 = R67 200.",
+      "note": "Duty = base + rate x (price - band start). 67 200 rand is 6 720 000 cents, exact."
+    },
+    {
+      "id": "transfer-duty-r2-5m-band",
+      "fn": "transferDuty",
+      "args": [
+        {
+          "priceCents": 250000000,
+          "purchaseType": "transfer_duty",
+          "brackets": "$transferDutyBrackets"
+        }
+      ],
+      "pick": "bandIndex",
+      "expect": 3,
+      "tol": 0,
+      "unit": "index",
+      "source": "SARS transfer duty page, \"2027 (With effect from 1 April 2026) - No changes from last year\", rows verbatim: \"1 - 1 210 000: 0%; 1 210 001 - 1 663 800: 3% of the value above R1 210 000; 1 663 801 - 2 329 300: R13 614 + 6% above R1 663 800; 2 329 301 - 2 994 800: R53 544 + 8% above R2 329 300; 2 994 801 - 13 310 000: R106 784 + 11% above R2 994 800; 13 310 001 and above: R1 241 456 + 13% above R13 310 000\". The fourth row (index 3) is 2 329 301 - 2 994 800.",
+      "note": "The band index is reported so a UI can show the marginal duty rate beside the figure."
+    },
+    {
+      "id": "transfer-duty-r2-5m-effective-rate",
+      "fn": "transferDuty",
+      "args": [
+        {
+          "priceCents": 250000000,
+          "purchaseType": "transfer_duty",
+          "brackets": "$transferDutyBrackets"
+        }
+      ],
+      "pick": "effectiveRate",
+      "expect": 0.02688,
+      "tol": 1e-12,
+      "unit": "fraction of price",
+      "source": "SARS transfer duty page, \"2027 (With effect from 1 April 2026) - No changes from last year\", rows verbatim: \"1 - 1 210 000: 0%; 1 210 001 - 1 663 800: 3% of the value above R1 210 000; 1 663 801 - 2 329 300: R13 614 + 6% above R1 663 800; 2 329 301 - 2 994 800: R53 544 + 8% above R2 329 300; 2 994 801 - 13 310 000: R106 784 + 11% above R2 994 800; 13 310 001 and above: R1 241 456 + 13% above R13 310 000\". 67 200 / 2 500 000 = 0.02688.",
+      "note": "Effective rate is duty over price, a decimal."
+    },
+    {
+      "id": "transfer-duty-exactly-on-the-zero-band-top",
+      "fn": "transferDuty",
+      "args": [
+        {
+          "priceCents": 121000000,
+          "purchaseType": "transfer_duty",
+          "brackets": "$transferDutyBrackets"
+        }
+      ],
+      "pick": "dutyCents",
+      "expect": 0,
+      "tol": 0,
+      "unit": "cents",
+      "source": "SARS transfer duty page, \"2027 (With effect from 1 April 2026) - No changes from last year\", rows verbatim: \"1 - 1 210 000: 0%; 1 210 001 - 1 663 800: 3% of the value above R1 210 000; 1 663 801 - 2 329 300: R13 614 + 6% above R1 663 800; 2 329 301 - 2 994 800: R53 544 + 8% above R2 329 300; 2 994 801 - 13 310 000: R106 784 + 11% above R2 994 800; 13 310 001 and above: R1 241 456 + 13% above R13 310 000\". \"1 - 1 210 000: 0% of the value\" - R1 210 000 is the last rand of the 0% band.",
+      "note": "A price exactly on a boundary falls in the LOWER band; this is the classic off-by-one."
+    },
+    {
+      "id": "transfer-duty-one-rand-above-the-zero-band",
+      "fn": "transferDuty",
+      "args": [
+        {
+          "priceCents": 121000100,
+          "purchaseType": "transfer_duty",
+          "brackets": "$transferDutyBrackets"
+        }
+      ],
+      "pick": "dutyCents",
+      "expect": 3,
+      "tol": 0,
+      "unit": "cents",
+      "source": "SARS transfer duty page, \"2027 (With effect from 1 April 2026) - No changes from last year\", rows verbatim: \"1 - 1 210 000: 0%; 1 210 001 - 1 663 800: 3% of the value above R1 210 000; 1 663 801 - 2 329 300: R13 614 + 6% above R1 663 800; 2 329 301 - 2 994 800: R53 544 + 8% above R2 329 300; 2 994 801 - 13 310 000: R106 784 + 11% above R2 994 800; 13 310 001 and above: R1 241 456 + 13% above R13 310 000\". 0.03 x (1 210 001 - 1 210 000) = R0.03.",
+      "note": "Three cents, and bandIndex 1: the first rand above the threshold is dutiable."
+    },
+    {
+      "id": "transfer-duty-r20m-top-band",
+      "fn": "transferDuty",
+      "args": [
+        {
+          "priceCents": 2000000000,
+          "purchaseType": "transfer_duty",
+          "brackets": "$transferDutyBrackets"
+        }
+      ],
+      "pick": "dutyCents",
+      "expect": 211115600,
+      "tol": 0,
+      "unit": "cents",
+      "source": "SARS transfer duty page, \"2027 (With effect from 1 April 2026) - No changes from last year\", rows verbatim: \"1 - 1 210 000: 0%; 1 210 001 - 1 663 800: 3% of the value above R1 210 000; 1 663 801 - 2 329 300: R13 614 + 6% above R1 663 800; 2 329 301 - 2 994 800: R53 544 + 8% above R2 329 300; 2 994 801 - 13 310 000: R106 784 + 11% above R2 994 800; 13 310 001 and above: R1 241 456 + 13% above R13 310 000\". Hand: 1 241 456 + 0.13 x (20 000 000 - 13 310 000 = 6 690 000) = 1 241 456 + 869 700 = R2 111 156.",
+      "note": "The open top band (to: null) is reachable and chains from the row below it."
+    },
+    {
+      "id": "transfer-duty-vat-inclusive-is-zero",
+      "fn": "transferDuty",
+      "args": [
+        {
+          "priceCents": 250000000,
+          "purchaseType": "vat_inclusive",
+          "brackets": "$transferDutyBrackets",
+          "vatTransactionsExempt": "$vatTransactionsExempt"
+        }
+      ],
+      "pick": "dutyCents",
+      "expect": 0,
+      "tol": 0,
+      "unit": "cents",
+      "source": "Budget 2026 Tax Guide (transferDuty.vatTransactionsExempt): \"Transfer duty is payable at the following rates on property transactions that are not subject to VAT.\"",
+      "note": "A VAT vendor's sale carries 15% VAT inside the price and no duty; the buyer pays one or the other, never both. The zero is the registry flag transferDuty.vatTransactionsExempt, read at the call, not a rule typed in the function."
+    },
+    {
+      "id": "transfer-duty-refuses-a-vat-purchase-when-the-registry-says-duty-is-payable",
+      "fn": "transferDuty",
+      "args": [
+        {
+          "priceCents": 250000000,
+          "purchaseType": "vat_inclusive",
+          "brackets": "$transferDutyBrackets",
+          "vatTransactionsExempt": 0
+        }
+      ],
+      "throws": "PropertyRefusal",
+      "reasonMatch": "duty IS payable on a VAT transaction",
+      "source": "Budget 2026 Tax Guide (transferDuty.vatTransactionsExempt, a law-tier flag): \"Transfer duty is payable at the following rates on property transactions that are not subject to VAT.\" The flag is the only thing that makes a VAT purchase duty-free, so a year in which it reads 0 cannot be answered with the exemption.",
+      "note": "The stale-figure guard: a registry flag that is read at the seam but never consulted cannot refuse anything. This one is consulted."
+    },
+    {
+      "id": "transfer-duty-refuses-a-vat-purchase-without-the-flag",
+      "fn": "transferDuty",
+      "args": [
+        {
+          "priceCents": 250000000,
+          "purchaseType": "vat_inclusive",
+          "brackets": "$transferDutyBrackets"
+        }
+      ],
+      "throws": "PropertyRefusal",
+      "reasonMatch": "transferDuty\\.vatTransactionsExempt",
+      "source": "House rule 2 and 3: the exemption is a statutory figure in the registry, and a missing figure is refused, never defaulted.",
+      "note": "A duty-bearing purchase does not need the flag; only the VAT branch reads it."
+    },
+    {
+      "id": "transfer-duty-refuses-an-unstated-purchase-type",
+      "fn": "transferDuty",
+      "args": [
+        {
+          "priceCents": 250000000,
+          "brackets": "$transferDutyBrackets"
+        }
+      ],
+      "throws": "PropertyRefusal",
+      "reasonMatch": "purchaseType",
+      "source": "Design rule: a VAT-inclusive price and a duty-bearing price are different prices, so neither can be assumed (methodology 12).",
+      "note": "The fork is refused, not defaulted."
+    },
+    {
+      "id": "deeds-transfer-fee-r1-5m",
+      "fn": "steppedFee",
+      "args": [
+        {
+          "valueCents": 150000000,
+          "rows": "$deedsTransferRows"
+        }
+      ],
+      "pick": "feeCents",
+      "expect": 173800,
+      "tol": 0,
+      "unit": "cents",
+      "source": "deeds.gov.za schedule of fees effective 1 April 2026 (Deeds Registries Act 47 of 1937, s9(9)): transfer of property \"exceeds R1 000 000 but does not exceed R2 000 000: R1 738\"; \"exceeds R800 000 but does not exceed R1 000 000: R1 546\"; lodgement fee R52 per deed.",
+      "note": "A step fee: the whole fee is the band figure, R1 738 for a value above R1m up to R2m."
+    },
+    {
+      "id": "deeds-transfer-fee-r1-5m-band",
+      "fn": "steppedFee",
+      "args": [
+        {
+          "valueCents": 150000000,
+          "rows": "$deedsTransferRows"
+        }
+      ],
+      "pick": "bandIndex",
+      "expect": 6,
+      "tol": 0,
+      "unit": "index",
+      "source": "deeds.gov.za schedule of fees effective 1 April 2026 (Deeds Registries Act 47 of 1937, s9(9)): transfer of property \"exceeds R1 000 000 but does not exceed R2 000 000: R1 738\"; \"exceeds R800 000 but does not exceed R1 000 000: R1 546\"; lodgement fee R52 per deed. Bands in order: to 100k, 200k, 300k, 600k, 800k, 1m, 2m - the seventh row (index 6) holds R1.5m.",
+      "note": "Pins the row walk."
+    },
+    {
+      "id": "deeds-transfer-fee-exactly-r1m-falls-in-the-lower-band",
+      "fn": "steppedFee",
+      "args": [
+        {
+          "valueCents": 100000000,
+          "rows": "$deedsTransferRows"
+        }
+      ],
+      "pick": "feeCents",
+      "expect": 154600,
+      "tol": 0,
+      "unit": "cents",
+      "source": "deeds.gov.za schedule of fees effective 1 April 2026 (Deeds Registries Act 47 of 1937, s9(9)): transfer of property \"exceeds R1 000 000 but does not exceed R2 000 000: R1 738\"; \"exceeds R800 000 but does not exceed R1 000 000: R1 546\"; lodgement fee R52 per deed. \"exceeds R800 000 but does not exceed R1 000 000: R1 546\" - R1 000 000 does not exceed R1 000 000.",
+      "note": "Boundary belongs to the lower band, as the schedule's own wording says."
+    },
+    {
+      "id": "deeds-bond-fee-r1-35m",
+      "fn": "steppedFee",
+      "args": [
+        {
+          "valueCents": 135000000,
+          "rows": "$deedsBondRows"
+        }
+      ],
+      "pick": "feeCents",
+      "expect": 173800,
+      "tol": 0,
+      "unit": "cents",
+      "source": "deeds.gov.za schedule of fees effective 1 April 2026 (Deeds Registries Act 47 of 1937, s9(9)): transfer of property \"exceeds R1 000 000 but does not exceed R2 000 000: R1 738\"; \"exceeds R800 000 but does not exceed R1 000 000: R1 546\"; lodgement fee R52 per deed. The bond schedule shares the R1m - R2m band of R1 738.",
+      "note": "Banded on the capital amount of the bond, not the price."
+    },
+    {
+      "id": "lssa-guideline-r1-5m-excl-vat",
+      "fn": "blockFee",
+      "args": [
+        {
+          "valueCents": 150000000,
+          "rows": "$lssaRows",
+          "vatRate": 0.15
+        }
+      ],
+      "pick": "exclVatCents",
+      "expect": 3263500,
+      "tol": 0,
+      "unit": "cents",
+      "source": "LSSA Guideline of Fees Column B from 1 July 2026 as reproduced by Tech4Law, verbatim: \"R6,875 + R1,100 per R50,000 (or part) above R100,000\"; \"R15,675 + R2,120 per R100,000 (or part) above R500,000\"; \"R26,275 + R2,120 per R200,000 (or part) above R1m\"; excluding VAT at the Budget 2026 Tax Guide standard rate of 15%. Hand: R1 500 000 is R500 000 above R1m = 2.5 blocks of R200 000, \"or part\" makes it 3; 26 275 + 3 x 2 120 = R32 635.",
+      "note": "The ceiling is the fee; the linear rate column would give 26 275 + 0.0106 x 500 000 = 31 575, which is wrong by a part-block."
+    },
+    {
+      "id": "lssa-guideline-r1-5m-incl-vat",
+      "fn": "blockFee",
+      "args": [
+        {
+          "valueCents": 150000000,
+          "rows": "$lssaRows",
+          "vatRate": 0.15
+        }
+      ],
+      "pick": "inclVatCents",
+      "expect": 3753025,
+      "tol": 0,
+      "unit": "cents",
+      "source": "LSSA Guideline of Fees Column B from 1 July 2026 as reproduced by Tech4Law, verbatim: \"R6,875 + R1,100 per R50,000 (or part) above R100,000\"; \"R15,675 + R2,120 per R100,000 (or part) above R500,000\"; \"R26,275 + R2,120 per R200,000 (or part) above R1m\"; excluding VAT at the Budget 2026 Tax Guide standard rate of 15%. 32 635 x 1.15 = 37 530.25.",
+      "note": "VAT on the attorney's fee is a cost an individual cannot recover."
+    },
+    {
+      "id": "lssa-guideline-r1-5m-blocks",
+      "fn": "blockFee",
+      "args": [
+        {
+          "valueCents": 150000000,
+          "rows": "$lssaRows",
+          "vatRate": 0.15
+        }
+      ],
+      "pick": "blocks",
+      "expect": 3,
+      "tol": 0,
+      "unit": "count",
+      "source": "LSSA Guideline of Fees Column B from 1 July 2026 as reproduced by Tech4Law, verbatim: \"R6,875 + R1,100 per R50,000 (or part) above R100,000\"; \"R15,675 + R2,120 per R100,000 (or part) above R500,000\"; \"R26,275 + R2,120 per R200,000 (or part) above R1m\"; excluding VAT at the Budget 2026 Tax Guide standard rate of 15%. ceil(500 000 / 200 000) = 3.",
+      "note": "Blocks or part thereof."
+    },
+    {
+      "id": "lssa-guideline-r1-35m",
+      "fn": "blockFee",
+      "args": [
+        {
+          "valueCents": 135000000,
+          "rows": "$lssaRows",
+          "vatRate": 0.15
+        }
+      ],
+      "pick": "exclVatCents",
+      "expect": 3051500,
+      "tol": 0,
+      "unit": "cents",
+      "source": "LSSA Guideline of Fees Column B from 1 July 2026 as reproduced by Tech4Law, verbatim: \"R6,875 + R1,100 per R50,000 (or part) above R100,000\"; \"R15,675 + R2,120 per R100,000 (or part) above R500,000\"; \"R26,275 + R2,120 per R200,000 (or part) above R1m\"; excluding VAT at the Budget 2026 Tax Guide standard rate of 15%. Hand: R350 000 above R1m = ceil(1.75) = 2 blocks; 26 275 + 2 x 2 120 = R30 515.",
+      "note": "The bond attorney's fee on a R1.35m bond, same Column B."
+    },
+    {
+      "id": "lssa-guideline-exactly-r100k-is-the-minimum",
+      "fn": "blockFee",
+      "args": [
+        {
+          "valueCents": 10000000,
+          "rows": "$lssaRows",
+          "vatRate": 0.15
+        }
+      ],
+      "pick": "exclVatCents",
+      "expect": 687500,
+      "tol": 0,
+      "unit": "cents",
+      "source": "LSSA Guideline of Fees Column B from 1 July 2026 as reproduced by Tech4Law, verbatim: \"R6,875 + R1,100 per R50,000 (or part) above R100,000\"; \"R15,675 + R2,120 per R100,000 (or part) above R500,000\"; \"R26,275 + R2,120 per R200,000 (or part) above R1m\"; excluding VAT at the Budget 2026 Tax Guide standard rate of 15%. Row 0 is the minimum fee of R6 875 up to and including R100 000.",
+      "note": "Zero blocks on the first row."
+    },
+    {
+      "id": "lssa-guideline-exactly-r500k-chains",
+      "fn": "blockFee",
+      "args": [
+        {
+          "valueCents": 50000000,
+          "rows": "$lssaRows",
+          "vatRate": 0.15
+        }
+      ],
+      "pick": "exclVatCents",
+      "expect": 1567500,
+      "tol": 0,
+      "unit": "cents",
+      "source": "LSSA Guideline of Fees Column B from 1 July 2026 as reproduced by Tech4Law, verbatim: \"R6,875 + R1,100 per R50,000 (or part) above R100,000\"; \"R15,675 + R2,120 per R100,000 (or part) above R500,000\"; \"R26,275 + R2,120 per R200,000 (or part) above R1m\"; excluding VAT at the Budget 2026 Tax Guide standard rate of 15%. Chain check in the research note: 6 875 + 8 x 1 100 = 15 675, which is the next row's base.",
+      "note": "R500 000 falls in the R100k - R500k row and reproduces the next row's starting fee exactly."
+    },
+    {
+      "id": "nca-initiation-fee-r1-35m-with-vat",
+      "fn": "bondInitiationFee",
+      "args": [
+        {
+          "bondPrincipalCents": 135000000,
+          "nca": "$nca",
+          "vatRate": 0.15,
+          "vatOnFee": true
+        }
+      ],
+      "pick": "inclVatCents",
+      "expect": 603750,
+      "tol": 0,
+      "unit": "cents",
+      "source": "NCA Regulations GN 1080, GG 39379 (6 Nov 2015), Reg 42(2) Table B, mortgage agreements: \"R1 100 per credit agreement, plus 10 % of the amount in excess of R10 000 ... But never to exceed R5 250\"; VAT 15% per the Budget 2026 Tax Guide, applied only because the switch says so (the regulation is silent on VAT). Hand: 1 100 + 0.1 x (1 350 000 - 10 000) = 135 100, capped at 5 250; x 1.15 = 6 037.50.",
+      "note": "Capped for any bond above R51 500, i.e. every bond this calculator will see; the VAT switch is the unverified part."
+    },
+    {
+      "id": "nca-initiation-fee-r1-35m-without-vat",
+      "fn": "bondInitiationFee",
+      "args": [
+        {
+          "bondPrincipalCents": 135000000,
+          "nca": "$nca",
+          "vatRate": 0.15,
+          "vatOnFee": false
+        }
+      ],
+      "pick": "inclVatCents",
+      "expect": 525000,
+      "tol": 0,
+      "unit": "cents",
+      "source": "NCA Regulations GN 1080, GG 39379 (6 Nov 2015), Reg 42(2) Table B, mortgage agreements: \"R1 100 per credit agreement, plus 10 % of the amount in excess of R10 000 ... But never to exceed R5 250\"; VAT 15% per the Budget 2026 Tax Guide, applied only because the switch says so (the regulation is silent on VAT). The cap alone: R5 250.",
+      "note": "The other reading of the silent regulation."
+    },
+    {
+      "id": "nca-initiation-fee-r1-35m-capped-out",
+      "fn": "bondInitiationFee",
+      "args": [
+        {
+          "bondPrincipalCents": 135000000,
+          "nca": "$nca",
+          "vatRate": 0.15,
+          "vatOnFee": true
+        }
+      ],
+      "pick": "cappedOut",
+      "expect": true,
+      "tol": 0,
+      "unit": "boolean",
+      "source": "NCA Regulations GN 1080, GG 39379 (6 Nov 2015), Reg 42(2) Table B, mortgage agreements: \"R1 100 per credit agreement, plus 10 % of the amount in excess of R10 000 ... But never to exceed R5 250\"; VAT 15% per the Budget 2026 Tax Guide, applied only because the switch says so (the regulation is silent on VAT).",
+      "note": "The formula exceeded the cap, so the cap is the fee."
+    },
+    {
+      "id": "nca-initiation-fee-r30k-below-the-cap",
+      "fn": "bondInitiationFee",
+      "args": [
+        {
+          "bondPrincipalCents": 3000000,
+          "nca": "$nca",
+          "vatRate": 0.15,
+          "vatOnFee": false
+        }
+      ],
+      "pick": "exclVatCents",
+      "expect": 310000,
+      "tol": 0,
+      "unit": "cents",
+      "source": "NCA Regulations GN 1080, GG 39379 (6 Nov 2015), Reg 42(2) Table B, mortgage agreements: \"R1 100 per credit agreement, plus 10 % of the amount in excess of R10 000 ... But never to exceed R5 250\"; VAT 15% per the Budget 2026 Tax Guide, applied only because the switch says so (the regulation is silent on VAT). Hand: 1 100 + 0.1 x (30 000 - 10 000) = R3 100.",
+      "note": "Pins the formula below the cap."
+    },
+    {
+      "id": "transaction-costs-transfer-side",
+      "fn": "transactionCosts",
+      "args": [
+        {
+          "priceCents": 150000000,
+          "bondPrincipalCents": 135000000,
+          "sundriesCents": 500000,
+          "vatOnInitiationFee": true,
+          "propertyTaxData": "$propertyTaxData"
+        }
+      ],
+      "pick": "transferCostsCents",
+      "expect": 4432025,
+      "tol": 0,
+      "unit": "cents",
+      "source": "LSSA Guideline of Fees Column B from 1 July 2026 as reproduced by Tech4Law, verbatim: \"R6,875 + R1,100 per R50,000 (or part) above R100,000\"; \"R15,675 + R2,120 per R100,000 (or part) above R500,000\"; \"R26,275 + R2,120 per R200,000 (or part) above R1m\"; excluding VAT at the Budget 2026 Tax Guide standard rate of 15%. deeds.gov.za schedule of fees effective 1 April 2026 (Deeds Registries Act 47 of 1937, s9(9)): transfer of property \"exceeds R1 000 000 but does not exceed R2 000 000: R1 738\"; \"exceeds R800 000 but does not exceed R1 000 000: R1 546\"; lodgement fee R52 per deed. Hand: attorney 37 530.25 + deeds 1 738 + lodgement 52 + sundries 5 000 = R44 320.25.",
+      "note": "Transfer duty is NOT in this figure; acquisitionCosts adds it."
+    },
+    {
+      "id": "transaction-costs-bond-side",
+      "fn": "transactionCosts",
+      "args": [
+        {
+          "priceCents": 150000000,
+          "bondPrincipalCents": 135000000,
+          "sundriesCents": 500000,
+          "vatOnInitiationFee": true,
+          "propertyTaxData": "$propertyTaxData"
+        }
+      ],
+      "pick": "bondCostsCents",
+      "expect": 4291975,
+      "tol": 0,
+      "unit": "cents",
+      "source": "LSSA Guideline of Fees Column B from 1 July 2026 as reproduced by Tech4Law, verbatim: \"R6,875 + R1,100 per R50,000 (or part) above R100,000\"; \"R15,675 + R2,120 per R100,000 (or part) above R500,000\"; \"R26,275 + R2,120 per R200,000 (or part) above R1m\"; excluding VAT at the Budget 2026 Tax Guide standard rate of 15%. deeds.gov.za schedule of fees effective 1 April 2026 (Deeds Registries Act 47 of 1937, s9(9)): transfer of property \"exceeds R1 000 000 but does not exceed R2 000 000: R1 738\"; \"exceeds R800 000 but does not exceed R1 000 000: R1 546\"; lodgement fee R52 per deed. NCA Regulations GN 1080, GG 39379 (6 Nov 2015), Reg 42(2) Table B, mortgage agreements: \"R1 100 per credit agreement, plus 10 % of the amount in excess of R10 000 ... But never to exceed R5 250\"; VAT 15% per the Budget 2026 Tax Guide, applied only because the switch says so (the regulation is silent on VAT). Hand: bond attorney 30 515 x 1.15 = 35 092.25 + deeds bond fee 1 738 + lodgement 52 + initiation 6 037.50 = R42 919.75.",
+      "note": "The bond costs are finance costs: in the cash at purchase, out of the base cost."
+    },
+    {
+      "id": "transaction-costs-cash-purchase-has-no-bond-costs",
+      "fn": "transactionCosts",
+      "args": [
+        {
+          "priceCents": 150000000,
+          "bondPrincipalCents": 0,
+          "sundriesCents": 0,
+          "propertyTaxData": "$propertyTaxData"
+        }
+      ],
+      "pick": "bondCostsCents",
+      "expect": 0,
+      "tol": 0,
+      "unit": "cents",
+      "source": "Construction: no bond, no bond attorney, no bond registration, no initiation fee.",
+      "note": "The VAT switch is not even consulted when there is no bond."
+    },
+    {
+      "id": "acquisition-cash-at-purchase",
+      "fn": "acquisitionCosts",
+      "args": [
+        {
+          "priceCents": 150000000,
+          "depositCents": 15000000,
+          "purchaseType": "transfer_duty",
+          "transferCostsCents": 3000000,
+          "bondCostsCents": 2500000,
+          "brackets": "$transferDutyBrackets"
+        }
+      ],
+      "pick": "cashAtPurchaseCents",
+      "expect": 21370000,
+      "tol": 0,
+      "unit": "cents",
+      "source": "SARS transfer duty page, \"2027 (With effect from 1 April 2026) - No changes from last year\", rows verbatim: \"1 - 1 210 000: 0%; 1 210 001 - 1 663 800: 3% of the value above R1 210 000; 1 663 801 - 2 329 300: R13 614 + 6% above R1 663 800; 2 329 301 - 2 994 800: R53 544 + 8% above R2 329 300; 2 994 801 - 13 310 000: R106 784 + 11% above R2 994 800; 13 310 001 and above: R1 241 456 + 13% above R13 310 000\". Hand: duty on R1 500 000 = 0.03 x (1 500 000 - 1 210 000) = R8 700; cash = 150 000 + 8 700 + 30 000 + 25 000 = R213 700.",
+      "note": "Deposit + duty + transfer costs + bond costs."
+    },
+    {
+      "id": "acquisition-base-cost-excludes-bond-costs",
+      "fn": "acquisitionCosts",
+      "args": [
+        {
+          "priceCents": 150000000,
+          "depositCents": 15000000,
+          "purchaseType": "transfer_duty",
+          "transferCostsCents": 3000000,
+          "bondCostsCents": 2500000,
+          "brackets": "$transferDutyBrackets"
+        }
+      ],
+      "pick": "baseCostCents",
+      "expect": 153870000,
+      "tol": 0,
+      "unit": "cents",
+      "source": "Budget 2026 Tax Guide: 40% inclusion rate for individuals (cgt.inclusionRateIndividual), annual exclusion R50 000 (cgt.annualExclusion, inferred; SARS rates guide Issue 18 still prints R40 000). Base cost per SARS Tax on Rental Income page: improvements go to base cost. Hand: 1 500 000 + 8 700 + 30 000 = R1 538 700; the R25 000 of bond costs is a cost of borrowing, not of the asset.",
+      "note": "Bond costs excluded from base cost by design."
+    },
+    {
+      "id": "acquisition-bond-principal-and-ltv",
+      "fn": "acquisitionCosts",
+      "args": [
+        {
+          "priceCents": 150000000,
+          "depositCents": 15000000,
+          "purchaseType": "transfer_duty",
+          "transferCostsCents": 3000000,
+          "bondCostsCents": 2500000,
+          "brackets": "$transferDutyBrackets"
+        }
+      ],
+      "pick": "loanToValue",
+      "expect": 0.9,
+      "tol": 1e-15,
+      "unit": "fraction",
+      "source": "Construction: (1 500 000 - 150 000) / 1 500 000 = 0.9.",
+      "note": "Loan-to-value stamped on the output."
+    },
+    {
+      "id": "acquisition-refuses-bond-costs-on-a-cash-purchase",
+      "fn": "acquisitionCosts",
+      "args": [
+        {
+          "priceCents": 150000000,
+          "depositCents": 150000000,
+          "purchaseType": "transfer_duty",
+          "transferCostsCents": 3000000,
+          "bondCostsCents": 2500000,
+          "brackets": "$transferDutyBrackets"
+        }
+      ],
+      "throws": "PropertyRefusal",
+      "reasonMatch": "cash purchase",
+      "source": "Design: a cash buyer must not be charged for a bond they do not have.",
+      "note": "Refused rather than silently zeroed."
+    },
+    {
+      "id": "sale-cgt-flat-45",
+      "fn": "saleCgt",
+      "args": [
+        {
+          "proceedsCents": 300000000,
+          "sellingCostsCents": 15000000,
+          "baseCostCents": 200000000,
+          "exclusionShare": 1,
+          "primaryResidence": false,
+          "taxpayer": {
+            "basis": "flat",
+            "rate": 0.45
+          },
+          "taxData": "$taxData",
+          "propertyTaxData": "$propertyTaxData"
+        }
+      ],
+      "pick": "taxCents",
+      "expect": 14400000,
+      "tol": 0,
+      "unit": "cents",
+      "source": "Budget 2026 Tax Guide: 40% inclusion rate for individuals (cgt.inclusionRateIndividual), annual exclusion R50 000 (cgt.annualExclusion, inferred; SARS rates guide Issue 18 still prints R40 000). Base cost per SARS Tax on Rental Income page: improvements go to base cost. Hand: gain = 3 000 000 - 150 000 - 2 000 000 = 850 000; less R50 000 exclusion = 800 000; x 0.40 = 320 000 included; x 0.45 = R144 000.",
+      "note": "Inclusion x rate, never a flat 18%."
+    },
+    {
+      "id": "sale-cgt-flat-45-effective-rate-on-gain",
+      "fn": "saleCgt",
+      "args": [
+        {
+          "proceedsCents": 300000000,
+          "sellingCostsCents": 15000000,
+          "baseCostCents": 200000000,
+          "exclusionShare": 1,
+          "primaryResidence": false,
+          "taxpayer": {
+            "basis": "flat",
+            "rate": 0.45
+          },
+          "taxData": "$taxData",
+          "propertyTaxData": "$propertyTaxData"
+        }
+      ],
+      "pick": "effectiveRateOnGain",
+      "expect": 0.16941176470588235,
+      "tol": 1e-12,
+      "unit": "fraction of the gain",
+      "source": "Budget 2026 Tax Guide: 40% inclusion rate for individuals (cgt.inclusionRateIndividual), annual exclusion R50 000 (cgt.annualExclusion, inferred; SARS rates guide Issue 18 still prints R40 000). Base cost per SARS Tax on Rental Income page: improvements go to base cost. 144 000 / 850 000 = 0.169411...",
+      "note": "Below the 18% headline because of the exclusion."
+    },
+    {
+      "id": "sale-cgt-tables-crosses-two-brackets",
+      "fn": "saleCgt",
+      "args": [
+        {
+          "proceedsCents": 300000000,
+          "sellingCostsCents": 15000000,
+          "baseCostCents": 200000000,
+          "exclusionShare": 1,
+          "primaryResidence": false,
+          "taxpayer": {
+            "basis": "tables",
+            "taxableIncome": 600000,
+            "age": 40
+          },
+          "taxData": "$taxData",
+          "propertyTaxData": "$propertyTaxData"
+        }
+      ],
+      "pick": "taxCents",
+      "expect": 12258600,
+      "tol": 0,
+      "unit": "cents",
+      "source": "SARS rates of tax for individuals 2026/27: 530 201 - 695 800: R125 599 + 36%; 695 801 - 887 000: R185 215 + 39%; 887 001 - 1 878 600: R259 783 + 41%. Rebates cancel in the difference because both incomes are above the threshold. Hand: tax(920 000) - tax(600 000) = 0.36 x 95 800 + 0.39 x 191 200 + 0.41 x 33 000 = 34 488 + 74 568 + 13 530 = R122 586.",
+      "note": "Pins that the flat-marginal shortcut 0.45 x 320 000 = 144 000 overstates by R21 414: the included gain is taxed at a blend of 36%, 39% and 41%."
+    },
+    {
+      "id": "sale-cgt-no-exclusion-share",
+      "fn": "saleCgt",
+      "args": [
+        {
+          "proceedsCents": 300000000,
+          "sellingCostsCents": 15000000,
+          "baseCostCents": 200000000,
+          "exclusionShare": 0,
+          "primaryResidence": false,
+          "taxpayer": {
+            "basis": "flat",
+            "rate": 0.45
+          },
+          "taxData": "$taxData",
+          "propertyTaxData": "$propertyTaxData"
+        }
+      ],
+      "pick": "taxCents",
+      "expect": 15300000,
+      "tol": 0,
+      "unit": "cents",
+      "source": "Budget 2026 Tax Guide: 40% inclusion rate for individuals (cgt.inclusionRateIndividual), annual exclusion R50 000 (cgt.annualExclusion, inferred; SARS rates guide Issue 18 still prints R40 000). Base cost per SARS Tax on Rental Income page: improvements go to base cost. Hand: 850 000 x 0.40 = 340 000 x 0.45 = R153 000.",
+      "note": "Share 0 errs against the taxable leg: the exclusion is assumed used elsewhere."
+    },
+    {
+      "id": "sale-cgt-indexed-tables-cpi-factor-2",
+      "fn": "saleCgt",
+      "args": [
+        {
+          "proceedsCents": 300000000,
+          "sellingCostsCents": 15000000,
+          "baseCostCents": 200000000,
+          "exclusionShare": 1,
+          "primaryResidence": false,
+          "taxpayer": {
+            "basis": "tables",
+            "taxableIncome": 600000,
+            "age": 40
+          },
+          "taxData": "$taxData",
+          "propertyTaxData": "$propertyTaxData",
+          "cpiFactor": 2
+        }
+      ],
+      "pick": "taxCents",
+      "expect": 11125200,
+      "tol": 0,
+      "unit": "cents",
+      "source": "SARS rates of tax for individuals 2026/27: 530 201 - 695 800: R125 599 + 36%; 695 801 - 887 000: R185 215 + 39%; 887 001 - 1 878 600: R259 783 + 41%. Rebates cancel in the difference because both incomes are above the threshold. Under the indexed convention the R50 000 exclusion is R100 000 nominal at cpiFactor 2: net gain 750 000, included 300 000 nominal = 150 000 in today's money; tax(750 000) - tax(600 000) = 0.36 x 95 800 + 0.39 x 54 200 = 34 488 + 21 138 = 55 626, reinflated x 2 = R111 252.",
+      "note": "Deflate the taxable amount, tax on today's table, reinflate the tax - never mix the exemption in today's money against a nominal gain."
+    },
+    {
+      "id": "sale-cgt-capital-loss-pays-nothing",
+      "fn": "saleCgt",
+      "args": [
+        {
+          "proceedsCents": 90000000,
+          "sellingCostsCents": 0,
+          "baseCostCents": 100000000,
+          "exclusionShare": 1,
+          "primaryResidence": false,
+          "taxpayer": {
+            "basis": "flat",
+            "rate": 0.45
+          },
+          "taxData": "$taxData",
+          "propertyTaxData": "$propertyTaxData"
+        }
+      ],
+      "pick": "assessedCapitalLossCents",
+      "expect": 5000000,
+      "tol": 0,
+      "unit": "cents",
+      "source": "Budget 2026 Tax Guide: 40% inclusion rate for individuals (cgt.inclusionRateIndividual), annual exclusion R50 000 (cgt.annualExclusion, inferred; SARS rates guide Issue 18 still prints R40 000). Base cost per SARS Tax on Rental Income page: improvements go to base cost. Budget 2026 Tax Guide: the annual exclusion applies to \"capital gain, or capital loss\"; loss 100 000 less 50 000 = R50 000 assessed capital loss.",
+      "note": "taxCents is 0 and nothing is refunded; the loss carries forward against future gains only."
+    },
+    {
+      "id": "sale-cgt-refuses-a-primary-residence",
+      "fn": "saleCgt",
+      "args": [
+        {
+          "proceedsCents": 300000000,
+          "sellingCostsCents": 15000000,
+          "baseCostCents": 200000000,
+          "exclusionShare": 1,
+          "primaryResidence": true,
+          "taxpayer": {
+            "basis": "flat",
+            "rate": 0.45
+          },
+          "taxData": "$taxData",
+          "propertyTaxData": "$propertyTaxData"
+        }
+      ],
+      "throws": "PropertyRefusal",
+      "reasonMatch": "sibling",
+      "source": "Research record cgt.primaryResidenceGainExclusion: \"it exists here only so the calculator can refuse correctly if a user tries to apply it\"; critique mustRefuse: owner-occupied buy-vs-rent belongs to the sibling project.",
+      "note": "The R3m gain exclusion is named in the refusal and applied nowhere."
+    },
+    {
+      "id": "s20a-three-of-five-met-in-year-4",
+      "fn": "s20aTriggered",
+      "args": [
+        {
+          "lossYearFlags": [
+            true,
+            true,
+            false,
+            true
+          ],
+          "lossYearsRequired": 3,
+          "lossWindowYears": 5
+        }
+      ],
+      "pick": "triggered",
+      "expect": true,
+      "tol": 0,
+      "unit": "boolean",
+      "source": "ITA s20A(2)(a) as quoted in the SARS ring-fencing guide: \"incurred an assessed loss in at least three years of assessment\" in \"the five year period ending on the last day of that year of assessment\". Years 1, 2 and 4 are losses: three of four.",
+      "note": "A profit year (3) delays the trigger by a year, as the research note says."
+    },
+    {
+      "id": "s20a-two-losses-do-not-trigger",
+      "fn": "s20aTriggered",
+      "args": [
+        {
+          "lossYearFlags": [
+            true,
+            true
+          ],
+          "lossYearsRequired": 3,
+          "lossWindowYears": 5
+        }
+      ],
+      "pick": "triggered",
+      "expect": false,
+      "tol": 0,
+      "unit": "boolean",
+      "source": "Same clause: two loss years are fewer than three.",
+      "note": "The earliest possible trigger is the third loss year, so years 1 and 2 are offset."
+    },
+    {
+      "id": "s20a-window-slides",
+      "fn": "s20aTriggered",
+      "args": [
+        {
+          "lossYearFlags": [
+            true,
+            true,
+            true,
+            false,
+            false,
+            false
+          ],
+          "lossYearsRequired": 3,
+          "lossWindowYears": 5
+        }
+      ],
+      "pick": "lossYearsInWindow",
+      "expect": 2,
+      "tol": 0,
+      "unit": "count",
+      "source": "Research s20a.lossWindowYears: \"The five year period includes the current and four previous years of assessment.\" Years 2-6 hold losses in years 2 and 3 only.",
+      "note": "Year 1's loss has left the window, so the count is 2 and the trigger is off again."
+    },
+    {
+      "id": "buy-to-let-cash-year1-tax",
+      "fn": "buyToLet",
+      "args": [
+        {
+          "priceCents": 100000000,
+          "depositCents": 100000000,
+          "purchaseType": "transfer_duty",
+          "transferCostsCents": 0,
+          "bondCostsCents": 0,
+          "bond": null,
+          "serviceFeeMonthlyCents": 0,
+          "rent": {
+            "monthlyCents": 1000000,
+            "escalation": 0,
+            "vacancyFraction": 0
+          },
+          "costs": {
+            "maintenanceFractionOfRent": 0,
+            "managementFractionOfRent": 0,
+            "vatOnManagement": false,
+            "leviesMonthlyCents": 200000,
+            "ratesMonthlyCents": 0,
+            "insuranceMonthlyCents": 0,
+            "escalation": 0
+          },
+          "growth": {
+            "value": 0,
+            "basis": "effective",
+            "compoundsPerYear": 1
+          },
+          "holdYears": 1,
+          "sale": {
+            "agentCommissionFraction": 0,
+            "vatOnCommission": false,
+            "otherSellingCostsCents": 0
+          },
+          "lossTreatment": "offset",
+          "allowances": {
+            "cgtExclusionShare": 0
+          },
+          "taxpayer": {
+            "basis": "flat",
+            "rate": 0.45
+          },
+          "settlement": "in_year",
+          "inflation": 0.045,
+          "taxData": "$taxData",
+          "propertyTaxData": "$propertyTaxData"
+        }
+      ],
+      "pick": "years.0.taxAssessedCents",
+      "expect": 4320000,
+      "tol": 0,
+      "unit": "cents",
+      "source": "Design worked example (cash purchase, one year): rent 12 x 10 000 = 120 000, levies 12 x 2 000 = 24 000, taxable 96 000 x 0.45 = R43 200. No duty: R1 000 000 is inside the SARS 0% band (to R1 210 000).",
+      "note": "Flat basis, no interest, no vacancy: the arithmetic is one line."
+    },
+    {
+      "id": "buy-to-let-cash-year1-cash-after-tax",
+      "fn": "buyToLet",
+      "args": [
+        {
+          "priceCents": 100000000,
+          "depositCents": 100000000,
+          "purchaseType": "transfer_duty",
+          "transferCostsCents": 0,
+          "bondCostsCents": 0,
+          "bond": null,
+          "serviceFeeMonthlyCents": 0,
+          "rent": {
+            "monthlyCents": 1000000,
+            "escalation": 0,
+            "vacancyFraction": 0
+          },
+          "costs": {
+            "maintenanceFractionOfRent": 0,
+            "managementFractionOfRent": 0,
+            "vatOnManagement": false,
+            "leviesMonthlyCents": 200000,
+            "ratesMonthlyCents": 0,
+            "insuranceMonthlyCents": 0,
+            "escalation": 0
+          },
+          "growth": {
+            "value": 0,
+            "basis": "effective",
+            "compoundsPerYear": 1
+          },
+          "holdYears": 1,
+          "sale": {
+            "agentCommissionFraction": 0,
+            "vatOnCommission": false,
+            "otherSellingCostsCents": 0
+          },
+          "lossTreatment": "offset",
+          "allowances": {
+            "cgtExclusionShare": 0
+          },
+          "taxpayer": {
+            "basis": "flat",
+            "rate": 0.45
+          },
+          "settlement": "in_year",
+          "inflation": 0.045,
+          "taxData": "$taxData",
+          "propertyTaxData": "$propertyTaxData"
+        }
+      ],
+      "pick": "years.0.cashAfterTaxCents",
+      "expect": 5280000,
+      "tol": 0,
+      "unit": "cents",
+      "source": "Design worked example: 120 000 - 24 000 - 43 200 = R52 800.",
+      "note": "Tax settles in-year at month 12."
+    },
+    {
+      "id": "buy-to-let-cash-annual-flow-year1",
+      "fn": "buyToLet",
+      "args": [
+        {
+          "priceCents": 100000000,
+          "depositCents": 100000000,
+          "purchaseType": "transfer_duty",
+          "transferCostsCents": 0,
+          "bondCostsCents": 0,
+          "bond": null,
+          "serviceFeeMonthlyCents": 0,
+          "rent": {
+            "monthlyCents": 1000000,
+            "escalation": 0,
+            "vacancyFraction": 0
+          },
+          "costs": {
+            "maintenanceFractionOfRent": 0,
+            "managementFractionOfRent": 0,
+            "vatOnManagement": false,
+            "leviesMonthlyCents": 200000,
+            "ratesMonthlyCents": 0,
+            "insuranceMonthlyCents": 0,
+            "escalation": 0
+          },
+          "growth": {
+            "value": 0,
+            "basis": "effective",
+            "compoundsPerYear": 1
+          },
+          "holdYears": 1,
+          "sale": {
+            "agentCommissionFraction": 0,
+            "vatOnCommission": false,
+            "otherSellingCostsCents": 0
+          },
+          "lossTreatment": "offset",
+          "allowances": {
+            "cgtExclusionShare": 0
+          },
+          "taxpayer": {
+            "basis": "flat",
+            "rate": 0.45
+          },
+          "settlement": "in_year",
+          "inflation": 0.045,
+          "taxData": "$taxData",
+          "propertyTaxData": "$propertyTaxData"
+        }
+      ],
+      "pick": "investorCashflows.annualCents.1",
+      "expect": 105280000,
+      "tol": 0,
+      "unit": "cents",
+      "source": "Design worked example: 52 800 + net proceeds 1 000 000 (growth 0, commission 0, gain 0 so CGT 0) = R1 052 800.",
+      "note": "Index 0 is -cash at purchase; the final index carries the sale."
+    },
+    {
+      "id": "buy-to-let-cash-terminal-todays-money",
+      "fn": "buyToLet",
+      "args": [
+        {
+          "priceCents": 100000000,
+          "depositCents": 100000000,
+          "purchaseType": "transfer_duty",
+          "transferCostsCents": 0,
+          "bondCostsCents": 0,
+          "bond": null,
+          "serviceFeeMonthlyCents": 0,
+          "rent": {
+            "monthlyCents": 1000000,
+            "escalation": 0,
+            "vacancyFraction": 0
+          },
+          "costs": {
+            "maintenanceFractionOfRent": 0,
+            "managementFractionOfRent": 0,
+            "vatOnManagement": false,
+            "leviesMonthlyCents": 200000,
+            "ratesMonthlyCents": 0,
+            "insuranceMonthlyCents": 0,
+            "escalation": 0
+          },
+          "growth": {
+            "value": 0,
+            "basis": "effective",
+            "compoundsPerYear": 1
+          },
+          "holdYears": 1,
+          "sale": {
+            "agentCommissionFraction": 0,
+            "vatOnCommission": false,
+            "otherSellingCostsCents": 0
+          },
+          "lossTreatment": "offset",
+          "allowances": {
+            "cgtExclusionShare": 0
+          },
+          "taxpayer": {
+            "basis": "flat",
+            "rate": 0.45
+          },
+          "settlement": "in_year",
+          "inflation": 0.045,
+          "taxData": "$taxData",
+          "propertyTaxData": "$propertyTaxData"
+        }
+      ],
+      "pick": "terminalEquity.todaysMoneyCents",
+      "expect": 95693780,
+      "tol": 0,
+      "unit": "cents",
+      "source": "Design worked example: 1 000 000 / 1.045 = 956 937.799 -> R956 937.80.",
+      "note": "Division by (1 + inflation), never subtraction."
+    },
+    {
+      "id": "buy-to-let-cash-irr-on-annual-flows",
+      "fn": "buyToLet",
+      "args": [
+        {
+          "priceCents": 100000000,
+          "depositCents": 100000000,
+          "purchaseType": "transfer_duty",
+          "transferCostsCents": 0,
+          "bondCostsCents": 0,
+          "bond": null,
+          "serviceFeeMonthlyCents": 0,
+          "rent": {
+            "monthlyCents": 1000000,
+            "escalation": 0,
+            "vacancyFraction": 0
+          },
+          "costs": {
+            "maintenanceFractionOfRent": 0,
+            "managementFractionOfRent": 0,
+            "vatOnManagement": false,
+            "leviesMonthlyCents": 200000,
+            "ratesMonthlyCents": 0,
+            "insuranceMonthlyCents": 0,
+            "escalation": 0
+          },
+          "growth": {
+            "value": 0,
+            "basis": "effective",
+            "compoundsPerYear": 1
+          },
+          "holdYears": 1,
+          "sale": {
+            "agentCommissionFraction": 0,
+            "vatOnCommission": false,
+            "otherSellingCostsCents": 0
+          },
+          "lossTreatment": "offset",
+          "allowances": {
+            "cgtExclusionShare": 0
+          },
+          "taxpayer": {
+            "basis": "flat",
+            "rate": 0.45
+          },
+          "settlement": "in_year",
+          "inflation": 0.045,
+          "taxData": "$taxData",
+          "propertyTaxData": "$propertyTaxData"
+        }
+      ],
+      "pick": "irrOnAnnualFlows.nominalAnnualEffective",
+      "expect": 0.0528,
+      "tol": 1e-9,
+      "unit": "rate per year",
+      "source": "Design worked example: the year-end flows [-1 000 000, 1 052 800] have the single root 5.28%.",
+      "note": "Display only; the headline IRR is on the MONTHLY flows and is higher because rent arrives through the year. The test file re-derives that one with its own bisection."
+    },
+    {
+      "id": "buy-to-let-cash-sale-cgt-is-zero",
+      "fn": "buyToLet",
+      "args": [
+        {
+          "priceCents": 100000000,
+          "depositCents": 100000000,
+          "purchaseType": "transfer_duty",
+          "transferCostsCents": 0,
+          "bondCostsCents": 0,
+          "bond": null,
+          "serviceFeeMonthlyCents": 0,
+          "rent": {
+            "monthlyCents": 1000000,
+            "escalation": 0,
+            "vacancyFraction": 0
+          },
+          "costs": {
+            "maintenanceFractionOfRent": 0,
+            "managementFractionOfRent": 0,
+            "vatOnManagement": false,
+            "leviesMonthlyCents": 200000,
+            "ratesMonthlyCents": 0,
+            "insuranceMonthlyCents": 0,
+            "escalation": 0
+          },
+          "growth": {
+            "value": 0,
+            "basis": "effective",
+            "compoundsPerYear": 1
+          },
+          "holdYears": 1,
+          "sale": {
+            "agentCommissionFraction": 0,
+            "vatOnCommission": false,
+            "otherSellingCostsCents": 0
+          },
+          "lossTreatment": "offset",
+          "allowances": {
+            "cgtExclusionShare": 0
+          },
+          "taxpayer": {
+            "basis": "flat",
+            "rate": 0.45
+          },
+          "settlement": "in_year",
+          "inflation": 0.045,
+          "taxData": "$taxData",
+          "propertyTaxData": "$propertyTaxData"
+        }
+      ],
+      "pick": "sale.cgt.taxCents",
+      "expect": 0,
+      "tol": 0,
+      "unit": "cents",
+      "source": "Construction: sale price = price, base cost = price, gain 0.",
+      "note": "No exclusion is needed to reach zero."
+    },
+    {
+      "id": "buy-to-let-geared-instalment",
+      "fn": "buyToLet",
+      "args": [
+        {
+          "priceCents": 100000000,
+          "depositCents": 20000000,
+          "purchaseType": "transfer_duty",
+          "transferCostsCents": 0,
+          "bondCostsCents": 0,
+          "bond": {
+            "annualRate": {
+              "value": 0.1,
+              "basis": "nominal",
+              "compoundsPerYear": 12
+            },
+            "termYears": 20
+          },
+          "serviceFeeMonthlyCents": 6000,
+          "rent": {
+            "monthlyCents": 1000000,
+            "escalation": 0,
+            "vacancyFraction": 0
+          },
+          "costs": {
+            "maintenanceFractionOfRent": 0,
+            "managementFractionOfRent": 0,
+            "vatOnManagement": false,
+            "leviesMonthlyCents": 200000,
+            "ratesMonthlyCents": 0,
+            "insuranceMonthlyCents": 0,
+            "escalation": 0
+          },
+          "growth": {
+            "value": 0,
+            "basis": "effective",
+            "compoundsPerYear": 1
+          },
+          "holdYears": 1,
+          "sale": {
+            "agentCommissionFraction": 0,
+            "vatOnCommission": false,
+            "otherSellingCostsCents": 0
+          },
+          "lossTreatment": "offset",
+          "allowances": {
+            "cgtExclusionShare": 0
+          },
+          "taxpayer": {
+            "basis": "flat",
+            "rate": 0.45
+          },
+          "settlement": "in_year",
+          "inflation": 0.045,
+          "taxData": "$taxData",
+          "propertyTaxData": "$propertyTaxData"
+        }
+      ],
+      "pick": "bond.instalmentCents",
+      "expect": 772017,
+      "tol": 0,
+      "unit": "cents",
+      "source": "Design worked example: R1m at 10% nominal monthly over 240 months is R9 650.22 (PMT = P x i / (1 - (1+i)^-n), i = 0.1/12); x 0.8 = R7 720.17.",
+      "note": "Half-up rounding to cents, the same instalment the debt calculators quote."
+    },
+    {
+      "id": "buy-to-let-geared-service-fee-year",
+      "fn": "buyToLet",
+      "args": [
+        {
+          "priceCents": 100000000,
+          "depositCents": 20000000,
+          "purchaseType": "transfer_duty",
+          "transferCostsCents": 0,
+          "bondCostsCents": 0,
+          "bond": {
+            "annualRate": {
+              "value": 0.1,
+              "basis": "nominal",
+              "compoundsPerYear": 12
+            },
+            "termYears": 20
+          },
+          "serviceFeeMonthlyCents": 6000,
+          "rent": {
+            "monthlyCents": 1000000,
+            "escalation": 0,
+            "vacancyFraction": 0
+          },
+          "costs": {
+            "maintenanceFractionOfRent": 0,
+            "managementFractionOfRent": 0,
+            "vatOnManagement": false,
+            "leviesMonthlyCents": 200000,
+            "ratesMonthlyCents": 0,
+            "insuranceMonthlyCents": 0,
+            "escalation": 0
+          },
+          "growth": {
+            "value": 0,
+            "basis": "effective",
+            "compoundsPerYear": 1
+          },
+          "holdYears": 1,
+          "sale": {
+            "agentCommissionFraction": 0,
+            "vatOnCommission": false,
+            "otherSellingCostsCents": 0
+          },
+          "lossTreatment": "offset",
+          "allowances": {
+            "cgtExclusionShare": 0
+          },
+          "taxpayer": {
+            "basis": "flat",
+            "rate": 0.45
+          },
+          "settlement": "in_year",
+          "inflation": 0.045,
+          "taxData": "$taxData",
+          "propertyTaxData": "$propertyTaxData"
+        }
+      ],
+      "pick": "years.0.serviceFeeCents",
+      "expect": 72000,
+      "tol": 0,
+      "unit": "cents",
+      "source": "Research nca.monthlyServiceFeeCap: \"R60 a month, so R720 a year on a bond\".",
+      "note": "Deductible, not escalated: it is a regulated cap, not a price."
+    },
+    {
+      "id": "buy-to-let-refuses-bond-above-nca-ceiling",
+      "fn": "buyToLet",
+      "args": [
+        {
+          "priceCents": 100000000,
+          "depositCents": 20000000,
+          "purchaseType": "transfer_duty",
+          "transferCostsCents": 0,
+          "bondCostsCents": 0,
+          "bond": {
+            "annualRate": {
+              "value": 0.1901,
+              "basis": "nominal",
+              "compoundsPerYear": 12
+            },
+            "termYears": 20
+          },
+          "serviceFeeMonthlyCents": 6000,
+          "rent": {
+            "monthlyCents": 1000000,
+            "escalation": 0,
+            "vacancyFraction": 0
+          },
+          "costs": {
+            "maintenanceFractionOfRent": 0,
+            "managementFractionOfRent": 0,
+            "vatOnManagement": false,
+            "leviesMonthlyCents": 200000,
+            "ratesMonthlyCents": 0,
+            "insuranceMonthlyCents": 0,
+            "escalation": 0
+          },
+          "growth": {
+            "value": 0,
+            "basis": "effective",
+            "compoundsPerYear": 1
+          },
+          "holdYears": 1,
+          "sale": {
+            "agentCommissionFraction": 0,
+            "vatOnCommission": false,
+            "otherSellingCostsCents": 0
+          },
+          "lossTreatment": "offset",
+          "allowances": {
+            "cgtExclusionShare": 0
+          },
+          "taxpayer": {
+            "basis": "flat",
+            "rate": 0.45
+          },
+          "settlement": "in_year",
+          "inflation": 0.045,
+          "taxData": "$taxData",
+          "propertyTaxData": "$propertyTaxData"
+        }
+      ],
+      "throws": "PropertyRefusal",
+      "reasonMatch": "NCA ceiling",
+      "source": "Research nca.mortgageMaxSpreadOverRepo: Reg 42(1) Table A \"RR + 12% per year\" with rates.repo 7.00% (SARB MPC July 2026) = 19.00%.",
+      "note": "19.01% is refused; 19.00% exactly is accepted (asserted in the test file)."
+    },
+    {
+      "id": "buy-to-let-refuses-a-bare-growth-rate",
+      "fn": "buyToLet",
+      "args": [
+        {
+          "priceCents": 100000000,
+          "depositCents": 100000000,
+          "purchaseType": "transfer_duty",
+          "transferCostsCents": 0,
+          "bondCostsCents": 0,
+          "bond": null,
+          "serviceFeeMonthlyCents": 0,
+          "rent": {
+            "monthlyCents": 1000000,
+            "escalation": 0,
+            "vacancyFraction": 0
+          },
+          "costs": {
+            "maintenanceFractionOfRent": 0,
+            "managementFractionOfRent": 0,
+            "vatOnManagement": false,
+            "leviesMonthlyCents": 200000,
+            "ratesMonthlyCents": 0,
+            "insuranceMonthlyCents": 0,
+            "escalation": 0
+          },
+          "growth": 0.05,
+          "holdYears": 1,
+          "sale": {
+            "agentCommissionFraction": 0,
+            "vatOnCommission": false,
+            "otherSellingCostsCents": 0
+          },
+          "lossTreatment": "offset",
+          "allowances": {
+            "cgtExclusionShare": 0
+          },
+          "taxpayer": {
+            "basis": "flat",
+            "rate": 0.45
+          },
+          "settlement": "in_year",
+          "inflation": 0.045,
+          "taxData": "$taxData",
+          "propertyTaxData": "$propertyTaxData"
+        }
+      ],
+      "throws": "PropertyRefusal",
+      "reasonMatch": "tagged annual rate",
+      "source": "House rule 3: an annual rate is never a bare number.",
+      "note": "The i/12 trap, designed out."
+    },
+    {
+      "id": "buy-to-let-refuses-primary-residence",
+      "fn": "buyToLet",
+      "args": [
+        {
+          "priceCents": 100000000,
+          "depositCents": 100000000,
+          "purchaseType": "transfer_duty",
+          "transferCostsCents": 0,
+          "bondCostsCents": 0,
+          "bond": null,
+          "serviceFeeMonthlyCents": 0,
+          "rent": {
+            "monthlyCents": 1000000,
+            "escalation": 0,
+            "vacancyFraction": 0
+          },
+          "costs": {
+            "maintenanceFractionOfRent": 0,
+            "managementFractionOfRent": 0,
+            "vatOnManagement": false,
+            "leviesMonthlyCents": 200000,
+            "ratesMonthlyCents": 0,
+            "insuranceMonthlyCents": 0,
+            "escalation": 0
+          },
+          "growth": {
+            "value": 0,
+            "basis": "effective",
+            "compoundsPerYear": 1
+          },
+          "holdYears": 1,
+          "sale": {
+            "agentCommissionFraction": 0,
+            "vatOnCommission": false,
+            "otherSellingCostsCents": 0
+          },
+          "lossTreatment": "offset",
+          "allowances": {
+            "cgtExclusionShare": 0
+          },
+          "taxpayer": {
+            "basis": "flat",
+            "rate": 0.45
+          },
+          "settlement": "in_year",
+          "inflation": 0.045,
+          "taxData": "$taxData",
+          "propertyTaxData": "$propertyTaxData",
+          "primaryResidence": true
+        }
+      ],
+      "throws": "PropertyRefusal",
+      "reasonMatch": "sibling",
+      "source": "Critique mustRefuse: owner-occupied buy-vs-rent in any form.",
+      "note": "Refused on the key's presence, whatever its value."
+    },
+    {
+      "id": "buy-to-let-refuses-ring-fencing-below-the-top-bracket",
+      "fn": "buyToLet",
+      "args": [
+        {
+          "priceCents": 100000000,
+          "depositCents": 20000000,
+          "purchaseType": "transfer_duty",
+          "transferCostsCents": 0,
+          "bondCostsCents": 0,
+          "bond": {
+            "annualRate": {
+              "value": 0.1,
+              "basis": "nominal",
+              "compoundsPerYear": 12
+            },
+            "termYears": 20
+          },
+          "serviceFeeMonthlyCents": 6000,
+          "rent": {
+            "monthlyCents": 1000000,
+            "escalation": 0,
+            "vacancyFraction": 0
+          },
+          "costs": {
+            "maintenanceFractionOfRent": 0,
+            "managementFractionOfRent": 0,
+            "vatOnManagement": false,
+            "leviesMonthlyCents": 200000,
+            "ratesMonthlyCents": 0,
+            "insuranceMonthlyCents": 0,
+            "escalation": 0
+          },
+          "growth": {
+            "value": 0,
+            "basis": "effective",
+            "compoundsPerYear": 1
+          },
+          "holdYears": 1,
+          "sale": {
+            "agentCommissionFraction": 0,
+            "vatOnCommission": false,
+            "otherSellingCostsCents": 0
+          },
+          "lossTreatment": "ring_fenced_when_triggered",
+          "allowances": {
+            "cgtExclusionShare": 0
+          },
+          "taxpayer": {
+            "basis": "tables",
+            "taxableIncome": 600000,
+            "age": 40
+          },
+          "settlement": "in_year",
+          "inflation": 0.045,
+          "taxData": "$taxData",
+          "propertyTaxData": "$propertyTaxData",
+          "letting": {
+            "unrelatedUseShare": 1,
+            "unrelatedUseShareOfYear": 1
+          }
+        }
+      ],
+      "throws": "PropertyRefusal",
+      "reasonMatch": "top marginal bracket",
+      "source": "ITA s20A(2) opening words via the SARS ring-fencing guide (record s20a.topBracketIncomeGate, UNVERIFIED): ring-fencing only where taxable income \"equals or exceeds the amount at which the maximum marginal rate ... becomes applicable\" - R1 878 600 on the 2026/27 table, read from the table.",
+      "note": "The reason says the gate is unverified law and how to run without it."
+    },
+    {
+      "id": "buy-to-let-refuses-from-start-on-an-arms-length-let",
+      "fn": "buyToLet",
+      "args": [
+        {
+          "priceCents": 100000000,
+          "depositCents": 20000000,
+          "purchaseType": "transfer_duty",
+          "transferCostsCents": 0,
+          "bondCostsCents": 0,
+          "bond": {
+            "annualRate": {
+              "value": 0.1,
+              "basis": "nominal",
+              "compoundsPerYear": 12
+            },
+            "termYears": 20
+          },
+          "serviceFeeMonthlyCents": 6000,
+          "rent": {
+            "monthlyCents": 1000000,
+            "escalation": 0,
+            "vacancyFraction": 0
+          },
+          "costs": {
+            "maintenanceFractionOfRent": 0,
+            "managementFractionOfRent": 0,
+            "vatOnManagement": false,
+            "leviesMonthlyCents": 200000,
+            "ratesMonthlyCents": 0,
+            "insuranceMonthlyCents": 0,
+            "escalation": 0
+          },
+          "growth": {
+            "value": 0,
+            "basis": "effective",
+            "compoundsPerYear": 1
+          },
+          "holdYears": 1,
+          "sale": {
+            "agentCommissionFraction": 0,
+            "vatOnCommission": false,
+            "otherSellingCostsCents": 0
+          },
+          "lossTreatment": "ring_fenced_from_start",
+          "allowances": {
+            "cgtExclusionShare": 0
+          },
+          "taxpayer": {
+            "basis": "tables",
+            "taxableIncome": 2000000,
+            "age": 40
+          },
+          "settlement": "in_year",
+          "inflation": 0.045,
+          "taxData": "$taxData",
+          "propertyTaxData": "$propertyTaxData",
+          "letting": {
+            "unrelatedUseShare": 1,
+            "unrelatedUseShareOfYear": 1
+          }
+        }
+      ],
+      "throws": "PropertyRefusal",
+      "reasonMatch": "suspect trade",
+      "source": "ITA s20A(2)(b)(iii): residential letting is a suspect trade \"unless at least 80 per cent of the residential accommodation is used by persons who are not relatives\".",
+      "note": "100% non-relatives clears the 80%, so FROM_START is the wrong mode and WHEN_TRIGGERED is named."
+    },
+    {
+      "id": "buy-to-let-refuses-when-triggered-on-a-let-to-relatives",
+      "fn": "buyToLet",
+      "args": [
+        {
+          "priceCents": 100000000,
+          "depositCents": 20000000,
+          "purchaseType": "transfer_duty",
+          "transferCostsCents": 0,
+          "bondCostsCents": 0,
+          "bond": {
+            "annualRate": {
+              "value": 0.1,
+              "basis": "nominal",
+              "compoundsPerYear": 12
+            },
+            "termYears": 20
+          },
+          "serviceFeeMonthlyCents": 6000,
+          "rent": {
+            "monthlyCents": 1000000,
+            "escalation": 0,
+            "vacancyFraction": 0
+          },
+          "costs": {
+            "maintenanceFractionOfRent": 0,
+            "managementFractionOfRent": 0,
+            "vatOnManagement": false,
+            "leviesMonthlyCents": 200000,
+            "ratesMonthlyCents": 0,
+            "insuranceMonthlyCents": 0,
+            "escalation": 0
+          },
+          "growth": {
+            "value": 0,
+            "basis": "effective",
+            "compoundsPerYear": 1
+          },
+          "holdYears": 1,
+          "sale": {
+            "agentCommissionFraction": 0,
+            "vatOnCommission": false,
+            "otherSellingCostsCents": 0
+          },
+          "lossTreatment": "ring_fenced_when_triggered",
+          "allowances": {
+            "cgtExclusionShare": 0
+          },
+          "taxpayer": {
+            "basis": "tables",
+            "taxableIncome": 2000000,
+            "age": 40
+          },
+          "settlement": "in_year",
+          "inflation": 0.045,
+          "taxData": "$taxData",
+          "propertyTaxData": "$propertyTaxData",
+          "letting": {
+            "unrelatedUseShare": 0.5,
+            "unrelatedUseShareOfYear": 1
+          }
+        }
+      ],
+      "throws": "PropertyRefusal",
+      "reasonMatch": "FIRST loss year",
+      "source": "Same clause: 50% non-relatives is below 80%, so the letting is a suspect trade and ring-fenceable from the first loss year.",
+      "note": "The lenient mode is refused so the answer cannot understate the ring-fencing."
+    },
+    {
+      "id": "buy-to-let-refuses-when-triggered-on-a-let-for-less-than-half-the-year",
+      "fn": "buyToLet",
+      "args": [
+        {
+          "priceCents": 100000000,
+          "depositCents": 20000000,
+          "purchaseType": "transfer_duty",
+          "transferCostsCents": 0,
+          "bondCostsCents": 0,
+          "bond": { "annualRate": { "value": 0.1, "basis": "nominal", "compoundsPerYear": 12 }, "termYears": 20 },
+          "serviceFeeMonthlyCents": 6000,
+          "rent": { "monthlyCents": 1000000, "escalation": 0, "vacancyFraction": 0 },
+          "costs": { "maintenanceFractionOfRent": 0, "managementFractionOfRent": 0, "vatOnManagement": false, "leviesMonthlyCents": 200000, "ratesMonthlyCents": 0, "insuranceMonthlyCents": 0, "escalation": 0 },
+          "growth": { "value": 0, "basis": "effective", "compoundsPerYear": 1 },
+          "holdYears": 1,
+          "sale": { "agentCommissionFraction": 0, "vatOnCommission": false, "otherSellingCostsCents": 0 },
+          "lossTreatment": "ring_fenced_when_triggered",
+          "allowances": { "cgtExclusionShare": 0 },
+          "taxpayer": { "basis": "tables", "taxableIncome": 2000000, "age": 40 },
+          "settlement": "in_year",
+          "inflation": 0.045,
+          "taxData": "$taxData",
+          "propertyTaxData": "$propertyTaxData",
+          "letting": { "unrelatedUseShare": 1, "unrelatedUseShareOfYear": 0.4 }
+        }
+      ],
+      "throws": "PropertyRefusal",
+      "reasonMatch": "40% of the year.*FIRST loss year",
+      "source": "ITA s20A(2)(b)(iii) via the SARS ring-fencing guide (s20a.residentialLettingMinShareOfYear): the exception needs the 80% non-relative use \"for at least half of the year of assessment\"; 40% of the year fails the second half of the test even at 100% non-relatives.",
+      "note": "The other half of the clause, read from the registry and applied; before this pin the figure was listed at the seam and never consulted."
+    },
+    {
+      "id": "buy-to-let-cash-negative-growth-irr-on-annual-flows",
+      "fn": "buyToLet",
+      "args": [
+        {
+          "priceCents": 100000000,
+          "depositCents": 100000000,
+          "purchaseType": "transfer_duty",
+          "transferCostsCents": 0,
+          "bondCostsCents": 0,
+          "bond": null,
+          "serviceFeeMonthlyCents": 0,
+          "rent": { "monthlyCents": 1000000, "escalation": 0, "vacancyFraction": 0 },
+          "costs": { "maintenanceFractionOfRent": 0, "managementFractionOfRent": 0, "vatOnManagement": false, "leviesMonthlyCents": 200000, "ratesMonthlyCents": 0, "insuranceMonthlyCents": 0, "escalation": 0 },
+          "growth": { "value": -0.1, "basis": "effective", "compoundsPerYear": 1 },
+          "holdYears": 1,
+          "sale": { "agentCommissionFraction": 0, "vatOnCommission": false, "otherSellingCostsCents": 0 },
+          "lossTreatment": "offset",
+          "allowances": { "cgtExclusionShare": 0 },
+          "taxpayer": { "basis": "flat", "rate": 0.45 },
+          "settlement": "in_year",
+          "inflation": 0.045,
+          "taxData": "$taxData",
+          "propertyTaxData": "$propertyTaxData"
+        }
+      ],
+      "pick": "irrOnAnnualFlows.nominalAnnualEffective",
+      "expect": -0.0472,
+      "tol": 1e-12,
+      "unit": "fraction, annual effective",
+      "source": "Design brief worked example (buyToLet, cash purchase) with the sale price at 90% instead of 100%, by hand: rent 12 000 000 - costs 2 400 000 = 9 600 000 before tax; tax 0.45 x 9 600 000 = 4 320 000; after-tax cash 5 280 000; sale 90 000 000 at a capital loss of 10 000 000 so CGT 0; year-1 flow 95 280 000 on -100 000 000 at t0; IRR = 95 280 000 / 100 000 000 - 1 = -0.0472 exactly.",
+      "note": "Pins that a property which lost money reports its NEGATIVE rate rather than withholding it; one sign change, so the root is certified by Descartes and the search must not be confined to positive rates."
+    },
+    {
+      "id": "property-vs-portfolio-cash-case-difference",
+      "fn": "propertyVsPortfolio",
+      "args": [
+        {
+          "priceCents": 100000000,
+          "depositCents": 100000000,
+          "purchaseType": "transfer_duty",
+          "transferCostsCents": 0,
+          "bondCostsCents": 0,
+          "bond": null,
+          "serviceFeeMonthlyCents": 0,
+          "rent": {
+            "monthlyCents": 1000000,
+            "escalation": 0,
+            "vacancyFraction": 0
+          },
+          "costs": {
+            "maintenanceFractionOfRent": 0,
+            "managementFractionOfRent": 0,
+            "vatOnManagement": false,
+            "leviesMonthlyCents": 200000,
+            "ratesMonthlyCents": 0,
+            "insuranceMonthlyCents": 0,
+            "escalation": 0
+          },
+          "growth": {
+            "value": 0,
+            "basis": "effective",
+            "compoundsPerYear": 1
+          },
+          "holdYears": 1,
+          "sale": {
+            "agentCommissionFraction": 0,
+            "vatOnCommission": false,
+            "otherSellingCostsCents": 0
+          },
+          "lossTreatment": "offset",
+          "allowances": {
+            "cgtExclusionShare": 0
+          },
+          "taxpayer": {
+            "basis": "flat",
+            "rate": 0.45
+          },
+          "settlement": "in_year",
+          "inflation": 0.045,
+          "taxData": "$taxData",
+          "propertyTaxData": "$propertyTaxData",
+          "portfolioLeg": "$portfolioLeg:designAnnual",
+          "stress": {
+            "priceFallFractions": [
+              0.1
+            ],
+            "bondRateShock": 0.02
+          }
+        }
+      ],
+      "pick": "comparison.differenceTodaysMoneyCents",
+      "expect": -210526,
+      "tol": 0,
+      "unit": "cents",
+      "source": "Design worked example: portfolio opening 1 000 000 at 10% interest taxed flat 45%, paying out the property's net 52 800: 1 000 000 + 100 000 - 45 000 - 52 800 = 1 002 200 -> / 1.045 = 959 043.06; property 956 937.80; difference -R2 105.26.",
+      "note": "The injected leg is the test file's stub of exactly that arithmetic; invest.js is not imported here."
+    },
+    {
+      "id": "property-vs-portfolio-cash-case-stress-net-proceeds",
+      "fn": "propertyVsPortfolio",
+      "args": [
+        {
+          "priceCents": 100000000,
+          "depositCents": 100000000,
+          "purchaseType": "transfer_duty",
+          "transferCostsCents": 0,
+          "bondCostsCents": 0,
+          "bond": null,
+          "serviceFeeMonthlyCents": 0,
+          "rent": {
+            "monthlyCents": 1000000,
+            "escalation": 0,
+            "vacancyFraction": 0
+          },
+          "costs": {
+            "maintenanceFractionOfRent": 0,
+            "managementFractionOfRent": 0,
+            "vatOnManagement": false,
+            "leviesMonthlyCents": 200000,
+            "ratesMonthlyCents": 0,
+            "insuranceMonthlyCents": 0,
+            "escalation": 0
+          },
+          "growth": {
+            "value": 0,
+            "basis": "effective",
+            "compoundsPerYear": 1
+          },
+          "holdYears": 1,
+          "sale": {
+            "agentCommissionFraction": 0,
+            "vatOnCommission": false,
+            "otherSellingCostsCents": 0
+          },
+          "lossTreatment": "offset",
+          "allowances": {
+            "cgtExclusionShare": 0
+          },
+          "taxpayer": {
+            "basis": "flat",
+            "rate": 0.45
+          },
+          "settlement": "in_year",
+          "inflation": 0.045,
+          "taxData": "$taxData",
+          "propertyTaxData": "$propertyTaxData",
+          "portfolioLeg": "$portfolioLeg:designAnnual",
+          "stress": {
+            "priceFallFractions": [
+              0.1
+            ],
+            "bondRateShock": 0.02
+          }
+        }
+      ],
+      "pick": "stress.priceFall.0.netProceedsCents",
+      "expect": 90000000,
+      "tol": 0,
+      "unit": "cents",
+      "source": "Design worked example stress [0.10]: sale 900 000, gain -100 000 -> assessed capital loss, CGT 0, net proceeds R900 000, no bond.",
+      "note": "depositLost is true (900 000 < the 1 000 000 paid) and equityWipedOut false - asserted in the test file."
+    },
+    {
+      "id": "property-vs-portfolio-cash-case-stress-cgt",
+      "fn": "propertyVsPortfolio",
+      "args": [
+        {
+          "priceCents": 100000000,
+          "depositCents": 100000000,
+          "purchaseType": "transfer_duty",
+          "transferCostsCents": 0,
+          "bondCostsCents": 0,
+          "bond": null,
+          "serviceFeeMonthlyCents": 0,
+          "rent": {
+            "monthlyCents": 1000000,
+            "escalation": 0,
+            "vacancyFraction": 0
+          },
+          "costs": {
+            "maintenanceFractionOfRent": 0,
+            "managementFractionOfRent": 0,
+            "vatOnManagement": false,
+            "leviesMonthlyCents": 200000,
+            "ratesMonthlyCents": 0,
+            "insuranceMonthlyCents": 0,
+            "escalation": 0
+          },
+          "growth": {
+            "value": 0,
+            "basis": "effective",
+            "compoundsPerYear": 1
+          },
+          "holdYears": 1,
+          "sale": {
+            "agentCommissionFraction": 0,
+            "vatOnCommission": false,
+            "otherSellingCostsCents": 0
+          },
+          "lossTreatment": "offset",
+          "allowances": {
+            "cgtExclusionShare": 0
+          },
+          "taxpayer": {
+            "basis": "flat",
+            "rate": 0.45
+          },
+          "settlement": "in_year",
+          "inflation": 0.045,
+          "taxData": "$taxData",
+          "propertyTaxData": "$propertyTaxData",
+          "portfolioLeg": "$portfolioLeg:designAnnual",
+          "stress": {
+            "priceFallFractions": [
+              0.1
+            ],
+            "bondRateShock": 0.02
+          }
+        }
+      ],
+      "pick": "stress.priceFall.0.cgtCents",
+      "expect": 0,
+      "tol": 0,
+      "unit": "cents",
+      "source": "A capital loss pays no CGT.",
+      "note": "The assessed capital loss is reported, not refunded."
+    },
+    {
+      "id": "property-vs-portfolio-refuses-an-empty-stress-list",
+      "fn": "propertyVsPortfolio",
+      "args": [
+        {
+          "priceCents": 100000000,
+          "depositCents": 100000000,
+          "purchaseType": "transfer_duty",
+          "transferCostsCents": 0,
+          "bondCostsCents": 0,
+          "bond": null,
+          "serviceFeeMonthlyCents": 0,
+          "rent": {
+            "monthlyCents": 1000000,
+            "escalation": 0,
+            "vacancyFraction": 0
+          },
+          "costs": {
+            "maintenanceFractionOfRent": 0,
+            "managementFractionOfRent": 0,
+            "vatOnManagement": false,
+            "leviesMonthlyCents": 200000,
+            "ratesMonthlyCents": 0,
+            "insuranceMonthlyCents": 0,
+            "escalation": 0
+          },
+          "growth": {
+            "value": 0,
+            "basis": "effective",
+            "compoundsPerYear": 1
+          },
+          "holdYears": 1,
+          "sale": {
+            "agentCommissionFraction": 0,
+            "vatOnCommission": false,
+            "otherSellingCostsCents": 0
+          },
+          "lossTreatment": "offset",
+          "allowances": {
+            "cgtExclusionShare": 0
+          },
+          "taxpayer": {
+            "basis": "flat",
+            "rate": 0.45
+          },
+          "settlement": "in_year",
+          "inflation": 0.045,
+          "taxData": "$taxData",
+          "propertyTaxData": "$propertyTaxData",
+          "portfolioLeg": "$portfolioLeg:designAnnual",
+          "stress": {
+            "priceFallFractions": [],
+            "bondRateShock": 0
+          }
+        }
+      ],
+      "throws": "PropertyRefusal",
+      "reasonMatch": "price-fall stress",
+      "source": "Design: propertyVsPortfolio refuses an empty stress list.",
+      "note": "A geared answer without its stress hides what gearing does."
+    }
+  ]
+}

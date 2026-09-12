@@ -6,6 +6,7 @@
 // most likely bug in this app is a calculator passing the wrong shape.
 
 import { CALCULATORS as GROW } from './calcs/grow.js';
+import { CALCULATORS as INVEST } from './calcs/invest.js';
 import { CALCULATORS as DRAW } from './calcs/draw.js';
 import { CALCULATORS as DEBT } from './calcs/debt.js';
 import { CALCULATORS as LIFE } from './calcs/contingent.js';
@@ -14,7 +15,7 @@ import { CALCULATORS as RATES } from './calcs/conversions.js';
 import { CALCULATORS as RISK } from './calcs/uncertainty.js';
 
 /** Group order is by likely use, not alphabet. Plan first; utilities last. */
-export const GROUP_ORDER = ['g-plan', 'g-grow', 'g-draw', 'g-debt', 'g-life', 'g-tax', 'g-rates', 'g-risk'];
+export const GROUP_ORDER = ['g-plan', 'g-grow', 'g-invest', 'g-draw', 'g-debt', 'g-life', 'g-tax', 'g-rates', 'g-risk'];
 
 /** The flagship and the landing view. Rendered by planview.js rather than calcpage.js, so it carries no compute(). */
 export const PLAN_ENTRY = {
@@ -26,7 +27,7 @@ export const PLAN_ENTRY = {
   special: 'plan',
 };
 
-export const CALCULATORS = [...GROW, ...DRAW, ...DEBT, ...LIFE, ...TAX, ...RATES, ...RISK];
+export const CALCULATORS = [...GROW, ...INVEST, ...DRAW, ...DEBT, ...LIFE, ...TAX, ...RATES, ...RISK];
 
 /** Everything navigable, in rail order. */
 export const ALL = [PLAN_ENTRY, ...CALCULATORS];

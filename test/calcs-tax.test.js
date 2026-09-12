@@ -35,7 +35,7 @@ const V = SET.values;
 
 const EXPECTED_IDS = [
   'income-tax', 'tax-on-extra', 's11f', 'retirement-lump-sum-tax',
-  'withdrawal-lump-sum-tax', 'two-pot', 'de-minimis',
+  'withdrawal-lump-sum-tax', 'two-pot', 'de-minimis', 'cgt-on-sale',
 ];
 const KINDS = new Set(['money', 'pct', 'num', 'enum', 'bool', 'text']);
 const GLOBAL_KEYS = new Set(GLOBALS.map((g) => g.key));
@@ -151,7 +151,7 @@ function incomeTaxInd(x, age, table = TABLE) {
 
 /* ── 1. Shape ───────────────────────────────────────────────────────────── */
 
-test('the group ships exactly the seven ids, in order, unique and kebab-case', () => {
+test('the group ships exactly the eight ids, in order, unique and kebab-case', () => {
   assert.deepEqual(CALCULATORS.map((c) => c.id), EXPECTED_IDS);
   assert.equal(new Set(CALCULATORS.map((c) => c.id)).size, CALCULATORS.length);
   for (const c of CALCULATORS) assert.match(c.id, /^[a-z0-9]+(-[a-z0-9]+)*$/);
@@ -468,6 +468,54 @@ test('de-minimis: full cash at or below the threshold, the cash fraction above i
 
   const la = run('de-minimis', { la: V['livingAnnuity.commutationThreshold'] + 1 });
   assert.ok(la.notes.some((n) => /may not be commuted in full/.test(n.text)));
+});
+
+test('cgt-on-sale: gain, exclusion, inclusion, then the two-computation difference — re-derived from the rows', () => {
+  const inclusion = V['cgt.inclusionRateIndividual'];
+  const exclusion = V['cgt.annualExclusion'];
+  const cases = [
+    { proceeds: 3000000, sellingCosts: 172500, baseCost: 2000000, improvements: 0, exclusionUsed: 0, income: 600000, age: 35 },
+    { proceeds: 3000000, sellingCosts: 172500, baseCost: 2000000, improvements: 100000, exclusionUsed: 0, income: 600000, age: 35 },
+    { proceeds: 1500000, sellingCosts: 0, baseCost: 1000000, improvements: 0, exclusionUsed: 0, income: 0, age: 70 },
+    { proceeds: 12000000, sellingCosts: 500000, baseCost: 2000000, improvements: 0, exclusionUsed: 20000, income: 2000000, age: 40 },
+    { proceeds: 2060000, sellingCosts: 0, baseCost: 2000000, improvements: 0, exclusionUsed: 0, income: 600000, age: 35 },
+  ];
+  for (const k of cases) {
+    const { age, ...vals } = k;
+    const gain = k.proceeds - k.sellingCosts - k.baseCost - k.improvements;
+    const available = Math.max(0, exclusion - k.exclusionUsed);
+    const net = gain - Math.min(gain, available);
+    const included = Math.round(net * inclusion * 100) / 100;
+    const expected = Math.round((incomeTaxInd(k.income + included, age) - incomeTaxInd(k.income, age)) * 100) / 100;
+    const r = run('cgt-on-sale', vals, { globals: { age } });
+    assertAnswer(r, `cgt-on-sale ${JSON.stringify(k)}`);
+    assert.equal(r.headline, Rc(expected), `cgt-on-sale ${JSON.stringify(k)}`);
+  }
+  // The exclusion is credited only once: with more than the exclusion already used, none is.
+  const none = run('cgt-on-sale', { exclusionUsed: exclusion * 2 });
+  const gain = 3000000 - 172500 - 2000000;
+  assert.equal(none.headline, Rc(Math.round((incomeTaxInd(600000 + gain * inclusion, 35) - incomeTaxInd(600000, 35)) * 100) / 100));
+  // A gain that crosses a bracket flags the flat shortcut as wrong.
+  const big = run('cgt-on-sale', { proceeds: 12000000, baseCost: 2000000, income: 600000 });
+  assert.ok(big.notes.some((n) => n.tone === 'warn' && /Marginal rate times/.test(n.text)), 'the shortcut is shown as wrong');
+});
+
+test('cgt-on-sale: a loss is R0 with the assessed-loss note, never a negative tax; a primary residence is refused by name', () => {
+  const loss = run('cgt-on-sale', { proceeds: 1500000, baseCost: 2000000 });
+  assertAnswer(loss, 'cgt-on-sale loss');
+  assert.equal(loss.headline, Rc(0));
+  assert.match(loss.secondary, /assessed capital loss/);
+  assert.match(loss.label, /loss/);
+  assert.ok(!/[-−]\s?R\s?\d/.test(loss.headline + loss.secondary + loss.label));
+  const home = run('cgt-on-sale', { primaryResidence: true });
+  assert.ok(home.refusal, 'a primary residence must be refused');
+  assert.match(home.refusal.reason, /sibling/);
+  assert.match(home.refusal.reason, /primary residence/i);
+  // The refusal names the registry's exclusion as rands, not as a raw decimal.
+  assert.ok(home.refusal.reason.includes(R(V['cgt.primaryResidenceGainExclusion'])), home.refusal.reason);
+  assert.ok(!/\d{4,}\.\d{2}/.test(home.refusal.reason));
+  const homeLoss = run('cgt-on-sale', { primaryResidence: true, proceeds: 1000000 });
+  assert.ok(homeLoss.refusal, 'a primary residence is refused even at a loss');
 });
 
 /* ── Regressions from the adversarial review ────────────────────────────── */

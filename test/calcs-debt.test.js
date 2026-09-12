@@ -421,16 +421,48 @@ test('bond-vs-invest: the hurdle is EAR / (1 - marginal), the marginal read from
   assert.ok(Math.abs(tfsa.value - (Math.pow(1 + PRIME / 12, 12) - 1)) < 1e-12);
 });
 
-test('bond-vs-invest refuses what the registry cannot source, and lets the lib refuse the RA', () => {
+test('bond-vs-invest compares against shares and dividends from the registry\'s own rates, and lets the lib refuse the RA', () => {
   const calc = byId('bond-vs-invest');
-  for (const wrapper of ['taxable_equity_cgt', 'dividends']) {
-    const res = run(calc, { wrapper });
-    assert.ok(res.refusal, `${wrapper} should refuse`);
-    assert.match(res.refusal.reason, /registry/);
-  }
+  const rows = SET.tables[SET.taxYear].income;
+  const tax = (x) => {
+    const r = rows.find((row) => x > row.from && (row.to === null || x <= row.to));
+    return r.base + r.rate * (x - r.from);
+  };
+  const m = (tax(600000 + 1000) - tax(600000)) / 1000;
+  const ear = Math.pow(1 + PRIME / 12, 12) - 1;
+  // Shares: the tax drag is marginal x the inclusion rate, read from the registry, never typed here.
+  const inclusion = value('cgt.inclusionRateIndividual', SET);
+  const shares = run(calc, { wrapper: 'taxable_equity_cgt' });
+  assert.ok(!shares.refusal, `shares refused: ${shares.refusal && shares.refusal.reason}`);
+  assert.ok(Math.abs(shares.value - ear / (1 - m * inclusion)) < 1e-9, `${shares.value} vs ${ear / (1 - m * inclusion)}`);
+  assert.ok(shares.assumptions.some((a) => /inclusion/i.test(a.label) && a.tier === 'law'), 'the inclusion rate is in the ledger');
+  // Dividends: withholding at source, flat, from the registry.
+  const dwt = value('dividends.withholdingRate', SET);
+  const div = run(calc, { wrapper: 'dividends' });
+  assert.ok(!div.refusal, `dividends refused: ${div.refusal && div.refusal.reason}`);
+  assert.ok(Math.abs(div.value - ear / (1 - dwt)) < 1e-9, `${div.value} vs ${ear / (1 - dwt)}`);
+  assert.ok(div.assumptions.some((a) => /dividends/i.test(a.label) && a.tier === 'law'), 'the withholding rate is in the ledger');
+  // An edit to either record reaches the hurdle through ctx.set.
+  const moved = withOverrides({ 'cgt.inclusionRateIndividual': 0.5 });
+  const sharesMoved = run(calc, { wrapper: 'taxable_equity_cgt' }, { set: moved });
+  assert.ok(Math.abs(sharesMoved.value - ear / (1 - m * 0.5)) < 1e-9);
+  assert.ok(sharesMoved.assumptions.some((a) => a.overridden && /inclusion/i.test(a.label)), 'the edit is marked in the ledger');
   const ra = run(calc, { wrapper: 'retirement_annuity' });
   assert.ok(ra.refusal);
   assert.match(ra.refusal.reason, /two-computation/);
+});
+
+test('regression: no refusal text claims the registry lacks a record it holds', () => {
+  // The two bond-vs-invest refusals used to say the registry "holds no record
+  // of" the CGT inclusion rate and the dividends withholding rate. Both records
+  // ship, so a refusal naming them absent would be a false statement about the
+  // registry. Guard the source, and guard it against every record that exists.
+  assert.ok(!/holds no record/i.test(SRC), 'a refusal still claims a record is absent');
+  const claims = [...SRC.matchAll(/no record of ([a-zA-Z0-9.]+)/g)].map((x) => x[1]);
+  for (const id of claims) assert.throws(() => value(id, SET), `refusal claims ${id} is absent, but the registry holds it`);
+  for (const id of ['cgt.inclusionRateIndividual', 'dividends.withholdingRate']) {
+    assert.ok(SRC.includes(`'${id}'`), `${id} is read through the active set`);
+  }
 });
 
 test('lump-prepayment: shortening the term saves more than lowering the instalment', () => {

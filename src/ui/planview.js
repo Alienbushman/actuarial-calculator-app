@@ -91,7 +91,8 @@ export function renderPlan() {
     el('div', { style: 'display:flex;gap:.5rem;flex-wrap:wrap;margin-top:1rem' },
       el('a', { class: 'btn', href: '#/income-from-pot' }, 'Income from a pot I already have'),
       el('a', { class: 'btn', href: '#/money-last' }, 'How long will my money last?'),
-      el('a', { class: 'btn', href: '#/monte-carlo-drawdown' }, 'What are the odds it runs out?')),
+      el('a', { class: 'btn', href: '#/monte-carlo-drawdown' }, 'What are the odds it runs out?'),
+      el('a', { class: 'btn', href: '#/wrapper-compare' }, 'RA, tax-free account, or just invest?')),
     el('p', { class: 'foot' },
       'Projections, not forecasts. Returns are not guaranteed, nothing here is financial advice, and every figure is before tax unless a calculator says otherwise.'));
 }

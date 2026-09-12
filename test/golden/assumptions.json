@@ -8,13 +8,17 @@
     "the program does, not what is true, and the two only agree until a bug lands.",
     "`pick` selects part of the result before comparison: a dot path, or an array",
     "of segments where an id contains a dot of its own. `expect` may be",
-    "a value, an object compared key-by-key as a subset, or {throws, messageMatches}."
+    "a value, an object compared key-by-key as a subset, or {throws, messageMatches}.",
+    "`fn` names an export of the module, or one of the two wrappers the test file defines beside it",
+    "(transferDutyCents, priorTransferDutyCents), which hand a registry duty table to satax's bracket engine."
   ],
   "cases": [
     {
       "id": "value-primary-rebate",
       "fn": "value",
-      "args": ["tax.rebate.primary"],
+      "args": [
+        "tax.rebate.primary"
+      ],
       "expect": 17820,
       "tol": 0,
       "unit": "ZAR",
@@ -24,7 +28,9 @@
     {
       "id": "value-tax-threshold-under-65",
       "fn": "value",
-      "args": ["tax.threshold.under65"],
+      "args": [
+        "tax.threshold.under65"
+      ],
       "expect": 99000,
       "tol": 0,
       "unit": "ZAR",
@@ -34,7 +40,9 @@
     {
       "id": "value-s11f-annual-cap",
       "fn": "value",
-      "args": ["s11f.annualCap"],
+      "args": [
+        "s11f.annualCap"
+      ],
       "expect": 430000,
       "tol": 0,
       "unit": "ZAR",
@@ -44,7 +52,9 @@
     {
       "id": "value-living-annuity-max",
       "fn": "value",
-      "args": ["livingAnnuity.maxPct"],
+      "args": [
+        "livingAnnuity.maxPct"
+      ],
       "expect": 0.175,
       "tol": 0,
       "unit": "fraction",
@@ -54,7 +64,9 @@
     {
       "id": "value-de-minimis-threshold",
       "fn": "value",
-      "args": ["retirement.deMinimisThreshold"],
+      "args": [
+        "retirement.deMinimisThreshold"
+      ],
       "expect": 360000,
       "tol": 0,
       "unit": "ZAR",
@@ -64,7 +76,9 @@
     {
       "id": "value-cpi-latest-print",
       "fn": "value",
-      "args": ["inflation.cpiLatest"],
+      "args": [
+        "inflation.cpiLatest"
+      ],
       "expect": 0.043,
       "tol": 0,
       "unit": "rate-per-year",
@@ -74,7 +88,9 @@
     {
       "id": "get-living-annuity-min-record",
       "fn": "get",
-      "args": ["livingAnnuity.minPct"],
+      "args": [
+        "livingAnnuity.minPct"
+      ],
       "expect": {
         "value": 0.025,
         "unit": "fraction",
@@ -91,7 +107,9 @@
     {
       "id": "get-volatility-is-an-unsourced-assumption",
       "fn": "get",
-      "args": ["assumption.volatility"],
+      "args": [
+        "assumption.volatility"
+      ],
       "expect": {
         "tier": "assumption",
         "confidence": "unverified",
@@ -107,13 +125,18 @@
     {
       "id": "get-typical-drawdown-carries-its-convention",
       "fn": "get",
-      "args": ["assumption.typicalDrawdown"],
+      "args": [
+        "assumption.typicalDrawdown"
+      ],
       "expect": {
         "tier": "assumption",
         "confidence": "unverified",
         "sourceUrl": null,
         "unit": "withdrawal-rate",
-        "convention": { "frequency": "monthly", "timing": "advance" }
+        "convention": {
+          "frequency": "monthly",
+          "timing": "advance"
+        }
       },
       "tol": 0,
       "unit": "record",
@@ -123,9 +146,16 @@
     {
       "id": "taxtable-income-second-bracket",
       "fn": "taxTable",
-      "args": ["2026/27"],
+      "args": [
+        "2026/27"
+      ],
       "pick": "income.1",
-      "expect": { "from": 245100, "to": 383100, "base": 44118, "rate": 0.26 },
+      "expect": {
+        "from": 245100,
+        "to": 383100,
+        "base": 44118,
+        "rate": 0.26
+      },
       "tol": 0,
       "unit": "bracket",
       "source": "Budget 2026 Tax Guide / SARS rates of tax for individuals, 2026/27: '245 101 - 383 100: 44 118 + 26% of taxable income above 245 100'. https://www.sars.gov.za/tax-rates/income-tax/rates-of-tax-for-individuals/",
@@ -134,7 +164,9 @@
     {
       "id": "taxtable-income-first-bracket-ceiling",
       "fn": "taxTable",
-      "args": ["2026/27"],
+      "args": [
+        "2026/27"
+      ],
       "pick": "income.0.to",
       "expect": 245100,
       "tol": 0,
@@ -145,9 +177,16 @@
     {
       "id": "taxtable-retirement-third-band",
       "fn": "taxTable",
-      "args": ["2026/27"],
+      "args": [
+        "2026/27"
+      ],
       "pick": "retirementLumpSum.2",
-      "expect": { "from": 770000, "to": 1155000, "base": 39600, "rate": 0.27 },
+      "expect": {
+        "from": 770000,
+        "to": 1155000,
+        "base": 39600,
+        "rate": 0.27
+      },
       "tol": 0,
       "unit": "bracket",
       "source": "SARS retirement lump sum benefits table, 2026/27 ('No changes' since the 2024 tax year): '770 001 - 1 155 000: 39 600 + 27% of taxable income above 770 000'. https://www.sars.gov.za/tax-rates/income-tax/retirement-lump-sum-benefits/",
@@ -156,9 +195,16 @@
     {
       "id": "taxtable-withdrawal-first-taxable-band",
       "fn": "taxTable",
-      "args": ["2026/27"],
+      "args": [
+        "2026/27"
+      ],
       "pick": "withdrawalLumpSum.1",
-      "expect": { "from": 27500, "to": 726000, "base": 0, "rate": 0.18 },
+      "expect": {
+        "from": 27500,
+        "to": 726000,
+        "base": 0,
+        "rate": 0.18
+      },
       "tol": 0,
       "unit": "bracket",
       "source": "SARS withdrawal (pre-retirement) lump sum benefits table, 2026/27: '27 501 - 726 000: 18% of taxable income above 27 500'. https://www.sars.gov.za/tax-rates/income-tax/retirement-lump-sum-benefits/",
@@ -167,8 +213,13 @@
     {
       "id": "taxtable-refuses-an-unknown-year",
       "fn": "taxTable",
-      "args": ["2024/25"],
-      "expect": { "throws": "AssumptionError", "messageMatches": "No tax table is stored for the 2024/25 tax year" },
+      "args": [
+        "2024/25"
+      ],
+      "expect": {
+        "throws": "AssumptionError",
+        "messageMatches": "No tax table is stored for the 2024/25 tax year"
+      },
       "tol": 0,
       "unit": "refusal",
       "source": "Budget 2025 left the individual brackets unchanged while Budget 2026 adjusted them for inflation, so brackets cannot be extrapolated from a neighbouring year; the house rule is to refuse rather than guess.",
@@ -207,7 +258,10 @@
           }
         ]
       ],
-      "expect": { "throws": "AssumptionError", "messageMatches": "break the sourcing rule" },
+      "expect": {
+        "throws": "AssumptionError",
+        "messageMatches": "break the sourcing rule"
+      },
       "tol": 0,
       "unit": "refusal",
       "source": "House rule 2: a number presented as authoritative that cannot be sourced is forbidden. An assumption carrying a citation and a 'verified' stamp is precisely that failure, so the checker must reject it.",
@@ -216,8 +270,15 @@
     {
       "id": "withoverrides-substitutes-the-sarb-point-target",
       "fn": "withOverrides",
-      "args": [{ "assumption.inflation": 0.03 }],
-      "pick": ["values", "assumption.inflation"],
+      "args": [
+        {
+          "assumption.inflation": 0.03
+        }
+      ],
+      "pick": [
+        "values",
+        "assumption.inflation"
+      ],
       "expect": 0.03,
       "tol": 0,
       "unit": "rate-per-year",
@@ -227,8 +288,15 @@
     {
       "id": "withoverrides-refuses-a-value-outside-the-range",
       "fn": "withOverrides",
-      "args": [{ "livingAnnuity.maxPct": 1.5 }],
-      "expect": { "throws": "AssumptionError", "messageMatches": "must be between" },
+      "args": [
+        {
+          "livingAnnuity.maxPct": 1.5
+        }
+      ],
+      "expect": {
+        "throws": "AssumptionError",
+        "messageMatches": "must be between"
+      },
       "tol": 0,
       "unit": "refusal",
       "source": "House rule 3: refuse rather than guess. A drawdown fraction of 1.5 means 150% of capital a year, outside the record's declared range of 0 to 1.",
@@ -237,8 +305,15 @@
     {
       "id": "withoverrides-refuses-to-legalise-crypto",
       "fn": "withOverrides",
-      "args": [{ "reg28.crypto": 0.05 }],
-      "expect": { "throws": "AssumptionError", "messageMatches": "fixed at 0 by law" },
+      "args": [
+        {
+          "reg28.crypto": 0.05
+        }
+      ],
+      "expect": {
+        "throws": "AssumptionError",
+        "messageMatches": "fixed at 0 by law"
+      },
       "tol": 0,
       "unit": "refusal",
       "source": "Regulation 28 subregulation 3(k) as substituted by Notice 2230, Government Gazette 46649, 1 July 2022: 'A fund may not invest in crypto-assets.' https://www.treasury.gov.za/comm_media/press/2022/2022070501%20Published%20Amendments%20to%20Reg%2028.pdf",
@@ -247,8 +322,15 @@
     {
       "id": "withoverrides-refuses-an-unregistered-id",
       "fn": "withOverrides",
-      "args": [{ "assumption.magicNumber": 0.07 }],
-      "expect": { "throws": "AssumptionError", "messageMatches": "There is no assumption called" },
+      "args": [
+        {
+          "assumption.magicNumber": 0.07
+        }
+      ],
+      "expect": {
+        "throws": "AssumptionError",
+        "messageMatches": "There is no assumption called"
+      },
       "tol": 0,
       "unit": "refusal",
       "source": "House rule 2: every figure the calculators use is registered with a source and an as-of stamp, so an unregistered id is a missing record rather than a typo to be tolerated.",
@@ -257,7 +339,9 @@
     {
       "id": "globaldefault-inflation-is-unique",
       "fn": "globalDefault",
-      "args": ["inflation"],
+      "args": [
+        "inflation"
+      ],
       "pick": "id",
       "expect": "assumption.inflation",
       "tol": 0,
@@ -268,7 +352,9 @@
     {
       "id": "effectiveannual-of-a-nominal-rate-compounded-monthly",
       "fn": "effectiveAnnual",
-      "args": ["rates.prime"],
+      "args": [
+        "rates.prime"
+      ],
       "expect": 0.11020345045182345,
       "tol": 1e-12,
       "unit": "rate-per-year",
@@ -278,7 +364,9 @@
     {
       "id": "effectiveannual-of-a-declared-effective-rate",
       "fn": "effectiveAnnual",
-      "args": ["assumption.nominalReturn"],
+      "args": [
+        "assumption.nominalReturn"
+      ],
       "expect": 0.09,
       "tol": 0,
       "unit": "rate-per-year",
@@ -288,7 +376,9 @@
     {
       "id": "bytier-statistic-returns-only-statistics",
       "fn": "byTier",
-      "args": ["statistic"],
+      "args": [
+        "statistic"
+      ],
       "pick": "0.tier",
       "expect": "statistic",
       "tol": 0,
@@ -299,27 +389,43 @@
     {
       "id": "canonical-string-pins-the-tax-year",
       "fn": "canonicalActiveString",
-      "args": [{ "values": { "a": 1 }, "taxYear": "2026/27" }],
-      "expect": "av2|y=2026/27|a=1",
+      "args": [
+        {
+          "values": {
+            "a": 1
+          },
+          "taxYear": "2026/27"
+        }
+      ],
+      "expect": "av3|y=2026/27|a=1",
       "tol": 0,
       "unit": "string",
-      "source": "The canonicalisation documented on the function, written out by hand: version tag 'av2', then y= and the pinned tax year, then the sorted id=value pairs. The year is in the string because a set carries tables for more than one year (s11f.annualCapPrior and tfsa.annualLimitPrior exist so a projection can span them), so which year is pinned is part of the basis of the run.",
+      "source": "The canonicalisation documented on the function, written out by hand: version tag 'av3', then y= and the pinned tax year, then the sorted id=value pairs. The year is in the string because a set carries tables for more than one year (s11f.annualCapPrior and tfsa.annualLimitPrior exist so a projection can span them), so which year is pinned is part of the basis of the run.",
       "note": "Under av1 the year was absent, so two sets differing only in the year they pinned produced byte-identical strings and one stamp for two different calculations."
     },
     {
       "id": "activehash-pins-the-tax-year",
       "fn": "activeHash",
-      "args": [{ "values": { "a": 1 }, "taxYear": "2027/28" }],
-      "expect": "av2-14d0e8j",
+      "args": [
+        {
+          "values": {
+            "a": 1
+          },
+          "taxYear": "2027/28"
+        }
+      ],
+      "expect": "av3-1pn7jkc",
       "tol": 0,
       "unit": "string",
-      "source": "FNV-1a 32-bit of 'av2|y=2027/28|a=1' is 2440500499, computed with an independent Python implementation of Noll's published algorithm; 2440500499 in base 36 is 14d0e8j, already seven characters. The companion case above pins 2026/27, whose digest is 69649219 -> 015gtoj, so the two years demonstrably do not collide.",
-      "note": "Derived from the published hash specification and the documented canonicalisation, in a different language, so it is a statement about the algorithm rather than a snapshot of the module."
+      "source": "FNV-1a 32-bit of 'av3|y=2027/28|a=1' is 3727419852, computed with an independent Python implementation of Noll's published algorithm (checked first against his vectors for '', 'a' and 'foobar', and against the av2 strings this case and its companion pinned before the transfer-duty table joined the serialised tables: 'av2|y=2027/28|a=1' -> 2440500499 -> 14d0e8j); 3727419852 in base 36 is 1pn7jkc, already seven characters. The companion case above pins 2026/27, whose digest under av3 is 284867256 -> 04plozc, so the two years demonstrably do not collide.",
+      "note": "Derived from the published hash specification and the documented canonicalisation, in a different language, so it is a statement about the algorithm rather than a snapshot of the module. The tag moved av2 -> av3 when the transfer-duty rows and their period joined the serialised tables: an av2 digest describes a strictly smaller basis and is not comparable."
     },
     {
       "id": "fnv1a32-empty-string",
       "fn": "fnv1a32",
-      "args": [""],
+      "args": [
+        ""
+      ],
       "expect": 2166136261,
       "tol": 0,
       "unit": "uint32",
@@ -329,7 +435,9 @@
     {
       "id": "fnv1a32-letter-a",
       "fn": "fnv1a32",
-      "args": ["a"],
+      "args": [
+        "a"
+      ],
       "expect": 3826002220,
       "tol": 0,
       "unit": "uint32",
@@ -339,7 +447,9 @@
     {
       "id": "fnv1a32-foobar",
       "fn": "fnv1a32",
-      "args": ["foobar"],
+      "args": [
+        "foobar"
+      ],
       "expect": 3214735720,
       "tol": 0,
       "unit": "uint32",
@@ -349,27 +459,39 @@
     {
       "id": "canonical-string-of-a-plain-map",
       "fn": "canonicalActiveString",
-      "args": [{ "b": 2, "a": 1 }],
-      "expect": "av2|y=|a=1;b=2",
+      "args": [
+        {
+          "b": 2,
+          "a": 1
+        }
+      ],
+      "expect": "av3|y=|a=1;b=2",
       "tol": 0,
       "unit": "string",
-      "source": "The canonicalisation documented on the function: version tag 'av2', then the pinned tax year as y=<year>, then id=value pairs sorted by id and joined with ';'. Written out by hand from that rule; the input is given out of order so the sort is under test, and a plain map pins no year so the year field is empty.",
+      "source": "The canonicalisation documented on the function: version tag 'av3', then the pinned tax year as y=<year>, then id=value pairs sorted by id and joined with ';'. Written out by hand from that rule; the input is given out of order so the sort is under test, and a plain map pins no year so the year field is empty.",
       "note": "A hash whose input cannot be inspected cannot be checked by anyone but its author, which is why the string is exported."
     },
     {
       "id": "activehash-of-a-plain-map",
       "fn": "activeHash",
-      "args": [{ "a": 1, "b": 2 }],
-      "expect": "av2-0iilorx",
+      "args": [
+        {
+          "a": 1,
+          "b": 2
+        }
+      ],
+      "expect": "av3-1dtnrzc",
       "tol": 0,
       "unit": "string",
-      "source": "FNV-1a 32-bit of the canonical string 'av2|y=|a=1;b=2' is 1119636141, computed with an independent Python implementation of Noll's published algorithm (verified against his vectors for '', 'a' and 'foobar', and against the earlier av1 string 'av1|a=1;b=2' -> 752516362 -> cg11ca); 1119636141 in base 36 is iilorx, padded to seven characters and prefixed with the canonicalisation version.",
+      "source": "FNV-1a 32-bit of the canonical string 'av3|y=|a=1;b=2' is 3012660840, computed with an independent Python implementation of Noll's published algorithm (verified against his vectors for '', 'a' and 'foobar', against the earlier av1 string 'av1|a=1;b=2' -> 752516362 -> cg11ca, and against the av2 string 'av2|y=|a=1;b=2' -> 1119636141 -> 0iilorx); 3012660840 in base 36 is 1dtnrzc, seven characters, prefixed with the canonicalisation version.",
       "note": "Derived from the published hash specification and the documented canonicalisation, in a different language, so it is a statement about the algorithm rather than a snapshot."
     },
     {
       "id": "get-inflation-floor-is-an-unsourced-model-setting",
       "fn": "get",
-      "args": ["assumption.inflationFloor"],
+      "args": [
+        "assumption.inflationFloor"
+      ],
       "expect": {
         "value": -0.2,
         "unit": "rate-per-year",
@@ -383,6 +505,380 @@
       "unit": "record",
       "source": "The integration brief for the Monte Carlo: risk.js requires inflationFloor explicitly and has no default, and the registry record that supplies it is specified as tier 'assumption', confidence 'unverified', value -0.20, unit 'rate-per-year', with no source link, because no published figure exists for the worst annual deflation a simulation should be allowed to draw.",
       "note": "A truncation of the model's own normal inflation draw, not a claim about the world. Year-on-year CPI changes are effective annual rates, so the floor on them is too."
+    },
+    {
+      "id": "transfer-duty-on-1210000-is-zero",
+      "fn": "transferDutyCents",
+      "args": [
+        "2026/27",
+        1210000
+      ],
+      "expect": 0,
+      "tol": 0,
+      "unit": "cents",
+      "source": "By hand from the gazetted rows: R1 210 000 is the top of the 0% band ('1 - 1 210 000: 0% of the value'), and rows cover (from, to], so the lower band owns its endpoint: duty = 0 + 0 x (1 210 000 - 0) = R0. https://www.sars.gov.za/tax-rates/transfer-duty/",
+      "note": "The boundary case. One rand more is in the 3% band and owes 3 cents; R1 210 000 exactly owes nothing."
+    },
+    {
+      "id": "transfer-duty-on-1500000",
+      "fn": "transferDutyCents",
+      "args": [
+        "2026/27",
+        1500000
+      ],
+      "expect": 870000,
+      "tol": 0,
+      "unit": "cents",
+      "source": "By hand from the gazetted rows: R1 500 000 falls in '1 210 001 - 1 663 800: 3% of the value above R1 210 000', so duty = 0 + 0.03 x (1 500 000 - 1 210 000) = 0.03 x 290 000 = R8 700 = 870 000 cents. https://www.sars.gov.za/tax-rates/transfer-duty/",
+      "note": "Second band, base zero: the first rand of duty is 3% of the excess over the threshold, not 3% of the price."
+    },
+    {
+      "id": "transfer-duty-on-3000000",
+      "fn": "transferDutyCents",
+      "args": [
+        "2026/27",
+        3000000
+      ],
+      "expect": 10735600,
+      "tol": 0,
+      "unit": "cents",
+      "source": "By hand from the gazetted rows: R3 000 000 falls in '2 994 801 - 13 310 000: R106 784 + 11% of the value above R2 994 800', so duty = 106 784 + 0.11 x (3 000 000 - 2 994 800) = 106 784 + 0.11 x 5 200 = 106 784 + 572 = R107 356 = 10 735 600 cents. https://www.sars.gov.za/tax-rates/transfer-duty/",
+      "note": "Just over a bracket edge: almost all of the duty is the chained base and R572 is the marginal part."
+    },
+    {
+      "id": "transfer-duty-on-12000000",
+      "fn": "transferDutyCents",
+      "args": [
+        "2026/27",
+        12000000
+      ],
+      "expect": 109735600,
+      "tol": 0,
+      "unit": "cents",
+      "source": "By hand from the gazetted rows: R12 000 000 is inside the 11% band ('2 994 801 - 13 310 000'), so duty = 106 784 + 0.11 x (12 000 000 - 2 994 800) = 106 784 + 0.11 x 9 005 200 = 106 784 + 990 572 = R1 097 356 = 109 735 600 cents. https://www.sars.gov.za/tax-rates/transfer-duty/",
+      "note": "Deep inside the widest band, where a table that had lost its base chain would be furthest wrong."
+    },
+    {
+      "id": "transfer-duty-base-chain-at-1663800",
+      "fn": "transferDutyCents",
+      "args": [
+        "2026/27",
+        1663800
+      ],
+      "expect": 1361400,
+      "tol": 0,
+      "unit": "cents",
+      "source": "Chain check by hand: the duty at the start of the 6% band must equal that band's stated base. 0.03 x (1 663 800 - 1 210 000) = 0.03 x 453 800 = R13 614, and the gazetted row reads 'R13 614 + 6% of the value above R1 663 800'. https://www.sars.gov.za/tax-rates/transfer-duty/",
+      "note": "A base that did not equal the cumulative duty at its bracket start would tax a rand on one side of the boundary differently from a rand on the other."
+    },
+    {
+      "id": "transfer-duty-base-chain-at-2329300",
+      "fn": "transferDutyCents",
+      "args": [
+        "2026/27",
+        2329300
+      ],
+      "expect": 5354400,
+      "tol": 0,
+      "unit": "cents",
+      "source": "Chain check by hand: 13 614 + 0.06 x (2 329 300 - 1 663 800) = 13 614 + 0.06 x 665 500 = 13 614 + 39 930 = R53 544, and the gazetted row reads 'R53 544 + 8% of the value above R2 329 300'. https://www.sars.gov.za/tax-rates/transfer-duty/",
+      "note": "Exact, no rounding: every band width in this table is a whole number of rand and every rate a whole percent."
+    },
+    {
+      "id": "transfer-duty-base-chain-at-2994800",
+      "fn": "transferDutyCents",
+      "args": [
+        "2026/27",
+        2994800
+      ],
+      "expect": 10678400,
+      "tol": 0,
+      "unit": "cents",
+      "source": "Chain check by hand: 53 544 + 0.08 x (2 994 800 - 2 329 300) = 53 544 + 0.08 x 665 500 = 53 544 + 53 240 = R106 784, and the gazetted row reads 'R106 784 + 11% of the value above R2 994 800'. https://www.sars.gov.za/tax-rates/transfer-duty/",
+      "note": "The 6% and 8% bands are the same width, 665 500, which is why the two bases differ by exactly 53 240 - 39 930."
+    },
+    {
+      "id": "transfer-duty-base-chain-at-13310000",
+      "fn": "transferDutyCents",
+      "args": [
+        "2026/27",
+        13310000
+      ],
+      "expect": 124145600,
+      "tol": 0,
+      "unit": "cents",
+      "source": "Chain check by hand: 106 784 + 0.11 x (13 310 000 - 2 994 800) = 106 784 + 0.11 x 10 315 200 = 106 784 + 1 134 672 = R1 241 456, and the gazetted row reads 'R1 241 456 + 13% of the value exceeding R13 310 000'. https://www.sars.gov.za/tax-rates/transfer-duty/",
+      "note": "The top band's base. Above it every rand owes 13 cents, uncapped."
+    },
+    {
+      "id": "taxtable-transfer-duty-third-band",
+      "fn": "taxTable",
+      "args": [
+        "2026/27"
+      ],
+      "pick": "transferDuty.2",
+      "expect": {
+        "from": 1663800,
+        "to": 2329300,
+        "base": 13614,
+        "rate": 0.06
+      },
+      "tol": 0,
+      "unit": "bracket",
+      "source": "SARS transfer duty page, 2027 duty year (with effect from 1 April 2026, 'No changes from last year'), and the Budget 2026 Tax Guide: '1 - 1 210 000: 0% of the value; 1 210 001 - 1 663 800: 3% of the value above R1 210 000; 1 663 801 - 2 329 300: R13 614 + 6% of the value above R1 663 800; 2 329 301 - 2 994 800: R53 544 + 8% of the value above R2 329 300; 2 994 801 - 13 310 000: R106 784 + 11% of the value above R2 994 800; 13 310 001 and above: R1 241 456 + 13% of the value exceeding R13 310 000'. https://www.sars.gov.za/tax-rates/transfer-duty/",
+      "note": "`from` is 1663800, not 1663801: rows cover (from, to], so a value of exactly R1 663 800 belongs to the 3% band below."
+    },
+    {
+      "id": "taxtable-transfer-duty-period-is-april-to-march",
+      "fn": "taxTable",
+      "args": [
+        "2026/27"
+      ],
+      "pick": "transferDutyPeriod",
+      "expect": {
+        "effectiveFrom": "2026-04-01",
+        "effectiveTo": "2027-03-31"
+      },
+      "tol": 0,
+      "unit": "record",
+      "source": "SARS transfer duty page: the duty tables are headed by duty year '2027 (With effect from 1 April 2026)' and the prior '2025 (1 March 2024 - 31 March 2025)', i.e. transfer duty runs 1 April to 31 March, not 1 March to end February like income tax. https://www.sars.gov.za/tax-rates/transfer-duty/",
+      "note": "A transfer registered in March 2027 is in income-tax year 2026/27 and duty year 2027/28. The table carries its own period so the day the brackets move the structure can say which purchases the old rows cover."
+    },
+    {
+      "id": "prior-transfer-duty-on-1500000",
+      "fn": "priorTransferDutyCents",
+      "args": [
+        "2024/25",
+        1500000
+      ],
+      "expect": 1200000,
+      "tol": 0,
+      "unit": "cents",
+      "source": "By hand from the prior table on the SARS transfer duty page, '2025 (1 March 2024 - 31 March 2025)': '1 100 001 - 1 512 500: 3% of the value above R1 100 000', so duty = 0.03 x (1 500 000 - 1 100 000) = 0.03 x 400 000 = R12 000 = 1 200 000 cents. https://www.sars.gov.za/tax-rates/transfer-duty/",
+      "note": "R3 300 more than the same purchase costs today, which is what a dated prior is for: re-costing a transfer registered before 1 April 2025 on the rows that applied to it."
+    },
+    {
+      "id": "get-transfer-duty-zero-band-top-is-linked-to-its-table",
+      "fn": "get",
+      "args": [
+        "transferDuty.zeroBandTop"
+      ],
+      "expect": {
+        "value": 1210000,
+        "unit": "ZAR",
+        "tier": "law",
+        "confidence": "verified",
+        "asOf": "2026-04-01",
+        "taxYear": "2026/27",
+        "editable": true
+      },
+      "tol": 0,
+      "unit": "record",
+      "source": "SARS transfer duty page (updated 25 Feb 2026), verbatim: '2027 (With effect from 1 April 2026) - No changes from last year', so the R1 210 000 threshold effective 1 April 2025 still applies; the Budget 2026 Tax Guide prints the same table. https://www.sars.gov.za/tax-rates/transfer-duty/",
+      "note": "taxYear is the table entry the record is held to, so validate() can refuse a record and a table that disagree; the duty period itself is on the table."
+    },
+    {
+      "id": "withoverrides-pushes-the-duty-band-and-rechains",
+      "fn": "withOverrides",
+      "args": [
+        {
+          "transferDuty.zeroBandTop": 1300000
+        }
+      ],
+      "pick": [
+        "tables",
+        "2026/27",
+        "transferDuty",
+        2,
+        "base"
+      ],
+      "expect": 10914,
+      "tol": 0,
+      "unit": "ZAR",
+      "source": "Arithmetic on the gazetted rates with the zero band moved by hand to R1 300 000: the 3% band now runs 1 300 000 - 1 663 800, so the 6% band's base is 0.03 x (1 663 800 - 1 300 000) = 0.03 x 363 800 = R10 914, not the gazetted R13 614.",
+      "note": "The same mechanism as the lump-sum tax-free amounts: the record IS the first band's ceiling, so a typed edit lands in the table the calculation reads and the bases above re-chain. A record the answer never reads would be the two-copies problem again."
+    },
+    {
+      "id": "withoverrides-refuses-a-duty-band-above-the-next",
+      "fn": "withOverrides",
+      "args": [
+        {
+          "transferDuty.zeroBandTop": 1700000
+        }
+      ],
+      "expect": {
+        "throws": "AssumptionError",
+        "messageMatches": "cannot be pushed into the 2026/27 table"
+      },
+      "tol": 0,
+      "unit": "refusal",
+      "source": "House rule 3: refuse rather than guess. The gazetted 3% band ends at R1 663 800; a zero band at R1 700 000 would leave no 3% band at all, and the table would have to be rebuilt by hand rather than re-chained.",
+      "note": "Refused rather than applied to the record alone, which would show a threshold no answer ever used."
+    },
+    {
+      "id": "value-cgt-annual-exclusion-2026-27",
+      "fn": "value",
+      "args": [
+        "cgt.annualExclusion"
+      ],
+      "expect": 50000,
+      "tol": 0,
+      "unit": "ZAR",
+      "source": "Budget 2026 Tax Guide and the SARS CGT rates page (last updated 26 Feb 2026): 'Annual exclusion of R50 000 capital gain, or capital loss, granted to individuals and special trusts'. https://www.sars.gov.za/tax-rates/income-tax/capital-gains-tax-cgt/",
+      "note": "The design's prose still says R40 000, which is the 2017-2026 figure kept as cgt.annualExclusionPrior. This case exists so a correction back to the stale one fails loudly."
+    },
+    {
+      "id": "get-cgt-annual-exclusion-is-inferred-because-a-sars-guide-still-prints-the-old-figure",
+      "fn": "get",
+      "args": [
+        "cgt.annualExclusion"
+      ],
+      "expect": {
+        "tier": "law",
+        "confidence": "inferred",
+        "value": 50000
+      },
+      "tol": 0,
+      "unit": "record",
+      "source": "The SARS Guide for Tax Rates/Duties/Levies Issue 18, which says it incorporates the Rates and Monetary Amounts Act 43 of 2026, still prints R40 000 '01/03/2016 - to date' in section 10.1, while the Budget 2026 Tax Guide and the SARS CGT rates page say R50 000; the enacting Act was not read. https://www.sars.gov.za/wp-content/uploads/Ops/Guides/Legal-Pub-Guide-Gen02-Guide-for-Tax-Rates-Duties-Levies.pdf",
+      "note": "'inferred' is the honest reading of two official publications that disagree. A UI must surface it beside the figure rather than render the R50 000 as settled."
+    },
+    {
+      "id": "value-dividends-withholding-rate",
+      "fn": "value",
+      "args": [
+        "dividends.withholdingRate"
+      ],
+      "expect": 0.2,
+      "tol": 0,
+      "unit": "fraction",
+      "source": "Budget 2026 Tax Guide, verbatim: 'Dividends tax is a final tax with a rate of 20%, imposed on dividends paid by resident companies, and by non-resident companies on shares listed on the Johannesburg Stock Exchange or other South African-licensed exchanges.' https://www.treasury.gov.za/documents/National%20Budget/2026/sars/Budget%202026%20Tax%20guide.pdf",
+      "note": "A final tax at source, the same 20% whatever the investor's marginal rate. Stored as 0.2, never 20."
+    },
+    {
+      "id": "value-foreign-dividend-included-fraction-is-twenty-forty-fifths",
+      "fn": "value",
+      "args": [
+        "dividends.foreign.includedFraction"
+      ],
+      "expect": 0.4444444444444444,
+      "tol": 0,
+      "unit": "fraction",
+      "source": "SARS Interpretation Note 93 (Issue 3): the s10B(3) partial exemption is designed so that the maximum effective rate on a foreign dividend is the 20% dividends tax rate; at the 45% top marginal rate that requires 20/45 of the dividend to be included, since 0.45 x 20/45 = 0.20 exactly. 20/45 as a double is 0.4444444444444444. https://www.sars.gov.za/wp-content/uploads/Legal/Notes/LAPD-IntR-IN-2016-07-IN93-The-taxation-of-foreign-dividends.pdf",
+      "note": "Stored as the rational 20/45 rather than 0.44: at 45% the difference is 0.2 against 0.198, a rounding a taxpayer would notice on every foreign dividend."
+    },
+    {
+      "id": "value-interest-exemption-65-plus",
+      "fn": "value",
+      "args": [
+        "interest.exemption65plus"
+      ],
+      "expect": 34500,
+      "tol": 0,
+      "unit": "ZAR",
+      "source": "SARS Interest and Dividends page (updated 19 Aug 2026), 2027 tax year, verbatim: 'For persons who are 65 years and older, this exemption applies to interest of up to R34 500 per annum.' https://www.sars.gov.za/tax-rates/income-tax/interest-and-dividends/",
+      "note": "The id is spelled exemption65plus, lower-case p, as the research named it; the design's exemption65Plus is the seam typo this case guards against."
+    },
+    {
+      "id": "get-s20a-top-bracket-gate-is-a-law-flag-not-yet-verified",
+      "fn": "get",
+      "args": [
+        "s20a.topBracketIncomeGate"
+      ],
+      "expect": {
+        "tier": "law",
+        "confidence": "unverified",
+        "unit": "flag",
+        "value": 1,
+        "editable": true
+      },
+      "tol": 0,
+      "unit": "record",
+      "source": "ITA s20A(2) as quoted in the SARS Guide on the Ring-Fencing of Assessed Losses (8 Oct 2010, law as at 30 Sep 2009): ring-fencing applies only where taxable income plus the loss set off 'equals or exceeds the amount at which the maximum marginal rate of tax chargeable in respect of the taxable income of individuals becomes applicable'. A 2025 proposal to tighten s20A was reported and not verified, and the current Act text was not read. https://www.sars.gov.za/wp-content/uploads/Ops/Guides/LAPD-IT-G04-Guide-on-the-Ring-Fencing-of-Assessed-Losses-Arising-from-Certain-Trades-Conducted-by-Individuals.pdf",
+      "note": "The threshold is read from the income table's top bracket, never hardcoded, and a ring-fencing mode built on this flag must say the law is not yet verified for the income in question."
+    },
+    {
+      "id": "get-refund-lag-is-an-unsourced-model-setting",
+      "fn": "get",
+      "args": [
+        "assumption.tax.refundLagMonths"
+      ],
+      "expect": {
+        "tier": "assumption",
+        "confidence": "unverified",
+        "sourceUrl": null,
+        "unit": "count",
+        "value": 6
+      },
+      "tol": 0,
+      "unit": "record",
+      "source": "The investment design brief specifies the five model settings it needs as tier 'assumption' with no source (refundLagMonths 6, bracketsIndexedToCpi 1, allowances.shareAvailable 0, retirement.postRetirementTaxRate 0.26, property.priceFallStress 0.10), and the critique requires each to carry asOf, note, min and max like any other record.",
+      "note": "A filing-season convention: the s11F refund lands after assessment, not with the contribution, so an RA leg that credits it at month 1 gains a year's growth on money it did not have."
+    },
+    {
+      "id": "value-endowment-dividends-flag-is-law-under-s64i",
+      "fn": "value",
+      "args": [
+        "endowment.dividendsTaxApplies"
+      ],
+      "expect": 1,
+      "tol": 0,
+      "unit": "flag",
+      "source": "ITA s64I as read in the SARS Comprehensive Guide to Dividends Tax (Issue 5) section 5.5.1: a long-term insurer must withhold dividends tax from a cash dividend to the extent it is allocated for the benefit of an individual policyholder fund; the dividend is deemed paid to a resident natural person on the date it is paid to the insurer. A cash dividend in the individual policyholder fund therefore bears the 20% dividends tax, so the flag is 1.",
+      "note": "Replaces the refusal case that pinned this flag as unsettled; the flag is now sourced, so an endowment leg can be compared. A bundle without the record still refuses (test/invest.test.js)."
+    },
+    {
+      "id": "feeschedule-deeds-transfer-fee-seventh-band",
+      "fn": "feeSchedule",
+      "args": [
+        "deeds.transferFee"
+      ],
+      "pick": "rows.6",
+      "expect": {
+        "from": 1000000,
+        "to": 2000000,
+        "base": 1738,
+        "rate": 0
+      },
+      "tol": 0,
+      "unit": "bracket",
+      "source": "Deeds Office schedule of fees effective 1 April 2026 (Deeds Registries Act 47 of 1937, s9(9)), transfer registration fee where the purchase price or value 'exceeds R1 000 000 but does not exceed R2 000 000': R1 738. https://www.deeds.gov.za/fees.php",
+      "note": "A step fee: the whole fee is `base` and the rate is 0, so there is no chain and validate() checks monotonicity instead. 'Exceeds ... does not exceed' puts a value of exactly R1 000 000 in the band below."
+    },
+    {
+      "id": "feeschedule-lssa-guideline-fourth-block-band",
+      "fn": "feeSchedule",
+      "args": [
+        "conveyancing.lssa2026"
+      ],
+      "pick": "rows.3",
+      "expect": {
+        "from": 1000000,
+        "to": 5000000,
+        "base": 26275,
+        "rate": 0.0106,
+        "blockSize": 200000,
+        "increment": 2120
+      },
+      "tol": 0,
+      "unit": "bracket",
+      "source": "LSSA Guideline of Fees, Column B, instructions from 1 July 2026, as reproduced by Tech4Law: 'R26,275 + R2,120 per R200,000 (or part) above R1m'; the base chains by whole blocks, 15 675 + 5 x 2 120 = 26 275, and the per-rand rate is 2 120 / 200 000 = 0.0106. https://www.tech4law.co.za/business/conveyancing-in-south-africa/conveyancing-fees-guideline-2026/",
+      "note": "Not law: a guideline the LSSA itself calls fully negotiable, shipped inferred and editable. The fee is charged per block OR PART, so a consumer implements the ceiling and treats `rate` as a reader's convenience."
+    },
+    {
+      "id": "feeschedule-refuses-an-unknown-id",
+      "fn": "feeSchedule",
+      "args": [
+        "conveyancing.doesNotExist"
+      ],
+      "expect": {
+        "throws": "AssumptionError",
+        "messageMatches": "There is no fee schedule called"
+      },
+      "tol": 0,
+      "unit": "refusal",
+      "source": "House rule 2: a banded fee is registered with its period, its source and what it is banded on, so an unregistered id is a missing schedule rather than a lookup to tolerate.",
+      "note": "Silently returning undefined is how a transfer cost of zero enters an acquisition."
     }
   ]
 }

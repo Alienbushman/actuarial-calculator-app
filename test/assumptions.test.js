@@ -26,10 +26,21 @@ import { dirname, join } from 'node:path';
 
 import * as A from '../src/lib/assumptions.js';
 import { perPeriod } from '../src/lib/rates.js';
+import { bracketTaxCents } from '../src/lib/satax.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SOURCE_PATH = join(here, '..', 'src', 'lib', 'assumptions.js');
 const GOLDEN = JSON.parse(readFileSync(join(here, 'golden', 'assumptions.json'), 'utf8'));
+
+// The functions a golden may name: the module's exports, plus two wrappers
+// that read a duty table out of the registry and hand it to satax's bracket
+// engine. They exist so a hand-derived duty can be pinned against the table
+// as shipped without the golden having to restate the rows.
+const FNS = {
+  ...A,
+  transferDutyCents: (taxYear, value) => bracketTaxCents(A.taxTable(taxYear).transferDuty, value),
+  priorTransferDutyCents: (dutyYear, value) => bracketTaxCents(A.TRANSFER_DUTY_PRIOR_TABLES[dutyYear].rows, value),
+};
 
 // ---------------------------------------------------------------------------
 // House rule 1: src/lib is pure.
@@ -97,7 +108,7 @@ test('every golden case names a source that is not self-referential', () => {
     assert.equal(selfReferential.test(c.source), false, `${c.id}: source cites a run of the module rather than a source`);
     assert.ok(typeof c.note === 'string' && c.note.length > 10, `${c.id}: needs a note`);
     assert.ok(typeof c.unit === 'string', `${c.id}: needs a unit`);
-    assert.equal(typeof A[c.fn], 'function', `${c.id}: ${c.fn} is not exported`);
+    assert.equal(typeof FNS[c.fn], 'function', `${c.id}: ${c.fn} is not exported`);
   }
 });
 
@@ -108,7 +119,7 @@ test('golden ids are unique', () => {
 
 for (const c of GOLDEN.cases) {
   test(`golden: ${c.id}`, () => {
-    const fn = A[c.fn];
+    const fn = FNS[c.fn];
     if (c.expect && typeof c.expect === 'object' && typeof c.expect.throws === 'string') {
       assert.throws(
         () => fn(...c.args),
@@ -447,7 +458,7 @@ test('the registry and every set are frozen', () => {
 test('the hash is stable across calls and independent of key order', () => {
   assert.equal(A.activeHash(A.withOverrides()), A.activeHash(A.withOverrides()));
   assert.equal(A.activeHash({ a: 1, b: 2 }), A.activeHash({ b: 2, a: 1 }));
-  assert.match(A.activeHash(A.withOverrides()), /^av2-[0-9a-z]{7}$/);
+  assert.match(A.activeHash(A.withOverrides()), /^av3-[0-9a-z]{7}$/);
 });
 
 test('the hash moves when any active value moves, and comes back when it is restored', () => {
@@ -484,7 +495,7 @@ test('a tiny hash difference is not enough - two different sets never share a ca
 
 test('activeHash refuses a non-object rather than hashing nothing', () => {
   assert.throws(() => A.activeHash(null), /needs a set of values/);
-  assert.throws(() => A.activeHash('av2|y=|a=1'), /needs a set of values/);
+  assert.throws(() => A.activeHash('av3|y=|a=1'), /needs a set of values/);
   assert.throws(() => A.fnv1a32(42), /hashes a string/);
 });
 
@@ -636,9 +647,9 @@ test('the hash covers the tax YEAR, so two years never share one stamp', () => {
   assert.equal(b.taxYear, '2027/28');
   assert.notEqual(A.canonicalActiveString(a), A.canonicalActiveString(b));
   assert.notEqual(A.activeHash(a), A.activeHash(b));
-  assert.match(A.canonicalActiveString(a), /^av2\|y=2026\/27\|/);
+  assert.match(A.canonicalActiveString(a), /^av3\|y=2026\/27\|/);
   // The prefix moved with the format, as the function's own contract requires.
-  assert.match(A.activeHash(a), /^av2-/);
+  assert.match(A.activeHash(a), /^av3-/);
 });
 
 test('the hash covers the rebate age gates and the thresholds, not just the rebate amounts', () => {
@@ -1065,4 +1076,922 @@ test('the inflation floor risk.js requires is registered, as a property of the m
   // The clamp level changes a Monte Carlo result, so it is in the stamp.
   assert.notEqual(A.activeHash(edited), A.activeHash(A.withOverrides()));
   assert.equal(A.taggedRate('assumption.inflationFloor').basis ?? 'effective', 'effective');
+});
+
+// ---------------------------------------------------------------------------
+// The investment section, added 2026-09-12: every record the research brief
+// verified, the transfer-duty table and its dated prior, the banded fee
+// schedules, and the design-only settings. The pins below were generated from
+// the research file itself, so a value that drifts from what was read fails
+// against the reading rather than against a run of the module.
+// ---------------------------------------------------------------------------
+
+// id -> [value, tier, confidence, asOf, sourceUrl] as the research brief recorded them.
+const RESEARCH_PINS = {
+  "cgt.inclusionRateIndividual": [
+    0.4,
+    "law",
+    "verified",
+    "2016-03-01",
+    "https://www.sars.gov.za/wp-content/uploads/Ops/Guides/Legal-Pub-Guide-Gen02-Guide-for-Tax-Rates-Duties-Levies.pdf"
+  ],
+  "cgt.maxEffectiveRateIndividual": [
+    0.18,
+    "law",
+    "verified",
+    "2026-03-01",
+    "https://www.treasury.gov.za/documents/National%20Budget/2026/sars/Budget%202026%20Tax%20guide.pdf"
+  ],
+  "cgt.annualExclusion": [
+    50000,
+    "law",
+    "inferred",
+    "2026-03-01",
+    "https://www.sars.gov.za/tax-rates/income-tax/capital-gains-tax-cgt/"
+  ],
+  "cgt.annualExclusionPrior": [
+    40000,
+    "law",
+    "stale",
+    "2016-03-01",
+    "https://www.sars.gov.za/wp-content/uploads/Ops/Guides/Legal-Pub-Guide-Gen02-Guide-for-Tax-Rates-Duties-Levies.pdf"
+  ],
+  "cgt.annualExclusionYearOfDeath": [
+    440000,
+    "law",
+    "inferred",
+    "2026-03-01",
+    "https://www.treasury.gov.za/documents/National%20Budget/2026/sars/Budget%202026%20Tax%20guide.pdf"
+  ],
+  "cgt.annualExclusionYearOfDeathPrior": [
+    300000,
+    "law",
+    "stale",
+    "2016-03-01",
+    "https://www.sars.gov.za/wp-content/uploads/Ops/Guides/Legal-Pub-Guide-Gen02-Guide-for-Tax-Rates-Duties-Levies.pdf"
+  ],
+  "cgt.primaryResidenceGainExclusion": [
+    3000000,
+    "law",
+    "inferred",
+    "2026-03-01",
+    "https://www.treasury.gov.za/documents/National%20Budget/2026/sars/Budget%202026%20Tax%20guide.pdf"
+  ],
+  "cgt.primaryResidenceGainExclusionPrior": [
+    2000000,
+    "law",
+    "stale",
+    "2012-03-01",
+    "https://www.sars.gov.za/wp-content/uploads/Ops/Guides/Legal-Pub-Guide-CGT02-ABC-Guide-on-CGT-for-Individuals.pdf"
+  ],
+  "cgt.primaryResidenceProceedsThreshold": [
+    2000000,
+    "law",
+    "inferred",
+    "2026-03-20",
+    "https://www.sars.gov.za/types-of-tax/capital-gains-tax/transactions-between-connected-persons/primary-residence/"
+  ],
+  "cgt.smallBusinessExclusion": [
+    2700000,
+    "law",
+    "inferred",
+    "2026-03-01",
+    "https://www.treasury.gov.za/documents/National%20Budget/2026/sars/Budget%202026%20Tax%20guide.pdf"
+  ],
+  "cgt.smallBusinessMarketValueCap": [
+    15000000,
+    "law",
+    "inferred",
+    "2026-03-01",
+    "https://www.treasury.gov.za/documents/National%20Budget/2026/sars/Budget%202026%20Tax%20guide.pdf"
+  ],
+  "cgt.retirementBenefitsExcluded": [
+    1,
+    "law",
+    "verified",
+    "2026-03-01",
+    "https://www.treasury.gov.za/documents/National%20Budget/2026/sars/Budget%202026%20Tax%20guide.pdf"
+  ],
+  "cgt.longTermPolicyPaymentsExcluded": [
+    1,
+    "law",
+    "verified",
+    "2026-03-01",
+    "https://www.treasury.gov.za/documents/National%20Budget/2026/sars/Budget%202026%20Tax%20guide.pdf"
+  ],
+  "dividends.withholdingRate": [
+    0.2,
+    "law",
+    "verified",
+    "2026-03-01",
+    "https://www.treasury.gov.za/documents/National%20Budget/2026/sars/Budget%202026%20Tax%20guide.pdf"
+  ],
+  "dividends.localExemptFromIncomeTax": [
+    1,
+    "law",
+    "verified",
+    "2026-03-01",
+    "https://www.treasury.gov.za/documents/National%20Budget/2026/sars/Budget%202026%20Tax%20guide.pdf"
+  ],
+  "dividends.reitTaxedAsIncome": [
+    1,
+    "law",
+    "verified",
+    "2022-07-05",
+    "https://www.sars.gov.za/wp-content/uploads/Legal/Notes/LAPD-IntR-IN-2017-03-IN97-Taxation-of-REITs-and-controlled-companies.pdf"
+  ],
+  "dividends.reitWithholdingRateResident": [
+    0,
+    "law",
+    "verified",
+    "2022-07-05",
+    "https://www.sars.gov.za/wp-content/uploads/Legal/Notes/LAPD-IntR-IN-2017-03-IN97-Taxation-of-REITs-and-controlled-companies.pdf"
+  ],
+  "dividends.foreign.maxEffectiveRate": [
+    0.2,
+    "law",
+    "verified",
+    "2026-03-01",
+    "https://www.treasury.gov.za/documents/National%20Budget/2026/sars/Budget%202026%20Tax%20guide.pdf"
+  ],
+  "dividends.foreign.includedFraction": [
+    20 / 45 /* the research literal 0.4444444444444444 is this rational as a double */,
+    "law",
+    "inferred",
+    "2021-05-17",
+    "https://www.sars.gov.za/wp-content/uploads/Legal/Notes/LAPD-IntR-IN-2016-07-IN93-The-taxation-of-foreign-dividends.pdf"
+  ],
+  "interest.exemptionUnder65": [
+    23800,
+    "law",
+    "verified",
+    "2026-03-01",
+    "https://www.sars.gov.za/tax-rates/income-tax/interest-and-dividends/"
+  ],
+  "interest.exemption65plus": [
+    34500,
+    "law",
+    "verified",
+    "2026-03-01",
+    "https://www.sars.gov.za/tax-rates/income-tax/interest-and-dividends/"
+  ],
+  "transferDuty.zeroBandTop": [
+    1210000,
+    "law",
+    "verified",
+    "2026-04-01",
+    "https://www.sars.gov.za/tax-rates/transfer-duty/"
+  ],
+  "transferDuty.vatTransactionsExempt": [
+    1,
+    "law",
+    "verified",
+    "2026-03-01",
+    "https://www.treasury.gov.za/documents/National%20Budget/2026/sars/Budget%202026%20Tax%20guide.pdf"
+  ],
+  "vat.standardRate": [
+    0.15,
+    "law",
+    "verified",
+    "2026-03-01",
+    "https://www.treasury.gov.za/documents/National%20Budget/2026/sars/Budget%202026%20Tax%20guide.pdf"
+  ],
+  "stt.rate": [
+    0.0025,
+    "law",
+    "verified",
+    "2008-07-01",
+    "https://www.sars.gov.za/wp-content/uploads/Ops/Guides/Legal-Pub-Guide-Gen02-Guide-for-Tax-Rates-Duties-Levies.pdf"
+  ],
+  "endowment.policyholderFundIncomeTaxRate": [
+    0.3,
+    "law",
+    "verified",
+    "2024-04-01",
+    "https://www.sars.gov.za/wp-content/uploads/Ops/Guides/Legal-Pub-Guide-Gen02-Guide-for-Tax-Rates-Duties-Levies.pdf"
+  ],
+  "endowment.cgtInclusionRate": [
+    0.4,
+    "law",
+    "verified",
+    "2024-03-31",
+    "https://www.sars.gov.za/wp-content/uploads/Ops/Guides/Legal-Pub-Guide-CGT03-ABC-Guide-on-CGT-for-Companies.pdf"
+  ],
+  "endowment.cgtEffectiveRate": [
+    0.12,
+    "law",
+    "verified",
+    "2024-03-31",
+    "https://www.sars.gov.za/wp-content/uploads/Ops/Guides/Legal-Pub-Guide-CGT03-ABC-Guide-on-CGT-for-Companies.pdf"
+  ],
+  "endowment.restrictionPeriodYears": [
+    5,
+    "law",
+    "inferred",
+    "2018-09-28",
+    "https://www.treasury.gov.za/twinpeaks/Insurance%20Regulations%20and%20Supporting%20Document/Long-Term%20Insurance%20Acts%20Requlations.pdf"
+  ],
+  "endowment.excessPremiumTrigger": [
+    0.2,
+    "law",
+    "inferred",
+    "2017-10-01",
+    "https://nfosa.co.za/cr377-interpretation-and-application-of-the-restriction-period/"
+  ],
+  "s20a.lossYearsRequired": [
+    3,
+    "law",
+    "verified",
+    "2010-10-08",
+    "https://www.sars.gov.za/wp-content/uploads/Ops/Guides/LAPD-IT-G04-Guide-on-the-Ring-Fencing-of-Assessed-Losses-Arising-from-Certain-Trades-Conducted-by-Individuals.pdf"
+  ],
+  "s20a.lossWindowYears": [
+    5,
+    "law",
+    "verified",
+    "2010-10-08",
+    "https://www.sars.gov.za/wp-content/uploads/Ops/Guides/LAPD-IT-G04-Guide-on-the-Ring-Fencing-of-Assessed-Losses-Arising-from-Certain-Trades-Conducted-by-Individuals.pdf"
+  ],
+  "s20a.automaticLossYears": [
+    6,
+    "law",
+    "verified",
+    "2010-10-08",
+    "https://www.sars.gov.za/wp-content/uploads/Ops/Guides/LAPD-IT-G04-Guide-on-the-Ring-Fencing-of-Assessed-Losses-Arising-from-Certain-Trades-Conducted-by-Individuals.pdf"
+  ],
+  "s20a.automaticWindowYears": [
+    10,
+    "law",
+    "verified",
+    "2010-10-08",
+    "https://www.sars.gov.za/wp-content/uploads/Ops/Guides/LAPD-IT-G04-Guide-on-the-Ring-Fencing-of-Assessed-Losses-Arising-from-Certain-Trades-Conducted-by-Individuals.pdf"
+  ],
+  "s20a.residentialLettingUnrelatedUseThreshold": [
+    0.8,
+    "law",
+    "verified",
+    "2010-10-08",
+    "https://www.sars.gov.za/wp-content/uploads/Ops/Guides/LAPD-IT-G04-Guide-on-the-Ring-Fencing-of-Assessed-Losses-Arising-from-Certain-Trades-Conducted-by-Individuals.pdf"
+  ],
+  "s20a.residentialLettingMinShareOfYear": [
+    0.5,
+    "law",
+    "verified",
+    "2010-10-08",
+    "https://www.sars.gov.za/wp-content/uploads/Ops/Guides/LAPD-IT-G04-Guide-on-the-Ring-Fencing-of-Assessed-Losses-Arising-from-Certain-Trades-Conducted-by-Individuals.pdf"
+  ],
+  "retirement.raMinimumRetirementAge": [
+    55,
+    "law",
+    "inferred",
+    "2026-02-26",
+    "https://www.sars.gov.za/tax-rates/income-tax/retirement-lump-sum-benefits/"
+  ],
+  "retirement.annuityIncomeTaxedAsIncome": [
+    1,
+    "law",
+    "verified",
+    "2026-08-19",
+    "https://www.sars.gov.za/individuals/tax-during-all-life-stages-and-events/tax-and-retirement/"
+  ],
+  "nca.bondInitiationFeeBase": [
+    1100,
+    "law",
+    "verified",
+    "2016-05-06",
+    "https://www.gov.za/sites/default/files/gcis_document/201511/39379gon1080.pdf"
+  ],
+  "nca.bondInitiationFeeRate": [
+    0.1,
+    "law",
+    "verified",
+    "2016-05-06",
+    "https://www.gov.za/sites/default/files/gcis_document/201511/39379gon1080.pdf"
+  ],
+  "nca.bondInitiationFeeThreshold": [
+    10000,
+    "law",
+    "verified",
+    "2016-05-06",
+    "https://www.gov.za/sites/default/files/gcis_document/201511/39379gon1080.pdf"
+  ],
+  "nca.bondInitiationFeeCap": [
+    5250,
+    "law",
+    "verified",
+    "2016-05-06",
+    "https://www.gov.za/sites/default/files/gcis_document/201511/39379gon1080.pdf"
+  ],
+  "nca.monthlyServiceFeeCap": [
+    60,
+    "law",
+    "verified",
+    "2016-05-06",
+    "https://www.gov.za/sites/default/files/gcis_document/201511/39379gon1080.pdf"
+  ],
+  "nca.mortgageMaxSpreadOverRepo": [
+    0.12,
+    "law",
+    "verified",
+    "2016-05-06",
+    "https://www.gov.za/sites/default/files/gcis_document/201511/39379gon1080.pdf"
+  ],
+  "deeds.lodgementFee": [
+    52,
+    "law",
+    "verified",
+    "2026-04-01",
+    "https://www.deeds.gov.za/fees.php"
+  ],
+  "conveyancing.feesAreGuidelineOnly": [
+    1,
+    "law",
+    "inferred",
+    "2026-07-01",
+    "https://www.lssa.org.za/legal-practitioners/conveyancing/"
+  ],
+  "property.grossRentalYield": [
+    0.07,
+    "assumption",
+    "unverified",
+    "2026-09-12",
+    ""
+  ],
+  "property.capitalGrowth": [
+    0.045,
+    "assumption",
+    "unverified",
+    "2026-09-12",
+    ""
+  ],
+  "property.rentalEscalation": [
+    0.05,
+    "assumption",
+    "unverified",
+    "2026-09-12",
+    ""
+  ],
+  "property.vacancyRate": [
+    0.05,
+    "assumption",
+    "unverified",
+    "2026-09-12",
+    ""
+  ],
+  "property.maintenancePctOfValue": [
+    0.01,
+    "assumption",
+    "unverified",
+    "2026-09-12",
+    ""
+  ],
+  "property.insurancePctOfValue": [
+    0.0025,
+    "assumption",
+    "unverified",
+    "2026-09-12",
+    ""
+  ],
+  "property.ratesPctOfValue": [
+    0.008,
+    "assumption",
+    "unverified",
+    "2026-09-12",
+    ""
+  ],
+  "property.levyMonthly": [
+    0,
+    "assumption",
+    "unverified",
+    "2026-09-12",
+    ""
+  ],
+  "property.managingAgentPctOfRent": [
+    0.1,
+    "assumption",
+    "unverified",
+    "2026-09-12",
+    ""
+  ],
+  "property.agentCommissionOnSale": [
+    0.05,
+    "assumption",
+    "unverified",
+    "2026-09-12",
+    ""
+  ],
+  "property.depositFraction": [
+    0.1,
+    "assumption",
+    "unverified",
+    "2026-09-12",
+    ""
+  ],
+  "property.bondSpreadOverPrime": [
+    0,
+    "assumption",
+    "unverified",
+    "2026-09-12",
+    ""
+  ],
+  "property.bondTermYears": [
+    20,
+    "assumption",
+    "unverified",
+    "2026-09-12",
+    ""
+  ],
+  "property.transactionSundries": [
+    5000,
+    "assumption",
+    "unverified",
+    "2026-09-12",
+    ""
+  ],
+  "portfolio.returnShareInterest": [
+    0.25,
+    "assumption",
+    "unverified",
+    "2026-09-12",
+    ""
+  ],
+  "portfolio.returnShareDividends": [
+    0.2,
+    "assumption",
+    "unverified",
+    "2026-09-12",
+    ""
+  ],
+  "portfolio.returnShareCapitalGrowth": [
+    0.55,
+    "assumption",
+    "unverified",
+    "2026-09-12",
+    ""
+  ],
+  "portfolio.foreignDividendShare": [
+    0.35,
+    "assumption",
+    "unverified",
+    "2026-09-12",
+    ""
+  ],
+  "portfolio.reitDividendShare": [
+    0.1,
+    "assumption",
+    "unverified",
+    "2026-09-12",
+    ""
+  ],
+  "portfolio.annualRealisationFraction": [
+    0.1,
+    "assumption",
+    "unverified",
+    "2026-09-12",
+    ""
+  ],
+  "cash.fixedDepositSpreadOverRepo": [
+    0.01,
+    "assumption",
+    "unverified",
+    "2026-09-12",
+    ""
+  ],
+  "endowment.feePerYear": [
+    0.02,
+    "assumption",
+    "unverified",
+    "2026-09-12",
+    ""
+  ]
+};
+
+// The design's names for things the research named differently, plus the one
+// flag the research never settled. None may exist: a second name for one
+// figure is two figures the moment one is edited.
+const RETIRED_DESIGN_IDS = [
+  'cgt.primaryResidenceExclusion',
+  'dividendsTax.rate',
+  'interest.exemption65Plus',
+  'vat.rate',
+  'transferDuty.threshold',
+  'retirement.minimumAgeRa',
+  'endowment.policyholderFundCgtInclusionRate',
+  'endowment.incomeTaxRate',
+  'assumption.returnMix.interest',
+  'assumption.returnMix.dividend',
+  'assumption.returnMix.capitalGrowth',
+  'assumption.property.growth',
+  'assumption.property.rentEscalation',
+  'assumption.property.vacancy',
+  'assumption.property.maintenancePctOfRent',
+  'assumption.property.managementFeePctOfRent',
+  'assumption.property.agentCommission',
+  'assumption.cash.depositRate',
+  'twoPot.savingsShare',
+  'twoPot.retirementShare',
+];
+
+test('every research record ships verbatim in value, tier, confidence, as-of and source', () => {
+  for (const [id, [value, tier, confidence, asOf, sourceUrl]] of Object.entries(RESEARCH_PINS)) {
+    const r = A.get(id);
+    assert.strictEqual(r.value, value, `${id}: value`);
+    assert.equal(r.tier, tier, `${id}: tier`);
+    assert.equal(r.confidence, confidence, `${id}: confidence`);
+    assert.equal(r.asOf, asOf, `${id}: asOf`);
+    // The research writes '' where the constructor writes null; both mean "no page to link".
+    assert.equal(r.sourceUrl, sourceUrl === '' ? null : sourceUrl, `${id}: sourceUrl`);
+  }
+  assert.equal(Object.keys(RESEARCH_PINS).length, 68);
+});
+
+test('the design\'s names for research figures do not exist, and the endowment dividends flag is registered as law', () => {
+  for (const id of RETIRED_DESIGN_IDS) {
+    assert.throws(() => A.get(id), /There is no assumption called/, `${id} must not be registered`);
+  }
+  // The names the research chose are the ones that exist.
+  assert.equal(A.value('cgt.primaryResidenceGainExclusion'), 3000000);
+  assert.equal(A.value('dividends.withholdingRate'), 0.2);
+  assert.equal(A.value('interest.exemption65plus'), 34500);
+  assert.equal(A.value('vat.standardRate'), 0.15);
+  assert.equal(A.value('transferDuty.zeroBandTop'), 1210000);
+  assert.equal(A.value('retirement.raMinimumRetirementAge'), 55);
+  assert.equal(A.value('endowment.cgtInclusionRate'), 0.4);
+  // Settled from ITA s64I via the SARS dividends-tax guide: withheld inside the individual policyholder fund.
+  assert.equal(A.value('endowment.dividendsTaxApplies'), 1);
+  assert.equal(A.get('endowment.dividendsTaxApplies').tier, 'law');
+  // The existing two-pot shares are what the design's bundle keys resolve to.
+  assert.equal(A.value('twoPot.savingsShareOfContributions'), 1 / 3);
+  assert.equal(A.value('twoPot.retirementShareOfContributions'), 2 / 3);
+});
+
+test('the design-only settings and the two law flags ship with the shape the brief requires', () => {
+  const designOnly = {
+    'assumption.tax.refundLagMonths': [6, 'count'],
+    'assumption.tax.bracketsIndexedToCpi': [1, 'flag'],
+    'assumption.allowances.shareAvailable': [0, 'fraction'],
+    'assumption.retirement.postRetirementTaxRate': [0.26, 'fraction'],
+    'assumption.property.priceFallStress': [0.10, 'fraction'],
+  };
+  for (const [id, [value, unit]] of Object.entries(designOnly)) {
+    const r = A.get(id);
+    assert.equal(r.tier, 'assumption', id);
+    assert.equal(r.confidence, 'unverified', id);
+    assert.equal(r.sourceUrl, null, id);
+    assert.equal(r.value, value, id);
+    assert.equal(r.unit, unit, id);
+    assert.match(r.asOf, /^\d{4}-\d{2}-\d{2}$/, id);
+    assert.ok(r.min <= r.value && r.value <= r.max, id);
+  }
+  // 0 errs against the taxable account, and the note says so.
+  assert.match(A.get('assumption.allowances.shareAvailable').note, /errs against the taxable account/i);
+  // The lifetime TFSA cap is nominal by law and must not ride the indexing flag.
+  assert.match(A.get('assumption.tax.bracketsIndexedToCpi').note, /LIFETIME LIMIT IS EXCLUDED/);
+  assert.match(A.get('assumption.property.priceFallStress').note, /property of the model/i);
+
+  const s10c = A.get('s10c.exemptNonDeductedContributions');
+  assert.equal(s10c.tier, 'law');
+  assert.equal(s10c.confidence, 'inferred');
+  assert.equal(s10c.value, 1);
+  assert.match(s10c.note, /s10C/);
+
+  const gate = A.get('s20a.topBracketIncomeGate');
+  assert.equal(gate.tier, 'law');
+  assert.equal(gate.confidence, 'unverified');
+  assert.equal(gate.value, 1);
+  assert.match(gate.note, /NEVER HARDCODED/);
+  assert.match(gate.note, /maximum marginal rate/);
+  // The gate is read from the table, and the table says where the top bracket starts.
+  const income = A.taxTable('2026/27').income;
+  const top = income.find((row) => row.to === null);
+  assert.equal(top.from, 1878600);
+  assert.doesNotMatch(gate.note.replace(/1 878 600/g, ''), /1878600/, 'the figure appears only as an illustration of what the table says');
+});
+
+test('flags the law fixes are fixed, and the fraction the law fixes at zero is zero', () => {
+  for (const id of [
+    'cgt.retirementBenefitsExcluded',
+    'cgt.longTermPolicyPaymentsExcluded',
+    'dividends.localExemptFromIncomeTax',
+    'dividends.reitTaxedAsIncome',
+    'transferDuty.vatTransactionsExempt',
+    'retirement.annuityIncomeTaxedAsIncome',
+    'conveyancing.feesAreGuidelineOnly',
+  ]) {
+    const r = A.get(id);
+    assert.equal(r.unit, 'flag', id);
+    assert.equal(r.value, 1, id);
+    assert.equal(r.min, r.max, `${id} is a legal fact, not a setting`);
+    assert.throws(() => A.withOverrides({ [id]: 0 }), /fixed at 1 by law/, id);
+  }
+  const reit = A.get('dividends.reitWithholdingRateResident');
+  assert.equal(reit.value, 0);
+  assert.equal(reit.min, reit.max);
+  assert.throws(() => A.withOverrides({ 'dividends.reitWithholdingRateResident': 0.2 }), /fixed at 0 by law/);
+  // The two unsettled flags are NOT fixed: the whole point of shipping them as
+  // flags is that a user who has read the section can flip them.
+  assert.equal(A.value('s10c.exemptNonDeductedContributions', A.withOverrides({ 's10c.exemptNonDeductedContributions': 0 })), 0);
+  assert.equal(A.value('s20a.topBracketIncomeGate', A.withOverrides({ 's20a.topBracketIncomeGate': 0 })), 0);
+});
+
+test('the figures with a prior are labelled inferred or stale as the research read them, and the pairs differ', () => {
+  for (const [current, prior] of [
+    ['cgt.annualExclusion', 'cgt.annualExclusionPrior'],
+    ['cgt.annualExclusionYearOfDeath', 'cgt.annualExclusionYearOfDeathPrior'],
+    ['cgt.primaryResidenceGainExclusion', 'cgt.primaryResidenceGainExclusionPrior'],
+  ]) {
+    assert.equal(A.get(current).confidence, 'inferred', current);
+    assert.equal(A.get(prior).confidence, 'stale', prior);
+    assert.ok(A.value(current) > A.value(prior), `${current} moved up from ${prior}`);
+    assert.match(A.get(current).note, /Act (itself )?was not read|Act not read|Same conflict as cgt\.annualExclusion/, `${current} says the enacting Act was not read`);
+  }
+  assert.equal(A.value('cgt.annualExclusion'), 50000);
+  assert.equal(A.value('cgt.annualExclusionPrior'), 40000);
+});
+
+test('the derived and rational figures are stored exactly, not as rounded decimals', () => {
+  // 20/45 of a foreign dividend is included so that 45% x 20/45 = 20%.
+  const included = A.value('dividends.foreign.includedFraction');
+  assert.strictEqual(included, 20 / 45);
+  assert.strictEqual(Math.round(0.45 * included * 1e12), Math.round(A.value('dividends.foreign.maxEffectiveRate') * 1e12));
+  // Endowment effective CGT is inclusion x fund rate; the display record agrees to the cent per rand.
+  const eff = A.value('endowment.cgtInclusionRate') * A.value('endowment.policyholderFundIncomeTaxRate');
+  assert.equal(Math.round(eff * 1e6), Math.round(A.value('endowment.cgtEffectiveRate') * 1e6));
+  assert.match(A.get('endowment.cgtEffectiveRate').note, /DISPLAY figure/);
+  // The top-bracket CGT ceiling is inclusion x the top marginal rate.
+  const topRate = A.taxTable('2026/27').income.find((row) => row.to === null).rate;
+  assert.equal(Math.round(A.value('cgt.inclusionRateIndividual') * topRate * 1e6), Math.round(A.value('cgt.maxEffectiveRateIndividual') * 1e6));
+  // The NCA initiation cap binds exactly where the note says: R51 500.
+  const fee = A.value('nca.bondInitiationFeeBase') + A.value('nca.bondInitiationFeeRate') * (51500 - A.value('nca.bondInitiationFeeThreshold'));
+  assert.equal(Math.round(fee * 100), A.value('nca.bondInitiationFeeCap') * 100);
+  // The three return shares are a split of one return.
+  const shares = ['portfolio.returnShareInterest', 'portfolio.returnShareDividends', 'portfolio.returnShareCapitalGrowth'].map((id) => A.value(id));
+  assert.equal(shares.reduce((acc, s) => acc + Math.round(s * 1e6), 0), 1e6);
+  assert.ok(A.value('interest.exemption65plus') > A.value('interest.exemptionUnder65'));
+});
+
+test('the property rates declare their basis and the property fees are fractions of value, not of rent', () => {
+  for (const id of ['property.capitalGrowth', 'property.rentalEscalation']) {
+    assert.equal(A.get(id).unit, 'rate-per-year', id);
+    assert.equal(A.get(id).rateBasis, 'effective', id);
+    assert.equal(A.taggedRate(id).basis ?? 'effective', 'effective');
+  }
+  for (const id of ['property.maintenancePctOfValue', 'property.insurancePctOfValue', 'property.ratesPctOfValue']) {
+    assert.equal(A.get(id).unit, 'fee-per-year', id);
+    assert.match(A.get(id).label, /fraction of (property )?value/i, id);
+  }
+  // Rent-based fees are fractions; rand amounts are rands. Mixing the two is
+  // the pitfall the design names, so the units say which is which.
+  assert.equal(A.get('property.managingAgentPctOfRent').unit, 'fraction');
+  assert.equal(A.get('property.levyMonthly').unit, 'ZAR');
+  assert.equal(A.get('property.bondTermYears').unit, 'count');
+});
+
+// ---------------------------------------------------------------------------
+// Transfer duty: the fourth bracket table, linked like the lump-sum bands.
+// ---------------------------------------------------------------------------
+
+test('the transfer-duty table lives in the year entry with its own period, because the duty year is not the tax year', () => {
+  const t = A.taxTable('2026/27');
+  assert.equal(t.transferDuty, A.TRANSFER_DUTY_TABLE_2026_27);
+  assert.deepEqual(t.transferDutyPeriod, { effectiveFrom: '2026-04-01', effectiveTo: '2027-03-31', sourceUrl: A.TRANSFER_DUTY_PERIOD_2026_27.sourceUrl });
+  // April to March, not March to February.
+  assert.notEqual(t.transferDutyPeriod.effectiveFrom, t.startsOn);
+  assert.ok(t.transferDutyPeriod.effectiveTo > t.endsOn);
+  assert.ok(Object.isFrozen(t.transferDuty[0]));
+  assert.ok(Object.isFrozen(t.transferDutyPeriod));
+  assert.throws(() => { A.TRANSFER_DUTY_TABLE_2026_27[0].to = 1; }, TypeError);
+});
+
+test('every transfer-duty base equals the cumulative duty at its bracket start, in integer cents, live and prior', () => {
+  for (const [name, rows] of [
+    ['2026/27', A.taxTable('2026/27').transferDuty],
+    ['2024/25', A.TRANSFER_DUTY_PRIOR_TABLES['2024/25'].rows],
+  ]) {
+    assert.equal(rows[0].from, 0, name);
+    assert.equal(rows[0].base, 0, name);
+    assert.equal(rows[rows.length - 1].to, null, name);
+    let cumulativeCents = 0;
+    for (let k = 0; k < rows.length; k++) {
+      assert.strictEqual(Math.round(rows[k].base * 100), cumulativeCents, `${name} row ${k}: base ${rows[k].base}`);
+      if (rows[k].to === null) break;
+      assert.equal(rows[k].to, rows[k + 1].from, `${name} row ${k}: contiguous`);
+      cumulativeCents += Math.round(rows[k].rate * (rows[k].to - rows[k].from) * 100);
+    }
+  }
+  // The prior is dated, stale, and covers the thirteen months the late 2025 Budget left it.
+  const prior = A.TRANSFER_DUTY_PRIOR_TABLES['2024/25'];
+  assert.equal(prior.confidence, 'stale');
+  assert.equal(prior.effectiveFrom, '2024-03-01');
+  assert.equal(prior.effectiveTo, '2025-03-31');
+  assert.ok(prior.effectiveTo < A.TRANSFER_DUTY_PERIOD_2026_27.effectiveFrom);
+  assert.equal(prior.rows[0].to, 1100000);
+  assert.ok(Object.isFrozen(prior.rows[0]));
+});
+
+test('the zero-band record is linked to the table, so an edit to either is refused when they disagree', () => {
+  const record = A.get('transferDuty.zeroBandTop');
+  assert.equal(record.taxYear, '2026/27');
+  assert.equal(record.value, A.taxTable('2026/27').transferDuty[0].to);
+
+  // Typed: the band moves and the bases above it re-chain off the new width.
+  const set = A.withOverrides({ 'transferDuty.zeroBandTop': 1300000 });
+  const rows = set.tables['2026/27'].transferDuty;
+  assert.equal(rows[0].to, 1300000);
+  assert.equal(rows[1].from, 1300000);
+  // 0.03 x (1 663 800 - 1 300 000) = 10 914; then 10 914 + 0.06 x 665 500 = 50 844.
+  assert.strictEqual(Math.round(rows[2].base * 100), 1091400);
+  assert.strictEqual(Math.round(rows[3].base * 100), 5084400);
+  assert.deepEqual(set.overridden, ['transferDuty.zeroBandTop']);
+  assert.equal(A.validate(A.ASSUMPTIONS.map((r) => ({ ...r, value: set.values[r.id] })), set.tables).ok, true);
+  // The other tables in the year are untouched by a duty edit.
+  assert.equal(set.tables['2026/27'].income, A.taxTable('2026/27').income);
+  assert.equal(set.tables['2026/27'].retirementLumpSum, A.taxTable('2026/27').retirementLumpSum);
+
+  // A band pushed at or past the top of the band above it is refused.
+  assert.throws(() => A.withOverrides({ 'transferDuty.zeroBandTop': 1663800 }), (e) => {
+    assert.equal(e.name, 'AssumptionError');
+    assert.match(e.message, /transfer duty zero band top of 1663800 cannot be pushed into the 2026\/27 table/);
+    assert.equal(e.detail.mustBeBelow, 1663800);
+    return true;
+  });
+
+  // A table that disagrees with the record is refused by validate().
+  const t = A.taxTable('2026/27');
+  const moved = [
+    { from: 0, to: 1300000, base: 0, rate: 0 },
+    { from: 1300000, to: 1663800, base: 0, rate: 0.03 },
+    { from: 1663800, to: 2329300, base: 10914, rate: 0.06 },
+    { from: 2329300, to: 2994800, base: 50844, rate: 0.08 },
+    { from: 2994800, to: 13310000, base: 104084, rate: 0.11 },
+    { from: 13310000, to: null, base: 1238756, rate: 0.13 },
+  ];
+  assert.throws(() => A.validate(A.ASSUMPTIONS, { '2026/27': { ...t, transferDuty: moved } }), (e) => {
+    assert.ok(
+      e.detail.problems.some((p) => /record "transferDuty\.zeroBandTop" says 1210000 but the table says 1300000 at transferDuty\.0\.to/.test(p)),
+      e.detail.problems.join('; ')
+    );
+    return true;
+  });
+
+  // A second year whose duty table differs reports the linked figure as read from the table.
+  const other = { '2026/27': t, '2027/28': { ...t, taxYear: '2027/28', startsOn: '2027-03-01', endsOn: '2028-02-29', transferDuty: moved } };
+  const pinned = A.withOverrides({}, { taxYear: '2027/28', tables: other });
+  assert.equal(A.value('transferDuty.zeroBandTop', pinned), 1300000);
+  assert.deepEqual(pinned.fromTable, ['transferDuty.zeroBandTop']);
+});
+
+test('validate() chains the transfer-duty table and refuses one without its period', () => {
+  const t = A.taxTable('2026/27');
+  const broken = { '2026/27': { ...t, transferDuty: t.transferDuty.map((r, k) => (k === 2 ? { ...r, base: 13600 } : r)) } };
+  assert.throws(() => A.validate([], broken), (e) => {
+    assert.ok(e.detail.problems.some((p) => /2026\/27 transfer duty row 2: base 13600 does not chain/.test(p)), e.detail.problems.join('; '));
+    return true;
+  });
+  const { transferDutyPeriod, ...withoutPeriod } = t;
+  assert.throws(() => A.validate([], { '2026/27': withoutPeriod }), (e) => {
+    assert.ok(e.detail.problems.some((p) => /transfer duty: is missing its effectiveFrom\/effectiveTo period/.test(p)), e.detail.problems.join('; '));
+    return true;
+  });
+  const reversed = { '2026/27': { ...t, transferDutyPeriod: { effectiveFrom: '2027-03-31', effectiveTo: '2026-04-01' } } };
+  assert.throws(() => A.validate([], reversed), /is not before effectiveTo/);
+  const { transferDuty, ...withoutTable } = t;
+  assert.throws(() => A.validate([], { '2026/27': withoutTable }), /transfer duty: is not a non-empty array of brackets/);
+  // A prior that no longer chains is refused too - it exists to re-cost an old purchase.
+  const prior = A.TRANSFER_DUTY_PRIOR_TABLES['2024/25'];
+  const badPrior = { '2024/25': { ...prior, rows: prior.rows.map((r, k) => (k === 1 ? { ...r, rate: 0.04 } : r)) } };
+  assert.throws(() => A.validate([], {}, { priorDutyTables: badPrior }), (e) => {
+    assert.ok(e.detail.problems.some((p) => /prior transfer duty 2024\/25 row 2: base 12375 does not chain/.test(p)), e.detail.problems.join('; '));
+    return true;
+  });
+  assert.deepEqual(A.validate().priorDutyYears, ['2024/25']);
+});
+
+test('the hash covers the transfer-duty table and its period, so a moved duty bracket is visible on an unchanged scenario', () => {
+  const set = A.withOverrides();
+  const t = A.taxTable('2026/27');
+  const rowMoved = { values: set.values, tables: { '2026/27': { ...t, transferDuty: t.transferDuty.map((r, k) => (k === 5 ? { ...r, rate: 0.14 } : r)) } } };
+  const periodMoved = { values: set.values, tables: { '2026/27': { ...t, transferDutyPeriod: { ...t.transferDutyPeriod, effectiveTo: '2028-03-31' } } } };
+  assert.notEqual(A.activeHash(set), A.activeHash(rowMoved));
+  assert.notEqual(A.activeHash(set), A.activeHash(periodMoved));
+  assert.notEqual(A.activeHash(set), A.activeHash(A.withOverrides({ 'transferDuty.zeroBandTop': 1300000 })));
+  // The format grew, so the version moved with it: an av2 digest described a
+  // strictly smaller basis and must not be compared with an av3 one.
+  assert.match(A.activeHash(set), /^av3-/);
+  assert.match(A.canonicalActiveString(set), /\|t\|/);
+  assert.ok(A.canonicalActiveString(set).includes('0,1210000,0,0|1210000,1663800,0,0.03|'));
+});
+
+// ---------------------------------------------------------------------------
+// The banded fee schedules: step fees and per-block guideline fees.
+// ---------------------------------------------------------------------------
+
+test('a fee schedule is registered with its kind and provenance, and an unknown id is refused', () => {
+  assert.deepEqual(Object.keys(A.FEE_SCHEDULES), ['deeds.transferFee', 'deeds.bondFee', 'conveyancing.lssa2026']);
+  for (const [id, s] of Object.entries(A.FEE_SCHEDULES)) {
+    assert.equal(s.id, id);
+    assert.ok(A.FEE_SCHEDULE_KINDS.includes(s.kind), id);
+    assert.ok(A.TIERS.includes(s.tier) && A.CONFIDENCES.includes(s.confidence), id);
+    assert.match(s.sourceUrl, /^https:\/\//, id);
+    assert.match(s.asOf, /^\d{4}-\d{2}-\d{2}$/, id);
+    assert.match(s.effectiveFrom, /^\d{4}-\d{2}-\d{2}$/, id);
+    assert.equal(s.editable, true, id);
+    assert.ok(typeof s.bandedOn === 'string' && s.bandedOn.length > 10, id);
+    assert.equal(A.feeSchedule(id), s);
+    assert.ok(Object.isFrozen(s) && Object.isFrozen(s.rows[0]), id);
+  }
+  assert.throws(() => A.feeSchedule('deeds.doesNotExist'), (e) => {
+    assert.equal(e.name, 'AssumptionError');
+    assert.match(e.message, /There is no fee schedule called/);
+    assert.deepEqual(e.detail.available, Object.keys(A.FEE_SCHEDULES));
+    return true;
+  });
+  assert.deepEqual(A.validate().feeSchedules, Object.keys(A.FEE_SCHEDULES));
+});
+
+test('the deeds office fees are step fees: rate zero, contiguous from zero, never falling with value', () => {
+  for (const id of ['deeds.transferFee', 'deeds.bondFee']) {
+    const s = A.feeSchedule(id);
+    assert.equal(s.kind, 'step');
+    assert.equal(s.tier, 'law');
+    assert.equal(s.confidence, 'verified');
+    assert.equal(s.effectiveFrom, '2026-04-01');
+    assert.equal(s.rows[0].from, 0);
+    assert.equal(s.rows[s.rows.length - 1].to, null);
+    for (let k = 0; k < s.rows.length; k++) {
+      assert.equal(s.rows[k].rate, 0, `${id} row ${k}`);
+      if (k > 0) {
+        assert.equal(s.rows[k - 1].to, s.rows[k].from, `${id} row ${k}`);
+        assert.ok(s.rows[k].base >= s.rows[k - 1].base, `${id} row ${k}`);
+      }
+    }
+  }
+  // The two schedules share their middle bands and differ at both ends.
+  assert.equal(A.feeSchedule('deeds.transferFee').rows.length, 14);
+  assert.equal(A.feeSchedule('deeds.bondFee').rows.length, 14);
+  assert.equal(A.feeSchedule('deeds.transferFee').rows[0].base, 50);
+  assert.equal(A.feeSchedule('deeds.bondFee').rows[0].base, 561);
+  assert.equal(A.feeSchedule('deeds.transferFee').rows[13].base, 7751);
+  assert.equal(A.feeSchedule('deeds.bondFee').rows[13].base, 9690);
+  // A per-deed lodgement fee sits beside them as a plain record.
+  assert.equal(A.value('deeds.lodgementFee'), 52);
+  assert.equal(A.get('deeds.lodgementFee').tier, 'law');
+});
+
+test('the LSSA guideline is a per-block schedule, chains by whole blocks, and is not law', () => {
+  const s = A.feeSchedule('conveyancing.lssa2026');
+  assert.equal(s.kind, 'block');
+  assert.notEqual(s.tier, 'law');
+  assert.equal(s.tier, 'statistic');
+  assert.equal(s.confidence, 'inferred');
+  assert.equal(s.nextRelease, '2027-07-01');
+  assert.equal(s.effectiveFrom, '2026-07-01');
+  assert.match(s.note, /NOT LAW/);
+  assert.match(s.note, /fully negotiable/);
+  assert.match(s.note, /OR PART THEREOF/);
+  // The flag record says the same thing in the registry proper.
+  assert.equal(A.value('conveyancing.feesAreGuidelineOnly'), 1);
+  // Chain by blocks: 6 875 + 8 x 1 100 = 15 675; + 5 x 2 120 = 26 275; + 20 x 2 120 = 68 675.
+  assert.equal(s.rows[0].base, 6875);
+  assert.equal(s.rows[1].base, 6875);
+  for (let k = 1; k < s.rows.length - 1; k++) {
+    const row = s.rows[k];
+    const blocks = (row.to - row.from) / row.blockSize;
+    assert.ok(Number.isInteger(blocks), `row ${k}: whole blocks`);
+    assert.strictEqual(Math.round(s.rows[k + 1].base * 100), Math.round(row.base * 100 + blocks * row.increment * 100), `row ${k + 1}`);
+    assert.strictEqual(Math.round(row.rate * 1e6), Math.round((row.increment / row.blockSize) * 1e6), `row ${k}: rate is increment over block`);
+  }
+  assert.equal(s.rows[4].increment, 5340);
+  assert.equal(s.rows[4].blockSize, 1000000);
+});
+
+test('validate() refuses a fee schedule of the wrong shape, in its own words', () => {
+  const step = A.feeSchedule('deeds.transferFee');
+  const falling = { 'deeds.transferFee': { ...step, rows: step.rows.map((r, k) => (k === 3 ? { ...r, base: 100 } : r)) } };
+  assert.throws(() => A.validate([], {}, { feeSchedules: falling }), (e) => {
+    assert.ok(e.detail.problems.some((p) => /fee schedule deeds\.transferFee: row 3: fee 100 falls below row 2's 727/.test(p)), e.detail.problems.join('; '));
+    return true;
+  });
+  const marginal = { 'deeds.transferFee': { ...step, rows: step.rows.map((r, k) => (k === 1 ? { ...r, rate: 0.01 } : r)) } };
+  assert.throws(() => A.validate([], {}, { feeSchedules: marginal }), /a step fee has no marginal rate/);
+
+  const block = A.feeSchedule('conveyancing.lssa2026');
+  const wrongRate = { 'conveyancing.lssa2026': { ...block, rows: block.rows.map((r, k) => (k === 2 ? { ...r, rate: 0.02 } : r)) } };
+  assert.throws(() => A.validate([], {}, { feeSchedules: wrongRate }), /row 2: rate 0\.02 is not increment 2120 over blockSize 100000/);
+  const wrongChain = { 'conveyancing.lssa2026': { ...block, rows: block.rows.map((r, k) => (k === 3 ? { ...r, base: 26000 } : r)) } };
+  assert.throws(() => A.validate([], {}, { feeSchedules: wrongChain }), /row 3: base 26000 does not chain from row 2 by 5 blocks of 2120/);
+  const ragged = { 'conveyancing.lssa2026': { ...block, rows: block.rows.map((r, k) => (k === 1 ? { ...r, to: 480000 } : k === 2 ? { ...r, from: 480000 } : r)) } };
+  assert.throws(() => A.validate([], {}, { feeSchedules: ragged }), /width 380000 is not a whole number of 50000 blocks/);
+
+  // A schedule dressed as an assumption is refused: a schedule nobody published is not a schedule.
+  const dressed = { 'deeds.transferFee': { ...step, tier: 'assumption' } };
+  assert.throws(() => A.validate([], {}, { feeSchedules: dressed }), /cannot be tier "assumption"/);
+  const notEditable = { 'deeds.transferFee': { ...step, editable: false } };
+  assert.throws(() => A.validate([], {}, { feeSchedules: notEditable }), /must be editable/);
+  const unknownKind = { 'deeds.transferFee': { ...step, kind: 'marginal' } };
+  assert.throws(() => A.validate([], {}, { feeSchedules: unknownKind }), /kind "marginal" is not one of step, block/);
+  const misKeyed = { 'deeds.other': step };
+  assert.throws(() => A.validate([], {}, { feeSchedules: misKeyed }), /is keyed by "deeds\.other" but says its id is "deeds\.transferFee"/);
+  const gap = { 'deeds.transferFee': { ...step, rows: step.rows.map((r, k) => (k === 1 ? { ...r, to: 250000 } : r)) } };
+  assert.throws(() => A.validate([], {}, { feeSchedules: gap }), /row 1: to 250000 does not meet the next from 200000/);
 });

@@ -22,8 +22,10 @@
 // method line says so rather than showing a meaningless second number.
 
 import * as satax from '../../lib/satax.js';
-import { value, get, taxTable, withOverrides, AssumptionError } from '../../lib/assumptions.js';
-import { R, Rc, P, refuse, basisOf } from './common.js';
+import { saleCgt, propertyTaxDataFromAssumptions, PROPERTY_ASSUMPTION_IDS, PROPERTY_FEE_SCHEDULE_IDS } from '../../lib/property.js';
+import { value, get, taxTable, withOverrides, feeSchedule, AssumptionError } from '../../lib/assumptions.js';
+import { toCents } from '../../lib/money.js';
+import { R, Rc, RcFromCents, RfromCents, P, refuse, basisOf } from './common.js';
 
 const GROUP = 'g-tax';
 
@@ -54,6 +56,20 @@ function bundleFor(set) {
   const values = {};
   for (const id of satax.ASSUMPTION_IDS) values[id] = value(id, set);
   return { table, taxData: satax.taxDataFromAssumptions({ taxTable: table, values }) };
+}
+
+/**
+ * The CGT-on-sale card reads the property module's bundle (the inclusion
+ * rate, the annual exclusion, and the primary-residence exclusion that exists
+ * only so the refusal can name it), built from the same active set.
+ */
+function propertyBundleFor(set) {
+  const { table, taxData } = bundleFor(set);
+  const values = {};
+  for (const id of [...satax.ASSUMPTION_IDS, ...PROPERTY_ASSUMPTION_IDS]) values[id] = value(id, set);
+  const feeSchedules = {};
+  for (const id of PROPERTY_FEE_SCHEDULE_IDS) feeSchedules[id] = feeSchedule(id);
+  return { table, taxData, propertyTaxData: propertyTaxDataFromAssumptions({ taxTable: table, values, feeSchedules }) };
 }
 
 /**
@@ -799,6 +815,129 @@ const deMinimisCalc = {
   },
 };
 
+const cgtOnSaleCalc = {
+  id: 'cgt-on-sale',
+  group: GROUP,
+  title: 'What capital gains tax do I pay when I sell?',
+  question: 'If I sell an asset for this much, having paid this much for it, what capital gains tax do I owe this year — and does the primary residence exclusion apply?',
+  synonyms: ['capital gains tax', 'CGT', 'CGT on selling a house', 'CGT on shares', 'inclusion rate', 'annual exclusion', 'base cost', 'primary residence exclusion',
+    'tax when I sell', 'capital gain calculator'],
+  uses: ['age'],
+  inputs: [
+    { key: 'proceeds', label: 'Selling price', kind: 'money', dflt: 3000000, step: 50000, min: 0 },
+    { key: 'sellingCosts', label: 'Costs of selling: agent\'s commission incl. VAT, compliance certificates', kind: 'money', dflt: 172500, step: 5000, min: 0 },
+    { key: 'baseCost', label: 'What you paid, including transfer duty and transfer costs', kind: 'money', dflt: 2000000, step: 50000, min: 0 },
+    { key: 'improvements', label: 'Capital improvements, not maintenance', kind: 'money', dflt: 0, step: 10000, min: 0 },
+    { key: 'primaryResidence', label: 'This was my primary residence', kind: 'bool', dflt: false },
+    { key: 'exclusionUsed', label: 'Annual CGT exclusion already used this tax year', kind: 'money', dflt: 0, step: 5000, min: 0 },
+    { key: 'income', label: 'Your other taxable income this year', kind: 'money', dflt: 600000, step: 10000, min: 0 },
+  ],
+  compute(vals, globals, ctx) {
+    const bad = checkAmounts(vals, [
+      ['proceeds', 'The selling price'], ['sellingCosts', 'The selling costs'], ['baseCost', 'The base cost'],
+      ['improvements', 'The improvements'], ['exclusionUsed', 'The exclusion already used'], ['income', 'Taxable income'],
+    ]) || checkAge(globals.age);
+    if (bad) return bad;
+    if (typeof vals.primaryResidence !== 'boolean') {
+      return refuse('Was this your primary residence?', 'Say whether the asset was your primary residence; the answer changes the question, so it is not assumed.');
+    }
+    // Refused BEFORE the lib is asked, with the sibling-project reason: the
+    // owner-occupied question (the gain exclusion, the proceeds threshold, the
+    // two-hectare limit, the part-letting apportionment) is a different engine.
+    return attempt('This calculator does not answer a primary residence', () => {
+      const { set, fallback } = activeSet(ctx);
+      const { table, taxData, propertyTaxData } = propertyBundleFor(set);
+      const inclusion = value('cgt.inclusionRateIndividual', set);
+      const exclusion = value('cgt.annualExclusion', set);
+      // The exclusion is per taxpayer per year: what is left after other
+      // disposals is the share this sale may use.
+      const exclusionShare = exclusion > 0 ? Math.max(0, Math.min(1, (exclusion - vals.exclusionUsed) / exclusion)) : 0;
+      const taxpayer = { basis: 'tables', taxableIncome: vals.income, age: globals.age };
+      const r = saleCgt({
+        proceedsCents: toCents(vals.proceeds), sellingCostsCents: toCents(vals.sellingCosts), baseCostCents: toCents(vals.baseCost),
+        improvementsCents: toCents(vals.improvements), exclusionShare, primaryResidence: vals.primaryResidence,
+        taxpayer, cpiFactor: 1, taxData, propertyTaxData,
+      });
+      const loss = r.capitalGainCents < 0;
+      const gain = r.capitalGainCents;
+      const notes = [...fallbackNote(fallback)];
+
+      // The shortcut people quote — marginal rate x the included gain —
+      // computed only to show how far off it is when the gain crosses a bracket.
+      let shortcutNote = null;
+      if (!loss && r.includedGainCents > 0) {
+        const d = satax.taxDelta({ income: vals.income, extra: 1000, age: globals.age, taxData });
+        const shortcutCents = Math.round(r.includedGainCents * d.effectiveRateOnExtra);
+        if (Math.abs(shortcutCents - r.taxCents) >= 1) {
+          shortcutNote = { tone: 'warn', text: `"Marginal rate times the included gain" (${P(d.effectiveRateOnExtra, 0)} x ${RfromCents(r.includedGainCents)}) would say ${RcFromCents(shortcutCents)} — out by ${RcFromCents(Math.abs(shortcutCents - r.taxCents))}, because the included gain is taxed on top of your income by the two-computation difference and ${shortcutCents > r.taxCents ? 'part of it falls in a lower bracket' : 'part of it climbs into a higher bracket'}.` };
+        }
+      }
+      if (shortcutNote) notes.push(shortcutNote);
+      notes.push({ tone: 'info', text: `The primary residence exclusion of ${R(value('cgt.primaryResidenceGainExclusion', set))} is on the GAIN, not the price, and only for a home you lived in; this card refuses one by name, because the owner-occupied question belongs to the sibling buy-vs-rent project.` });
+      notes.push({ tone: 'info', text: `The ${R(exclusion)} annual exclusion is per taxpayer per year, shared with every other disposal this year; you entered ${R(vals.exclusionUsed)} already used, so ${R(exclusion * exclusionShare)} was available here.` });
+      notes.push({ tone: 'info', text: 'Base cost includes transfer duty, transfer costs and capital improvements — not maintenance, not bond interest, not bond costs.' });
+      notes.push(...libNotes(r.notes));
+
+      const rows = [
+        ['Selling price', R(vals.proceeds)],
+        ['Less selling costs', R(-vals.sellingCosts)],
+        ['Less base cost', R(-vals.baseCost)],
+        ['Less improvements', R(-vals.improvements)],
+        [loss ? 'Capital loss' : 'Capital gain', RfromCents(gain)],
+        ['Less annual exclusion applied', RfromCents(-r.annualExclusionAppliedCents)],
+        ['Net gain', RfromCents(r.netGainCents)],
+        [`Included at ${P(inclusion, 0)}`, RfromCents(r.includedGainCents)],
+        ['Tax on the included gain, on top of your income', RcFromCents(r.taxCents)],
+        ['Effective rate on the whole gain', r.effectiveRateOnGain == null ? '—' : P(r.effectiveRateOnGain, 2)],
+      ];
+
+      const excludedCents = r.netGainCents - r.includedGainCents;
+      const segments = loss || gain <= 0 ? [] : [
+        { label: 'Annual exclusion', value: r.annualExclusionAppliedCents / 100, tone: 'ok' },
+        { label: `Excluded (${P(1 - inclusion, 0)} of the net gain)`, value: excludedCents / 100, tone: 'muted' },
+        { label: 'Included, kept after tax', value: (r.includedGainCents - r.taxCents) / 100, tone: 'accent' },
+        { label: 'Tax', value: r.taxCents / 100, tone: 'warn' },
+      ].filter((s) => s.value > 0);
+
+      return {
+        label: loss ? 'No capital gains tax: this sale is a capital loss' : 'Capital gains tax on this sale',
+        headline: RcFromCents(r.taxCents),
+        unit: `this tax year, ${table.taxYear}, on top of tax on your other income`,
+        secondary: loss
+          ? `An assessed capital loss of ${RfromCents(r.assessedCapitalLossCents)} carries forward against future gains; it is never refunded`
+          : `${r.effectiveRateOnGain == null ? '—' : P(r.effectiveRateOnGain, 1)} of the ${RfromCents(gain)} gain · the included ${RfromCents(r.includedGainCents)} is taxed with your income by the two-computation difference`,
+        sentence: `You sell for ${R(vals.proceeds)} with ${R(vals.sellingCosts)} of selling costs, having paid ${R(vals.baseCost)}${vals.improvements > 0 ? ` and spent ${R(vals.improvements)} on improvements` : ''}, on ${R(vals.income)} of other taxable income at age ${globals.age}. ` +
+          (loss
+            ? `That is a capital loss of ${RfromCents(-gain)}: no tax, and the loss is carried forward.`
+            : `The gain is ${RfromCents(gain)}; after the exclusion and the ${P(inclusion, 0)} inclusion, ${RfromCents(r.includedGainCents)} is added to your income and the tax on it is ${RcFromCents(r.taxCents)}.`),
+        verdict: loss
+          ? { tone: 'ok', text: 'A loss is an assessed capital loss carried forward; it is not a refund and this card never shows a negative tax.' }
+          : r.taxCents === 0
+            ? { tone: 'ok', text: 'No tax: the gain sits inside the exclusion available to you, or your income plus the included gain stays under the tax threshold.' }
+            : null,
+        notes,
+        charts: segments.length >= 2 ? [{ type: 'split', caption: `The ${RfromCents(gain)} gain, split`, segments }] : [],
+        table: { caption: 'Show the derivation line by line', columns: ['Step', 'Amount'], rows, finalRow: rows.length - 2 },
+        basis: basisFor(globals, ['age'], table.taxYear, [
+          ['age band', ageBand(globals.age, table.rebates)],
+          ['inclusion', P(inclusion, 0)],
+          ['exclusion used here', R(exclusion * exclusionShare)],
+          ['primary residence', 'no — refused by name'],
+          ['method', 'two computations, both after rebates'],
+        ]),
+        assumptions: [
+          lawRow('cgt.inclusionRateIndividual', set, (v) => P(v, 0)),
+          lawRow('cgt.annualExclusion', set, R),
+          lawRow('cgt.primaryResidenceGainExclusion', set, R),
+          tableRow('Income tax table', table.income, table),
+        ],
+        method: 'Gain = proceeds less selling costs less base cost less improvements; less the share of the annual exclusion still available to you; times the inclusion rate; then tax(income + included gain) minus tax(income) on this year\'s table with your age\'s rebates, so the rate is a blend when the gain crosses a bracket. A loss is carried forward, never refunded. ' +
+          `Nothing is projected and no primary residence is answered. ${SINGLE_YEAR}`,
+      };
+    });
+  },
+};
+
 export const CALCULATORS = [
   incomeTaxCalc,
   taxOnExtraCalc,
@@ -807,4 +946,5 @@ export const CALCULATORS = [
   withdrawalLumpCalc,
   twoPotCalc,
   deMinimisCalc,
+  cgtOnSaleCalc,
 ];

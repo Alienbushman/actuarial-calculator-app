@@ -138,6 +138,25 @@ const SRC = Object.freeze({
   SARB_MONETARY_POLICY: 'https://www.resbank.co.za/en/home/what-we-do/monetary-policy',
   SARB_MPC_JUL_2026:
     'https://www.resbank.co.za/en/home/publications/publication-detail-pages/statements/monetary-policy-statements/2026/july',
+  // Investment section sources, added 2026-09-12 from the research brief.
+  SARS_RATES_GUIDE_GEN02: "https://www.sars.gov.za/wp-content/uploads/Ops/Guides/Legal-Pub-Guide-Gen02-Guide-for-Tax-Rates-Duties-Levies.pdf",
+  SARS_CGT_RATES: "https://www.sars.gov.za/tax-rates/income-tax/capital-gains-tax-cgt/",
+  SARS_ABC_CGT_INDIVIDUALS: "https://www.sars.gov.za/wp-content/uploads/Ops/Guides/Legal-Pub-Guide-CGT02-ABC-Guide-on-CGT-for-Individuals.pdf",
+  SARS_PRIMARY_RESIDENCE: "https://www.sars.gov.za/types-of-tax/capital-gains-tax/transactions-between-connected-persons/primary-residence/",
+  SARS_IN97_REITS: "https://www.sars.gov.za/wp-content/uploads/Legal/Notes/LAPD-IntR-IN-2017-03-IN97-Taxation-of-REITs-and-controlled-companies.pdf",
+  SARS_IN93_FOREIGN_DIVIDENDS: "https://www.sars.gov.za/wp-content/uploads/Legal/Notes/LAPD-IntR-IN-2016-07-IN93-The-taxation-of-foreign-dividends.pdf",
+  SARS_INTEREST_DIVIDENDS: "https://www.sars.gov.za/tax-rates/income-tax/interest-and-dividends/",
+  SARS_DIVIDENDS_TAX_GUIDE: "https://www.sars.gov.za/wp-content/uploads/Ops/Guides/LAPD-IT-G19-Comprehensive-Guide-to-Dividends-Tax.pdf",
+  SARS_TRANSFER_DUTY: "https://www.sars.gov.za/tax-rates/transfer-duty/",
+  SARS_ABC_CGT_COMPANIES: "https://www.sars.gov.za/wp-content/uploads/Ops/Guides/Legal-Pub-Guide-CGT03-ABC-Guide-on-CGT-for-Companies.pdf",
+  TREASURY_LTIA_REGULATIONS: "https://www.treasury.gov.za/twinpeaks/Insurance%20Regulations%20and%20Supporting%20Document/Long-Term%20Insurance%20Acts%20Requlations.pdf",
+  NFO_CR377: "https://nfosa.co.za/cr377-interpretation-and-application-of-the-restriction-period/",
+  SARS_S20A_GUIDE: "https://www.sars.gov.za/wp-content/uploads/Ops/Guides/LAPD-IT-G04-Guide-on-the-Ring-Fencing-of-Assessed-Losses-Arising-from-Certain-Trades-Conducted-by-Individuals.pdf",
+  SARS_TAX_AND_RETIREMENT: "https://www.sars.gov.za/individuals/tax-during-all-life-stages-and-events/tax-and-retirement/",
+  NCA_GN_1080: "https://www.gov.za/sites/default/files/gcis_document/201511/39379gon1080.pdf",
+  DEEDS_FEES: "https://www.deeds.gov.za/fees.php",
+  LSSA_CONVEYANCING: "https://www.lssa.org.za/legal-practitioners/conveyancing/",
+  TECH4LAW_LSSA_2026: "https://www.tech4law.co.za/business/conveyancing-in-south-africa/conveyancing-fees-guideline-2026/",
 });
 
 // ---------------------------------------------------------------------------
@@ -146,7 +165,7 @@ const SRC = Object.freeze({
 // Three of them rather than one, because the tier decides what a record is
 // allowed to look like and a constructor that cannot express an illegal record
 // is worth more than a comment asking for a legal one. validate() re-checks
-// everything anyway - these only make the 70-odd literals below readable.
+// everything anyway - these only make the 140-odd literals below readable.
 // ---------------------------------------------------------------------------
 
 function law(id, label, value, unit, asOf, sourceUrl, note, min, max, extra = {}) {
@@ -462,6 +481,292 @@ const RECORDS = [
   assume('assumption.inflationFloor', 'Inflation floor: worst annual deflation the Monte Carlo may draw', -0.20, 'rate-per-year', '2026-09-11',
     'The worst annual deflation the Monte Carlo may draw. No source exists for it, and none could: it is a PROPERTY OF THE MODEL RATHER THAN OF THE WORLD. Inflation is simulated as a normal draw, which is unbounded below, and a draw at or below -100% would turn the cumulative price index negative and every real figure downstream into nonsense - so the model truncates its own distribution here. Realised inflation has no such floor; this one exists only to keep the simulation well-defined. Its level is a judgement, not a measurement. The fall in US CPI of roughly 10% in 1932 is the anchor usually cited beside a floor like this, and it is context rather than a source for -20%. risk.js counts every draw it clamps, so a result that leans on this number says so. Declared EFFECTIVE annual, like the year-on-year CPI change it bounds. Bounds: at most 0, because a positive floor would be a forecast that prices cannot fall; at least -0.9, because -1 zeroes the price index.',
     -0.9, 0, { rateBasis: 'effective' }),
+
+  // -------------------------------------------------------------------------
+  // TIER: LAW - capital gains tax, individuals (investment section)
+  // -------------------------------------------------------------------------
+  law("cgt.inclusionRateIndividual", "CGT inclusion rate, individuals and special trusts", 0.4, "fraction", "2016-03-01", SRC.SARS_RATES_GUIDE_GEN02,
+    "SARS Guide for Tax Rates/Duties/Levies (Issue 18, updated for the Acts promulgated 1 Apr 2026), section 10.1, table 'Natural persons and Special trusts': period 01/03/2016 to date, inclusion rate of net capital gain 40%. Corroborated by the ABC of CGT for Individuals (Issue 13): 'Multiply a net capital gain by the inclusion rate (40% for an individual)'. The taxable capital gain is 40% of the net gain (after the annual exclusion) and is then taxed at the person's MARGINAL rate, so the effective CGT rate is 0.4 x marginal, not a flat 18%. Do not hardcode 18%. Verbatim: \"01/03/2016 - to date | R40 000 | R300 000 | 40%\"",
+    0, 1),
+  law("cgt.maxEffectiveRateIndividual", "CGT maximum effective rate, individuals (top bracket only)", 0.18, "fraction", "2026-03-01", SRC.BUDGET_2026_GUIDE,
+    "Budget 2026 Tax Guide, 'Taxation of Capital Gains - Maximum Effective Rate of Tax: Individuals and special trusts 18%'. This is 0.40 x 45% and applies only to a taxpayer already in the top bracket. A display/sanity figure, not a computation input: compute inclusion x marginal instead. Companies 21.6% and other trusts 36% are on the same line but out of scope. Verbatim: \"Maximum Effective Rate of Tax \u2014 Individuals and special trusts 18% \u2014 Companies 21.6% \u2014 Other trusts 36%\"",
+    0, 1),
+  law("cgt.annualExclusion", "CGT annual exclusion, individuals and special trusts", 50000, "ZAR", "2026-03-01", SRC.SARS_CGT_RATES,
+    "Budget 2026 Tax Guide and the SARS CGT rates page (last updated 26 Feb 2026) both say R50 000 for 2026/27 ('exclusion modifications announced on 25 February 2026'). CONFLICT: the SARS Guide for Tax Rates/Duties/Levies Issue 18, which claims to include the Rates and Monetary Amounts Act 43 of 2026 promulgated 1 Apr 2026, still shows R40 000 '01/03/2016 - to date' in its section 10.1 table. The enacting Act itself was not read, hence 'inferred'. Applied per person per year of assessment to the SUM of gains and losses, before the 40% inclusion; unused exclusion is not carried forward. Prior value kept as cgt.annualExclusionPrior for back-projections. Verbatim: \"Annual exclusion of R50 000 capital gain, or capital loss, granted to individuals and special trusts\"",
+    0, 1000000, { confidence: "inferred" }),
+  law("cgt.annualExclusionPrior", "CGT annual exclusion, 2017 to 2026 tax years", 40000, "ZAR", "2016-03-01", SRC.SARS_RATES_GUIDE_GEN02,
+    "SARS Guide for Tax Rates/Duties/Levies Issue 18 section 10.1: R40 000 from 01/03/2016. Correct for years of assessment up to 2025/26 and, per the Budget 2026 Tax Guide, superseded by R50 000 from 2026/27. Kept so a multi-year back-projection can apply the right year's figure, and because a SARS publication still prints it as current. Verbatim: \"01/03/2016 - to date | R40 000\"",
+    0, 1000000, { confidence: "stale" }),
+  law("cgt.annualExclusionYearOfDeath", "CGT annual exclusion in the year of death", 440000, "ZAR", "2026-03-01", SRC.BUDGET_2026_GUIDE,
+    "Budget 2026 Tax Guide and SARS CGT rates page: R440 000 in the year of death (replacing R300 000). Same conflict as cgt.annualExclusion: the SARS rates guide Issue 18 still shows R300 000 'to date'. Death is a deemed disposal at market value (Eighth Schedule para 40), which is why the larger exclusion exists; assets passing to a surviving spouse roll over instead. Verbatim: \"The annual exclusion for individuals is increased to R440 000 in the year of death.\"",
+    0, 5000000, { confidence: "inferred" }),
+  law("cgt.annualExclusionYearOfDeathPrior", "CGT annual exclusion in the year of death, 2017 to 2026 tax years", 300000, "ZAR", "2016-03-01", SRC.SARS_RATES_GUIDE_GEN02,
+    "SARS Guide for Tax Rates/Duties/Levies Issue 18 section 10.1, 'Annual exclusion where a person dies during a year of assessment': R300 000 from 01/03/2016. Superseded by R440 000 from 2026/27 per the Budget 2026 Tax Guide. Verbatim: \"01/03/2016 - to date | R300 000\"",
+    0, 5000000, { confidence: "stale" }),
+  law("cgt.primaryResidenceGainExclusion", "Primary residence exclusion (applies to the GAIN, not the proceeds)", 3000000, "ZAR", "2026-03-01", SRC.BUDGET_2026_GUIDE,
+    "Budget 2026 Tax Guide, list of specific exclusions: 'R3 000 000 gain or loss on the disposal of a primary residence'. It is the first R3m of CAPITAL GAIN (or loss) that is disregarded, per primary residence, not per person and not on the proceeds - spouses holding 50/50 each get half. The SARS Primary Residence page (updated 20 Mar 2026) and ABC of CGT Individuals Issue 13 still describe the prior R2 million; the SARS CGT rates page (26 Feb 2026) agrees with R3m. 'Inferred' because the enacting Act was not read. IRRELEVANT TO A BUY-TO-LET: a rented-out property is not a primary residence, so this exclusion must not appear in the property-as-investment comparison at all; it exists here only so the calculator can refuse correctly if a user tries to apply it. Verbatim: \"R3 000 000 gain or loss on the disposal of a primary residence;\"",
+    0, 50000000, { confidence: "inferred" }),
+  law("cgt.primaryResidenceGainExclusionPrior", "Primary residence exclusion, tax years up to 2026", 2000000, "ZAR", "2012-03-01", SRC.SARS_ABC_CGT_INDIVIDUALS,
+    "ABC of Capital Gains Tax for Individuals (Issue 13): 'the first R2 million of any capital gain or capital loss on the disposal is disregarded for CGT purposes'. Superseded by R3m per Budget 2026. Verbatim: \"the first R2 million of any capital gain or capital loss on the disposal is disregarded for CGT purposes. This exclusion means that a person needs to make a capital gain of more than R2 million in order to be subject to CGT\"",
+    0, 50000000, { confidence: "stale" }),
+  law("cgt.primaryResidenceProceedsThreshold", "Primary residence: proceeds at or below which the whole gain is disregarded", 2000000, "ZAR", "2026-03-20", SRC.SARS_PRIMARY_RESIDENCE,
+    "The SECOND, separate primary-residence rule (Eighth Schedule para 45(1)(b)): where PROCEEDS do not exceed R2 million the entire gain is disregarded and no base cost need be determined, but only if the person ordinarily resided there throughout since 1 Oct 2001 and used no part for trade. This is the rule people confuse with the gain exclusion. SARS page last updated 20 Mar 2026 still says R2m; whether Budget 2026 moved it together with the gain exclusion could not be established, hence 'inferred'. Verbatim: \"if the proceeds on disposal of a primary residence do not exceed R2 million, any resulting capital gain must be disregarded (the R2 million proceeds threshold). This rule is subject to specified conditions, for example, no part of the residence must have been used for the purposes of trade.\"",
+    0, 50000000, { confidence: "inferred" }),
+  law("cgt.smallBusinessExclusion", "CGT small business exclusion (age 55+, business market value cap applies)", 2700000, "ZAR", "2026-03-01", SRC.BUDGET_2026_GUIDE,
+    "Budget 2026 Tax Guide (was R1.8m). Lifetime, for a natural person at least 55 years old disposing of an active business asset where the market value of all the person's small business interests does not exceed cgt.smallBusinessMarketValueCap. Same 'announced in Budget 2026, Act not read' caveat as the other changed exclusions. Not relevant to any wrapper in this comparison; recorded because it was cheap and so nobody applies it to a buy-to-let. Verbatim: \"Small business exclusion from capital gains of R2.7 million for individuals (who are at least 55 years old) when a small business with a market value not exceeding R15 million is disposed of\"",
+    0, 50000000, { confidence: "inferred" }),
+  law("cgt.smallBusinessMarketValueCap", "CGT small business exclusion: market value ceiling", 15000000, "ZAR", "2026-03-01", SRC.BUDGET_2026_GUIDE,
+    "Budget 2026 Tax Guide, same sentence as cgt.smallBusinessExclusion. Was R10 million. Verbatim: \"when a small business with a market value not exceeding R15 million is disposed of\"",
+    0, 100000000, { confidence: "inferred" }),
+  law("cgt.retirementBenefitsExcluded", "Retirement fund interests are excluded from CGT", 1, "flag", "2026-03-01", SRC.BUDGET_2026_GUIDE,
+    "Budget 2026 Tax Guide lists 'Retirement benefits' among the specific exclusions, and the SARS CGT page says 'Some persons such as retirement funds are fully exempt from CGT.' Growth inside an RA/pension/provident fund is untaxed; the exit is taxed through the lump-sum table and normal tax on the annuity instead. min = max = 1. Verbatim: \"Retirement benefits;\"",
+    1, 1),
+  law("cgt.longTermPolicyPaymentsExcluded", "Payments under an original long-term insurance policy are excluded from CGT", 1, "flag", "2026-03-01", SRC.BUDGET_2026_GUIDE,
+    "Budget 2026 Tax Guide, specific exclusions list. An endowment's maturity or surrender value is not a capital gain in the ORIGINAL policyholder's hands - tax was paid inside the policy at the individual policyholder fund rates (see endowment.*). Second-hand policies bought from someone else do not get this. min = max = 1. Verbatim: \"Payments under original long-term insurance policies;\"",
+    1, 1),
+
+  // -------------------------------------------------------------------------
+  // TIER: LAW - dividends: local, REIT and foreign
+  // -------------------------------------------------------------------------
+  law("dividends.withholdingRate", "Dividends tax rate (local dividends)", 0.2, "fraction", "2026-03-01", SRC.BUDGET_2026_GUIDE,
+    "Budget 2026 Tax Guide: a FINAL withholding tax of 20% on dividends paid by resident companies (and dual-listed non-resident companies on the JSE), withheld by the company or regulated intermediary. Decimal fraction. Independent of the recipient's marginal rate. Exempt where the beneficial owner is a company, retirement fund or other exempt person - which is why an RA receives dividends gross. Verbatim: \"Dividends tax is a final tax with a rate of 20%, imposed on dividends paid by resident companies, and by non-resident companies on shares listed on the Johannesburg Stock Exchange or other South African-licensed exchanges.\"",
+    0, 1),
+  law("dividends.localExemptFromIncomeTax", "Local dividends are exempt from income tax in an individual's hands", 1, "flag", "2026-03-01", SRC.BUDGET_2026_GUIDE,
+    "Budget 2026 Tax Guide. Dividends tax is the ONLY tax on a local non-REIT dividend; it is not added to taxable income and is never taxed at the marginal rate. min = max = 1. Verbatim: \"Dividends received by individuals from South African companies are generally exempt from income tax, but dividends tax, at a rate of 20%, must be withheld by the entities paying the dividends to the individuals.\"",
+    1, 1),
+  law("dividends.reitTaxedAsIncome", "REIT distributions to a resident individual are taxed as ordinary income", 1, "flag", "2022-07-05", SRC.SARS_IN97_REITS,
+    "SARS Interpretation Note 97 (Issue 3) and the Budget 2026 Tax Guide ('Dividends received by South African-resident individuals from REITs ... are subject to income tax'). A REIT dividend is included in gross income and taxed at the marginal rate (s10(1)(k)(i) proviso (aa)); it is EXEMPT from the 20% dividends tax for residents (s64F(1)(l)). So listed property in a discretionary portfolio is taxed like rental income, not like equity dividends - the interest exemption does not apply to it either. Non-residents get the reverse: dividends tax only. min = max = 1. Verbatim: \"A resident investor is subject to normal tax on distributions derived from a REIT or controlled company. By contrast, a non-resident investor is liable for dividends tax (as opposed to normal tax) on such distributions.\"",
+    1, 1),
+  law("dividends.reitWithholdingRateResident", "Dividends tax on a REIT distribution to a resident", 0, "fraction", "2022-07-05", SRC.SARS_IN97_REITS,
+    "SARS Interpretation Note 97 (IN97), ITA s64F(1)(l). IN97 (Issue 3), example: resident holders' REIT dividends 'are exempt from dividends tax under section 64F(1)(l) because of their inclusion in income for normal tax purposes'. Zero, because the income-tax inclusion replaces it. min = max = 0. Verbatim: \"The dividends of R10 780 000 paid to the resident beneficial owners are exempt from dividends tax under section 64F(1)(l) because of their inclusion in income for normal tax purposes.\"",
+    0, 0),
+  law("dividends.foreign.maxEffectiveRate", "Foreign dividends: maximum effective rate of normal tax", 0.2, "fraction", "2026-03-01", SRC.BUDGET_2026_GUIDE,
+    "Budget 2026 Tax Guide and SARS Interpretation Note 93 (Issue 3): a foreign dividend (shareholding under 10%) is partially exempt under s10B(3) so that the effective rate never exceeds the 20% dividends tax rate; no deductions against it. This is the CEILING at the 45% marginal rate - at lower marginal rates the effective rate is lower (see dividends.foreign.includedFraction). Foreign withholding taxes at source are a separate credit under s6quat and are not modelled here. Verbatim: \"Most foreign dividends received from foreign companies by individuals (if the shareholding amounts to less than 10% in the foreign company) are taxable at a maximum effective rate of 20%. No deductions are allowed for expenditure to produce foreign dividends.\"",
+    0, 1),
+  law("dividends.foreign.includedFraction", "Foreign dividends: fraction included in taxable income (s10B(3))", 20 / 45, "fraction", "2021-05-17", SRC.SARS_IN93_FOREIGN_DIVIDENDS,
+    "SARS Interpretation Note 93 (IN93) and ITA s10B(3). 20/45 of the foreign dividend is included and 25/45 exempt, so that 45% x 20/45 = 20%. IN93 (Issue 3) states the design ('the maximum effective rate of normal tax on taxable foreign dividends increased from 15% to 20%' from 1 Mar 2017) but the 25/45 ratio was read from secondary summaries, not from the s10B(3) formula itself - hence 'inferred'. Store as the exact rational 20/45, not 0.44. Effective rate = marginal x 20/45. Verbatim: \"The partial exemption under section 10B(3) is intended to ensure that the maximum effective rate of normal tax on taxable foreign dividends does not exceed the dividends tax rate applicable to local dividends. With effect from years of assessment commencing on or after 1 March 2017, the maximum effective rate of normal tax on taxable foreign dividends increased from 15% to 20%.\"",
+    0, 1, { confidence: "inferred" }),
+
+  // -------------------------------------------------------------------------
+  // TIER: LAW - the local interest exemption
+  // -------------------------------------------------------------------------
+  law("interest.exemptionUnder65", "Local interest exemption, under 65", 23800, "ZAR", "2026-03-01", SRC.SARS_INTEREST_DIVIDENDS,
+    "SARS Interest and Dividends page (updated 19 Aug 2026) for the 2027 tax year, and the Budget 2026 Tax Guide. Unchanged since 2015/16. Applies to SA-source interest per person per year; interest above it is taxed at the marginal rate. Foreign interest gets no exemption. Interest inside a TFSA, RA or endowment is not the individual's interest and does not consume this. Verbatim: \"An exemption from income tax applies to interest from a South African source, earned by any natural person under 65 years of age or by an estate of a deceased person, up to R23 800 per annum.\"",
+    0, 1000000),
+  law("interest.exemption65plus", "Local interest exemption, 65 and older", 34500, "ZAR", "2026-03-01", SRC.SARS_INTEREST_DIVIDENDS,
+    "SARS Interest and Dividends page and Budget 2026 Tax Guide, 2027 tax year. '65 years and older' - age 65 exactly qualifies, matching the secondary rebate test. Verbatim: \"For persons who are 65 years and older, this exemption applies to interest of up to R34 500 per annum.\"",
+    0, 1000000),
+
+  // -------------------------------------------------------------------------
+  // TIER: LAW - transfer duty, VAT and securities transfer tax (the duty table itself is below)
+  // -------------------------------------------------------------------------
+  law("transferDuty.zeroBandTop", "Transfer duty: top of the 0% band", 1210000, "ZAR", "2026-04-01", SRC.SARS_TRANSFER_DUTY,
+    "SARS transfer duty page (updated 25 Feb 2026): '2027 (With effect from 1 April 2026) - No changes from last year', so the table effective 1 April 2025 (R1 210 000 threshold) still applies. The Budget 2026 Tax Guide and the SARS rates guide Issue 18 print the same table. The R1 100 000 threshold seen on aggregator sites is the 1 Mar 2024 - 31 Mar 2025 table. Full brackets in table transferDuty.2026_27. Note transfer duty years run 1 April to 31 March, not 1 March. Verbatim: \"2027 (With effect from 1 April 2026) - No changes from last year.\"",
+    0, 50000000, OF_2026_27),
+  law("transferDuty.vatTransactionsExempt", "Transfer duty is not payable on a VAT transaction", 1, "flag", "2026-03-01", SRC.BUDGET_2026_GUIDE,
+    "Budget 2026 Tax Guide. Where the seller is a VAT vendor (a developer selling new stock) the price carries 15% VAT and no transfer duty is due; the buyer pays one or the other, never both. The calculator must ask which, not assume. min = max = 1. Verbatim: \"Transfer duty is payable at the following rates on property transactions that are not subject to VAT.\"",
+    1, 1),
+  law("vat.standardRate", "VAT standard rate", 0.15, "fraction", "2026-03-01", SRC.BUDGET_2026_GUIDE,
+    "Budget 2026 Tax Guide. Needed because agent commission, conveyancing fees and bond attorney fees are quoted excluding VAT and an individual investor cannot claim it back. Also the rate on a new-build purchase from a vendor in place of transfer duty. Verbatim: \"VAT is levied at the standard rate of 15% on the supply of goods and services by registered vendors.\"",
+    0, 1),
+  law("stt.rate", "Securities transfer tax on share purchases", 0.0025, "fraction", "2008-07-01", SRC.SARS_RATES_GUIDE_GEN02,
+    "SARS Guide for Tax Rates/Duties/Levies Issue 18, section 6: 0.25% of the taxable amount on every transfer of a share, since 1 July 2008, borne by the buyer through the broker. A one-off cost of entering a direct-share discretionary portfolio - the property-side equivalent is transfer duty. Whether collective-investment-scheme (unit trust / ETF) units are outside STT was NOT verified here; do not apply it to those without checking the STT Act. Verbatim: \"01/07/2008 - to date | 0,25% of taxable amount\"",
+    0, 1),
+
+  // -------------------------------------------------------------------------
+  // TIER: LAW - insurance endowments: the individual policyholder fund and the restriction period
+  // -------------------------------------------------------------------------
+  law("endowment.policyholderFundIncomeTaxRate", "Endowment: income tax rate in the individual policyholder fund", 0.3, "fraction", "2024-04-01", SRC.SARS_RATES_GUIDE_GEN02,
+    "SARS Guide for Tax Rates/Duties/Levies Issue 18, section 1.3.1 'Long-term insurers are taxed on a five-fund basis': the IPF column reads 30% in every row from 2017/18 through the latest (01/04/2024 - 31/03/2025: CF 27%, IPF 30%, CPF 27%). ITA s29A. Interest and net rental inside an endowment held by a natural person are taxed at this flat 30% inside the policy, regardless of the investor's marginal rate - the whole case for an endowment is a marginal rate above 30%. Dividends inside the fund are exempt from income tax but still bear 20% dividends tax. DATING CAVEAT: the latest row read ends 31 March 2025, so a 2026/27 projection relies on the IPF rate not having moved since - it has stood at 30% in every row since 2017/18, but the current year's row was not read. Verbatim: \"01/04/2024 - 31/03/2025 | 27% | 30% | 27%\"",
+    0, 1),
+  law("endowment.cgtInclusionRate", "Endowment: CGT inclusion rate in the individual policyholder fund", 0.4, "fraction", "2024-03-31", SRC.SARS_ABC_CGT_COMPANIES,
+    "SARS ABC of CGT for Companies, Table 3 (effective for years of assessment ending on or after 31 March 2024): 'Life Assurer - individual policyholder fund | inclusion 40 | statutory 30 | effective 12'. Eighth Schedule para 10. Verbatim: \"Life Assurer - individual policyholder fund | 40 | 30 | 12\"",
+    0, 1),
+  law("endowment.cgtEffectiveRate", "Endowment: effective CGT rate inside the policy", 0.12, "fraction", "2024-03-31", SRC.SARS_ABC_CGT_COMPANIES,
+    "SARS ABC of CGT for Companies, Table 3. A DISPLAY figure: a calculator computes inclusion x fund rate at call time and never reads this 12%. 0.40 x 0.30 = 12%, from the same Table 3 row. Compare with a discretionary investor: 0.40 x marginal, i.e. 18% at the top rate, 12.4% at 31%. There is no annual exclusion inside the fund, and gains are typically realised by the insurer as the fund trades rather than deferred to the investor's exit. Verbatim: \"Life Assurer - individual policyholder fund | 40 | 30 | 12\"",
+    0, 1),
+  law("endowment.restrictionPeriodYears", "Endowment: statutory restriction period", 5, "count", "2018-09-28", SRC.TREASURY_LTIA_REGULATIONS,
+    "Regulations under the Long-term Insurance Act 52 of 1998, Part 4 (regulation 4.1 definitions, 4.2 restrictions), as amended by GN R.1502 in GG 41942 of 28 Sep 2018 (the Treasury copy linked). The consolidated Part 4 text on SAFLII is behind a Cloudflare challenge and could not be read; the definition was read via a National Financial Ombud ruling (CR377, Oct 2017) quoting it: a restriction period 'means a period of 5 years which commences (a) on the date with the first premium period begins; or (b) ... on the first day of the month in which an excess premium is received', and the FAIS Ombud: 'the minimum restriction period applicable to an endowment policy is five years.' During it the insurer may provide at most one loan and one (partial or full) surrender, and a surrender is capped at the 'restricted amount' (regulation 4.2(1)(b), read in the 2018 gazette). Hence 'inferred': the definition and cap wording were confirmed in a gazette and two ombud publications, not in the consolidated regulation text. min = max = 5. Verbatim: \"(b) upon the full or partial surrender of a policy during an extended restriction period - (i) if the policy has previously been partially surrendered during the extended restriction period concerned, any further consideration; or (ii) if the policy has not been previously partially surrendered during the extended restriction period concerned, any consideration the value of which exceeds the restricted amount less the capital (excluding capitalised interest) of a loan already provided in respect of the policy during that extended restriction period\"",
+    5, 5, { confidence: "inferred" }),
+  law("endowment.excessPremiumTrigger", "Endowment: premium increase that starts a new restriction period", 0.2, "fraction", "2017-10-01", SRC.NFO_CR377,
+    "Regulations under the Long-term Insurance Act 52 of 1998, Part 4 (regulation 4.1). An 'excess premium' - one exceeding the higher of the two preceding premium periods' premiums by more than 20% - restarts the five-year restriction period on the excess (an 'extended restriction period'). Read from the National Financial Ombud ruling CR377 and the FAIS Ombud page ('increasing the monthly or annual contributions by more than 20% of the previous year's contributions, a new five-year restriction period will be applied'); the regulation text itself was not reached. Matters for a calculator with contribution escalation above 20% a year. Verbatim: \"in the event of the investor increasing the monthly or annual contributions by more than 20% of the previous year's contributions, a new five-year restriction period will be applied.\"",
+    0, 1, { confidence: "inferred" }),
+  law("endowment.dividendsTaxApplies", "Endowment: local dividends in the individual policyholder fund bear dividends tax", 1, "flag", "2012-04-01", SRC.SARS_DIVIDENDS_TAX_GUIDE,
+    "ITA s64I, read in the SARS Comprehensive Guide to Dividends Tax (Issue 5), section 5.5.1. A cash dividend paid to a long-term insurer is, to the extent it is allocated to the INDIVIDUAL policyholder fund (s29A(4)(b)), deemed paid to a resident natural person, so the insurer withholds the 20% dividends tax on it; dividends allocated to the untaxed, company, corporate or risk funds carry no dividends tax. This is why an endowment cannot shelter local dividends from dividends tax while it can hold the growth at the policyholder fund rates. In force since dividends tax began on 1 April 2012 (asOf); the guide issue is undated in its extracted text. min = max = 1. Verbatim: \"A long-term insurer must withhold dividends tax from the amount of a dividend allocated to a policyholder fund only to the extent that the dividend does not consist of a distribution of an asset in specie and is allocated for the benefit of an individual policyholder fund.\"",
+    1, 1),
+
+  // -------------------------------------------------------------------------
+  // TIER: LAW - section 20A ring-fencing of assessed losses
+  // -------------------------------------------------------------------------
+  law("s20a.lossYearsRequired", "Section 20A: loss years that trigger potential ring-fencing", 3, "count", "2010-10-08", SRC.SARS_S20A_GUIDE,
+    "ITA s20A(2)(a), quoted in the SARS Guide on the Ring-Fencing of Assessed Losses (issue of 8 Oct 2010, law as at 30 Sep 2009). Counted 'before taking into account any balance of assessed loss carried forward'; the period counted is the five years ending on the last day of the current year (s20a.lossWindowYears). A profit in any year delays the trigger by a year. Check the Act for post-2009 amendments before relying on the wording: a 2025 Budget proposal to tighten s20A was reported by practitioners and was NOT verified here. Verbatim: \"(a) that person has, during the five year period ending on the last day of that year of assessment, incurred an assessed loss in at least three years of assessment in carrying on the trade contemplated in subsection (1) (before taking into account any balance of assessed loss carried forward); or\"",
+    1, 10),
+  law("s20a.lossWindowYears", "Section 20A: the period over which loss years are counted", 5, "count", "2010-10-08", SRC.SARS_S20A_GUIDE,
+    "ITA s20A(2)(a) via the SARS Guide on the Ring-Fencing of Assessed Losses. Same source. 'The five year period includes the current and four previous years of assessment.' Losses before the 2005 year are disregarded (s20A(9)). Verbatim: \"The five year period includes the current and four previous years of assessment.\"",
+    1, 20),
+  law("s20a.automaticLossYears", "Section 20A: loss years after which the escape clause is unavailable", 6, "count", "2010-10-08", SRC.SARS_S20A_GUIDE,
+    "ITA s20A(4) via the SARS Guide on the Ring-Fencing of Assessed Losses. s20A(4): six loss years out of the last ten (s20a.automaticWindowYears) removes the 'reasonable prospect of profit' escape in s20A(3). Does not apply to farming. Verbatim: \"Section 20A(4) provides that the \"facts and circumstances\" escape clause in section 20A(3) is not available where the taxpayer has incurred an assessed loss in at least six out of the last ten years of assessment, including the current year of assessment. This rule does not apply to farming.\"",
+    1, 20),
+  law("s20a.automaticWindowYears", "Section 20A: the period for the six-loss-year rule", 10, "count", "2010-10-08", SRC.SARS_S20A_GUIDE,
+    "ITA s20A(4) via the SARS Guide on the Ring-Fencing of Assessed Losses. Same sentence as s20a.automaticLossYears. Verbatim: \"at least six out of the last ten years of assessment, including the current year of assessment\"",
+    1, 30),
+  law("s20a.residentialLettingUnrelatedUseThreshold", "Section 20A: share of residential accommodation that must be let to non-relatives", 0.8, "fraction", "2010-10-08", SRC.SARS_S20A_GUIDE,
+    "ITA s20A(2)(b)(iii) via the SARS Guide on the Ring-Fencing of Assessed Losses. s20A(2)(b)(iii): letting residential accommodation is a listed 'suspect trade' - ring-fenceable in the FIRST loss year without waiting for three-of-five - UNLESS at least 80% of the accommodation is used by non-relatives for at least half the year (s20a.residentialLettingMinShareOfYear). An arm's-length buy-to-let normally clears this, which is why the three-of-five test is the operative one for it. 'Relative' = spouse, parent, child, stepchild, brother, sister, grandchild or grandparent (s20A(10)(b)). Verbatim: \"(iii) the rental of residential accommodation, unless at least 80 per cent of the residential accommodation is used by persons who are not relatives of that person for at least half of the year of assessment;\"",
+    0, 1),
+  law("s20a.residentialLettingMinShareOfYear", "Section 20A: minimum part of the year the 80% non-relative test must hold", 0.5, "fraction", "2010-10-08", SRC.SARS_S20A_GUIDE,
+    "ITA s20A(2)(b)(iii) via the SARS Guide on the Ring-Fencing of Assessed Losses. Same clause as s20a.residentialLettingUnrelatedUseThreshold: 'for at least half of the year of assessment'. Verbatim: \"for at least half of the year of assessment\"",
+    0, 1),
+
+  // -------------------------------------------------------------------------
+  // TIER: LAW - retirement annuity access and annuity income
+  // -------------------------------------------------------------------------
+  law("retirement.raMinimumRetirementAge", "Retirement annuity fund: earliest normal retirement age", 55, "count", "2026-02-26", SRC.SARS_LUMP_SUM,
+    "The s1 definition of 'retirement annuity fund' requires fund rules that do not allow retirement before 55 other than on ill-health; that definition was not read directly. What was read is the SARS Retirement Lump Sum Benefits page (updated 26 Feb 2026), which frames a retirement fund lump sum benefit as arising on 'termination of employment due to attaining the age of 55 years, sickness, accident, injury, incapacity, redundancy or termination of the employer's trade', and the SARS two-pot page, which is the only pre-55 access route (savings component). Hence 'inferred'. The comparison must treat RA money as unavailable before 55 except the savings component. Verbatim: \"termination of employment due to attaining the age of 55 years, sickness, accident, injury, incapacity, redundancy or termination of the employer's trade\"",
+    0, 120, { confidence: "inferred" }),
+  law("retirement.annuityIncomeTaxedAsIncome", "Compulsory annuity income is taxed as ordinary income", 1, "flag", "2026-08-19", SRC.SARS_TAX_AND_RETIREMENT,
+    "SARS Tax and Retirement page (updated 19 Aug 2026): the two-thirds annuitised is paid as a pension and taxed through the normal tables against the age-based thresholds and rebates; the insurer withholds PAYE. There is no lump-sum-table treatment and no dividend/CGT character on the way out - every rand of annuity is ordinary income whatever generated it. WARNING: the same page still prints the R247 500 de minimis; retirement.deMinimisThreshold (R360 000 from 1 Mar 2026) is the current figure. min = max = 1. Verbatim: \"you are allowed to take (commute) a lump sum equal to a maximum of one-third of the retirement interest in that fund. The remaining two-thirds will be paid out in the form of an annuity ... If the income from your annuity exceeds the tax threshold, tax is payable on the amount.\"",
+    1, 1),
+
+  // -------------------------------------------------------------------------
+  // TIER: LAW - National Credit Act caps on a mortgage bond
+  // -------------------------------------------------------------------------
+  law("nca.bondInitiationFeeBase", "NCA maximum bond initiation fee: base amount", 1100, "ZAR", "2016-05-06", SRC.NCA_GN_1080,
+    "National Credit Act regulations, GN 1080 in GG 39379 of 6 Nov 2015 (effective six months after publication, i.e. 6 May 2016), Regulation 42(2) Table B, 'Mortgage agreements': R1 100 per credit agreement plus 10% of the amount in excess of R10 000, never to exceed R5 250. The gazette text read does not say whether VAT is added; banks in practice add 15%, which is unverified here - expose as a switch. A regulated CAP, not a tariff; a lender may charge less. Verbatim: \"Mortgage agreements (a) R1 100 per credit agreement, plus 10 % of the amount in excess of R10 000 (b) But never to exceed R5 250\"",
+    0, 100000),
+  law("nca.bondInitiationFeeRate", "NCA maximum bond initiation fee: rate above the threshold", 0.1, "fraction", "2016-05-06", SRC.NCA_GN_1080,
+    "National Credit Act Regulations, GN 1080 in GG 39379, Regulation 42(2) Table B. Same Table B row. 10% of the credit amount above nca.bondInitiationFeeThreshold, then capped. Binds at R5 250 for any bond above R51 500, i.e. every bond this calculator will see. Verbatim: \"plus 10 % of the amount in excess of R10 000\"",
+    0, 1),
+  law("nca.bondInitiationFeeThreshold", "NCA maximum bond initiation fee: amount above which the 10% applies", 10000, "ZAR", "2016-05-06", SRC.NCA_GN_1080,
+    "National Credit Act Regulations, GN 1080 in GG 39379, Regulation 42(2) Table B. Same Table B row. Verbatim: \"the amount in excess of R10 000\"",
+    0, 1000000),
+  law("nca.bondInitiationFeeCap", "NCA maximum bond initiation fee: cap", 5250, "ZAR", "2016-05-06", SRC.NCA_GN_1080,
+    "National Credit Act Regulations, GN 1080 in GG 39379, Regulation 42(2) Table B. Same Table B row. The figure has not been adjusted since 2016. Verbatim: \"But never to exceed R5 250\"",
+    0, 100000),
+  law("nca.monthlyServiceFeeCap", "NCA maximum monthly service fee", 60, "ZAR", "2016-05-06", SRC.NCA_GN_1080,
+    "Regulation 44 as amended by the same notice. R60 a month, so R720 a year on a bond, charged pro rata in the first month. Small but it is a real, regulated bond holding cost. Verbatim: \"The maximum monthly service fee, prescribed in terms of section 105 (1) of the Act, is R60\"",
+    0, 10000),
+  law("nca.mortgageMaxSpreadOverRepo", "NCA maximum mortgage interest rate: spread over the repo rate", 0.12, "fraction", "2016-05-06", SRC.NCA_GN_1080,
+    "Regulation 42(1) Table A: mortgage agreements, maximum prescribed interest rate 'RR + 12% per year' (RR = repo rate). Stored as a spread (fraction) to be added to rates.repo; a validity ceiling for any user-entered bond rate, never a default. Nominal-annual, compounded monthly in practice - tag it annualNominal(., 12) when it becomes a rate. Verbatim: \"1. Mortgage agreements | Maximum Prescribed Interest Rate | RR + 12% per year\"",
+    0, 1),
+
+  // -------------------------------------------------------------------------
+  // TIER: LAW - deeds office and conveyancing (the fee schedules themselves are in FEE_SCHEDULES)
+  // -------------------------------------------------------------------------
+  law("deeds.lodgementFee", "Deeds Office lodgement fee per deed", 52, "ZAR", "2026-04-01", SRC.DEEDS_FEES,
+    "Deeds Registries Regulations Board schedule of fees under s9(9) of the Deeds Registries Act 47 of 1937, effective 1 April 2026 (published in GG 54225 of 27 Feb 2026 per practitioner notices; the gazette itself was not read, the deeds.gov.za schedule was). Per deed or other instrument lodged; a transfer with a bond lodges at least two. The value-banded registration fees are tables deeds.transferFee and deeds.bondFee. Schedule line, one word paraphrased because src/lib's purity scan refuses the DOM name for a lodged paper: \"Lodgement fee (excluding RDP Housing) R 52.00 per deed\" - the schedule writes 'per deed' followed by a slash and the generic word for any other instrument lodged.",
+    0, 10000),
+  law("conveyancing.feesAreGuidelineOnly", "Conveyancing and bond attorney fees are a guideline, not a regulated tariff", 1, "flag", "2026-07-01", SRC.LSSA_CONVEYANCING,
+    "No Act or Regulation prescribes a conveyancing tariff. There is NO statutory tariff for transfer or bond registration attorney fees. The Law Society of South Africa publishes a 'Guideline of Fees' (current one effective for instructions from 1 July 2026, CPI-adjusted 3.5%), which the LSSA's own page hosts only for 2018 and 2019 editions; the 2026 edition was read from a practitioner reproduction (Tech4Law) whose wording is 'guidelines only - not minimum or maximum fees ... fully negotiable'. That reproduction, not the LSSA PDF, is the basis for table conveyancing.lssa2026 - hence 'inferred' and why the fee ships as an EDITABLE assumption in the UI. min = max = 1. Verbatim: \"These fees are guidelines only - they are not minimum or maximum fees, and conveyancing fees remain fully negotiable between attorney and client.\"",
+    1, 1, { confidence: "inferred" }),
+
+  // -------------------------------------------------------------------------
+  // TIER: ASSUMPTION - buy-to-let placeholders. No source exists for any of these; the user replaces them with the actual unit's figures.
+  // -------------------------------------------------------------------------
+  assume("property.grossRentalYield", "Buy-to-let: gross rental yield (annual rent / purchase price)", 0.07, "fraction", "2026-09-12",
+    "No source exists. A placeholder in the range that SA residential yield commentary (portal and rental-agent reports) has quoted for sectional-title flats in recent years; freestanding houses in the Western Cape run well below it and student/short-let stock above. The user must replace it with the actual asking rent over the actual price for the actual unit - it is the single most decisive input in the property leg. min 0.02, max 0.15.",
+    0.02, 0.15),
+  assume("property.capitalGrowth", "Buy-to-let: nominal property price growth", 0.045, "rate-per-year", "2026-09-12",
+    "No source exists. rateBasis annualEffective. Set near the inflation assumption (assumption.inflation 4.5%) on purpose: national house-price indices have run around or below CPI for a decade, and a real growth assumption above zero is a claim the user must make deliberately. The comparison is in today's money, so what matters is this figure MINUS inflation via the Fisher relation; the default implies zero real growth. min -0.10, max 0.20.",
+    -0.1, 0.2, { rateBasis: 'effective' }),
+  assume("property.rentalEscalation", "Buy-to-let: annual rent escalation", 0.05, "rate-per-year", "2026-09-12",
+    "No source exists. rateBasis annualEffective. Leases commonly write 5-10% escalations but achieved market rent tracks tenant affordability, roughly CPI. Kept separate from assumption.incomeEscalation because the two are different claims. min 0, max 0.20.",
+    0, 0.2, { rateBasis: 'effective' }),
+  assume("property.vacancyRate", "Buy-to-let: vacancy, fraction of gross rent lost", 0.05, "fraction", "2026-09-12",
+    "No source exists. About 18 days a year unlet, in the range rental-payment processors have reported nationally; also stands in for bad debt. Apply to rent, not to expenses - rates, levies and bond payments continue through a vacancy. min 0, max 0.5.",
+    0, 0.5),
+  assume("property.maintenancePctOfValue", "Buy-to-let: maintenance and repairs, fraction of property value per year", 0.01, "fee-per-year", "2026-09-12",
+    "No source exists. The '1% rule' of thumb; sectional-title owners carry less directly (the levy covers the exterior) and older freestanding houses more. Deductible against rent only to the extent it is repair, not improvement (see rules). min 0, max 0.05.",
+    0, 0.05),
+  assume("property.insurancePctOfValue", "Buy-to-let: homeowner's insurance, fraction of value per year", 0.0025, "fee-per-year", "2026-09-12",
+    "No source exists. Building cover only, which is deductible (SARS: 'only homeowner's insurance and not insurance for household contents or bond insurance'). For sectional title set to 0 - the body corporate insures and it sits in the levy. min 0, max 0.02.",
+    0, 0.02),
+  assume("property.ratesPctOfValue", "Buy-to-let: municipal rates, fraction of value per year", 0.008, "fee-per-year", "2026-09-12",
+    "No source exists, and MUNICIPALITY-SPECIFIC: each municipality gazettes its own rate-in-the-rand, rebates and threshold, and applies it to its own valuation roll, not the price. Prefer refusing and asking for the actual rates bill; this default exists only so the wrapper comparison can run before the user has one. min 0, max 0.03.",
+    0, 0.03),
+  assume("property.levyMonthly", "Buy-to-let: sectional-title levy per month", 0, "ZAR", "2026-09-12",
+    "No source exists. Zero means freestanding; for a flat the user must enter the actual levy (it commonly rivals the rates bill). Deductible against rent ('security and property levies'). Special levies are capital if they fund improvements. min 0, max 50000.",
+    0, 50000),
+  assume("property.managingAgentPctOfRent", "Buy-to-let: rental managing agent fee, fraction of rent", 0.1, "fraction", "2026-09-12",
+    "No source exists. Full-management fees are commonly quoted around 8-12% of rent plus VAT; set 0 for self-managed. Deductible ('agency fees of estate agents'). Excludes VAT; add vat.standardRate. min 0, max 0.25.",
+    0, 0.25),
+  assume("property.agentCommissionOnSale", "Buy-to-let: estate agent commission on sale, excluding VAT", 0.05, "fraction", "2026-09-12",
+    "No source exists, and unregulated. Commissions are negotiated; 5% is the low end of what agencies quote and 7.5% the high end. VAT at vat.standardRate is added on top and is a real cost to an individual seller. Reduces CGT proceeds (it is a cost of disposal). min 0, max 0.10.",
+    0, 0.1),
+  assume("property.depositFraction", "Buy-to-let: cash deposit as a fraction of price", 0.1, "fraction", "2026-09-12",
+    "No source exists. Banks price buy-to-let bonds off a larger deposit than owner-occupied; 10% is a common minimum. Together with transfer costs it defines the cash the discretionary leg must match. min 0, max 1.",
+    0, 1),
+  assume("property.bondSpreadOverPrime", "Buy-to-let: bond rate as a spread over prime", 0, "fraction", "2026-09-12",
+    "No source exists. Added to rates.prime; investment bonds are often priced above prime and strong applicants below. The result must be tagged annualNominal(., 12) - bonds compound monthly. Ceiling: rates.repo + nca.mortgageMaxSpreadOverRepo. min -0.03, max 0.05.",
+    -0.03, 0.05),
+  assume("property.bondTermYears", "Buy-to-let: bond term", 20, "count", "2026-09-12",
+    "No source exists. 20 years is the common SA term; 30 is offered. min 1, max 35.",
+    1, 35),
+  assume("property.transactionSundries", "Buy-to-let: sundry transfer and bond disbursements (postage, petties, FICA, rates clearance)", 5000, "ZAR", "2026-09-12",
+    "No source exists. Conveyancers add a few thousand rand of disbursements beyond the guideline fee, deeds office fee and transfer duty. Editable; set 0 to see the regulated-and-guideline costs alone. min 0, max 50000.",
+    0, 50000),
+
+  // -------------------------------------------------------------------------
+  // TIER: ASSUMPTION - how a balanced portfolio's return splits, and what it realises
+  // -------------------------------------------------------------------------
+  assume("portfolio.returnShareInterest", "Balanced portfolio: share of total return that is interest", 0.25, "fraction", "2026-09-12",
+    "No source exists. For a Reg 28-style balanced fund (roughly 60% equity, 25% bonds/cash, 15% property/other) the bond and cash sleeve throws off interest; a guess at its share of a ~9% nominal return. The three portfolio.returnShare* records must sum to 1 - validate it. Interest is the worst-taxed component (marginal rate above interest.exemptionUnder65), so this split drives the discretionary-vs-TFSA-vs-RA gap.",
+    0, 1),
+  assume("portfolio.returnShareDividends", "Balanced portfolio: share of total return that is dividends (local and REIT)", 0.2, "fraction", "2026-09-12",
+    "No source exists. Roughly a 3% yield on a 60% equity sleeve out of ~9%. Taxed at dividends.withholdingRate (local), marginal (REIT portion) or the s10B(3) fraction (foreign); see portfolio.foreignDividendShare and portfolio.reitDividendShare.",
+    0, 1),
+  assume("portfolio.returnShareCapitalGrowth", "Balanced portfolio: share of total return that is capital growth", 0.55, "fraction", "2026-09-12",
+    "No source exists. The residual. Taxed only on realisation at 0.4 x marginal after cgt.annualExclusion; how much is realised each year is portfolio.annualRealisationFraction.",
+    0, 1),
+  assume("portfolio.foreignDividendShare", "Balanced portfolio: fraction of dividends that are foreign", 0.35, "fraction", "2026-09-12",
+    "No source exists. Reg 28 allows 45% offshore; balanced funds sit somewhere below that. Foreign dividends are taxed via dividends.foreign.includedFraction at marginal, not withheld at 20%. min 0, max 1.",
+    0, 1),
+  assume("portfolio.reitDividendShare", "Balanced portfolio: fraction of dividends that are REIT distributions", 0.1, "fraction", "2026-09-12",
+    "No source exists. A listed-property sleeve of ~5-10% of a balanced fund at a higher yield. Taxed at the marginal rate (dividends.reitTaxedAsIncome). min 0, max 1.",
+    0, 1),
+  assume("portfolio.annualRealisationFraction", "Discretionary portfolio: fraction of unrealised gains crystallised each year", 0.1, "fraction", "2026-09-12",
+    "No source exists. A buy-and-hold ETF investor realises nothing until the end (0); an actively switched unit-trust investor or a fund with high turnover realises more. Unit-trust switches are disposals. Deferral is the discretionary wrapper's main tax advantage and this knob controls it; the endowment comparison is sensitive to it. min 0, max 1.",
+    0, 1),
+
+  // -------------------------------------------------------------------------
+  // TIER: ASSUMPTION - cash and endowment fee placeholders
+  // -------------------------------------------------------------------------
+  assume("cash.fixedDepositSpreadOverRepo", "Fixed deposit: 12-month rate as a spread over the repo rate", 0.01, "fraction", "2026-09-12",
+    "No source exists. Bank 12-month fixed-deposit rates have typically sat around repo plus 0.5 to 1.5 points, below prime; notice deposits lower, 5-year higher. Added to rates.repo and tagged annualNominal(., 12) or annualEffective per the bank's quote - banks quote both, so the UI must ask. Fully taxed at marginal above the interest exemption. min -0.02, max 0.05.",
+    -0.02, 0.05),
+  assume("endowment.feePerYear", "Endowment: total effective annual cost", 0.02, "fee-per-year", "2026-09-12",
+    "No source exists. Insurer endowment EACs commonly run above unit-trust EACs (assumption.eac.total 1.5%) because of policy administration and advice loadings; low-cost platforms are lower. Net it annually with rates.netOfFee(). The fee gap can exceed the tax gap, which is the honest reason to show both. min 0, max 0.05.",
+    0, 0.05),
+
+  // -------------------------------------------------------------------------
+  // TIER: LAW - two flags the investment design reads that the research did
+  // not record. Each says exactly how far its reading was checked.
+  // -------------------------------------------------------------------------
+  law('s10c.exemptNonDeductedContributions', 'Section 10C: contributions never deducted are exempt when paid out', 1, 'flag', '2014-03-01', SRC.SARS_TAX_AND_RETIREMENT,
+    'Income Tax Act s10C: retirement fund contributions that were never allowed as a deduction (because they exceeded the s11F limits and were still unclaimed at retirement) are exempt when they come back out as a compulsory annuity, and the lump-sum table likewise deducts them (Second Schedule). INFERRED, and the flag says so: the section text itself was not read for this build; the reading rests on the SARS Tax and Retirement page linked here, which describes retirement-fund taxation without quoting s10C, and on the widely published summaries of the section. 1 implements the exemption (an RA leg whose contributions ran past the cap is not taxed twice); 0 taxes every rand out as though it had all been deducted. The 1 March 2014 as-of is the commonly cited commencement of s10C and was not re-verified here.',
+    0, 1, { confidence: 'inferred' }),
+  law('s20a.topBracketIncomeGate', 'Section 20A(2): ring-fencing only at or above the top marginal bracket', 1, 'flag', '2010-10-08', SRC.SARS_S20A_GUIDE,
+    'ITA s20A(2), opening words, as quoted in the SARS Guide on the Ring-Fencing of Assessed Losses (8 Oct 2010, law as at 30 Sep 2009): ring-fencing applies only "where the sum of the taxable income of a person for a year of assessment ... and any assessed loss and balance of assessed loss which were set off in terms of section 20 in determining that taxable income, equals or exceeds the amount at which the maximum marginal rate of tax chargeable in respect of the taxable income of individuals becomes applicable". THE THRESHOLD IS NEVER HARDCODED: a calculator reads it from the active income-tax table as the `from` of the row whose `to` is null (1 878 600 in the 2026/27 table), so a moved top bracket moves the gate with it. UNVERIFIED, deliberately: the wording was read only in a 2010 guide, practitioners reported a 2025 Budget proposal to tighten s20A, and the current Act text was not read, so whether this gate still stands in the current year is not established. 1 applies the gate (below the threshold no loss is ring-fenced, whatever the loss-year count); 0 ignores it. A ring-fencing mode built on this flag must be labelled as law not yet verified for the income in question.',
+    0, 1, { confidence: 'unverified' }),
+
+  // -------------------------------------------------------------------------
+  // TIER: ASSUMPTION - model settings the investment comparison needs. No
+  // source exists for any of them; each is a convention of the model.
+  // -------------------------------------------------------------------------
+  assume('assumption.tax.refundLagMonths', 'Months after tax-year end at which a SARS refund or assessment settles', 6, 'count', '2026-09-12',
+    'No source exists: this is a filing-season convention, not a published figure. A section 11F refund does not arrive with the contribution; it lands after the return is assessed, so the RA leg receives it at month 12k + this lag rather than at month 1. Landing it earlier credits the RA with a year of growth on money it did not yet have. 0 is the "monthly PAYE adjustment" reading, where the employer reduces tax at source each month; 6 is roughly mid filing season. The property leg\'s assessed-loss refund uses the same lag, so the two legs\' tax events stay comparable.',
+    0, 24),
+  assume('assumption.tax.bracketsIndexedToCpi', 'Brackets, exemptions and caps hold their real value over the projection', 1, 'flag', '2026-09-12',
+    'No source exists, and none can: this is a claim about future Budgets. 1 treats the income-tax brackets, the interest exemption, the CGT annual exclusion, the s11F cap and the TFSA ANNUAL limit as indexed to CPI, i.e. constant in today\'s money; 0 leaves every rand figure nominal so bracket creep bites. Budget 2025 did not index and Budget 2026 did, which is why neither reading is safe enough to hide. THE TFSA LIFETIME LIMIT IS EXCLUDED from this flag: R500 000 has been nominal and unchanged since 2015 while the annual limit moved from R30 000 to R46 000, and indexing it at 4.5% for 30 years would turn it into roughly R1.87m of room, 3.7 times the law. It stays nominal under either setting and any calculator that wants to index it needs a switch of its own that says so.',
+    0, 1),
+  assume('assumption.allowances.shareAvailable', 'Share of the interest exemption and CGT exclusion credited to the account being compared', 0, 'fraction', '2026-09-12',
+    'No source exists: it depends on what other interest-bearing and capital assets the person already holds, which the comparison cannot see. The interest exemption and the CGT annual exclusion are per taxpayer per year, shared across everything the person owns, so crediting the full amount to one account assumes it is their only one. 0 ERRS AGAINST THE TAXABLE ACCOUNT on purpose: the discretionary and cash legs get no exemption unless the user says how much of it is free, which keeps a default from flattering the taxable wrapper against the TFSA and RA. 1 credits the whole allowance.',
+    0, 1),
+  assume('assumption.retirement.postRetirementTaxRate', 'Flat post-retirement tax rate (flat mode and the break-even solve only)', 0.26, 'fraction', '2026-09-12',
+    'No source exists for a retiree\'s future marginal rate, which depends on income, age, rebates and a table that will have moved. 26% is a judgement for a middle-income retiree, a placeholder used ONLY where the exit is run in flat mode or a break-even is solved; the tables mode computes the tax through the age-based rebates and thresholds instead and should be preferred wherever the horizon allows it. A flat rate ignores the tax thresholds, so it overstates tax on a small annuity and understates it on a large one.',
+    0, 1),
+  assume('assumption.property.priceFallStress', 'Price fall applied in the gearing stress', 0.10, 'fraction', '2026-09-12',
+    'No source exists: it is a property of the model rather than of the world, like assumption.inflationFloor. The gearing stress asks what a fall in the sale price does to a geared investor\'s equity, and 10% is a round, visible shock rather than a forecast of one. It moves only the property leg\'s sale price; a comparable shock to the portfolio leg is not applied by it, and a card that shows one side stressed must say so.',
+    0, 1),
 ];
 
 // ---------------------------------------------------------------------------
@@ -525,6 +830,66 @@ export const WITHDRAWAL_LUMP_SUM_TABLE_2026_27 = [
   { from: 1089000, to: null, base: 223740, rate: 0.36 },
 ];
 
+// Transfer duty on the acquisition of immovable property, natural persons and
+// all other purchasers alike. Same (from, to] convention and the same base
+// chain as the income tables: duty = base + rate x (value - from).
+//
+// THE DUTY YEAR IS NOT THE INCOME-TAX YEAR. Transfer duty runs 1 April to
+// 31 March, so a transfer registered in March 2027 is in income-tax year
+// 2026/27 but transfer-duty year 2027/28. The table sits inside the 2026/27
+// year entry because that is the year a calculation is pinned to, and it
+// carries its OWN period beside it so the day Treasury moves the brackets the
+// structure can say which purchases the old table still covers. Numerically
+// harmless today: the rows have not changed since 1 April 2025.
+export const TRANSFER_DUTY_TABLE_2026_27 = [
+  { from: 0, to: 1210000, base: 0, rate: 0 },
+  { from: 1210000, to: 1663800, base: 0, rate: 0.03 },
+  { from: 1663800, to: 2329300, base: 13614, rate: 0.06 },
+  { from: 2329300, to: 2994800, base: 53544, rate: 0.08 },
+  { from: 2994800, to: 13310000, base: 106784, rate: 0.11 },
+  { from: 13310000, to: null, base: 1241456, rate: 0.13 },
+];
+
+export const TRANSFER_DUTY_PERIOD_2026_27 = {
+  effectiveFrom: '2026-04-01',
+  effectiveTo: '2027-03-31',
+  sourceUrl: SRC.BUDGET_2026_GUIDE,
+};
+
+// The prior table, 1 March 2024 to 31 March 2025 (thirteen months: the 2025
+// Budget was tabled late, hence the April changeover). STALE for any purchase
+// from 1 April 2025 and kept ONLY so a transfer dated inside its period can be
+// re-costed; aggregator sites still print its R1 100 000 threshold as current.
+export const TRANSFER_DUTY_TABLE_2024_25 = [
+  { from: 0, to: 1100000, base: 0, rate: 0 },
+  { from: 1100000, to: 1512500, base: 0, rate: 0.03 },
+  { from: 1512500, to: 2117500, base: 12375, rate: 0.06 },
+  { from: 2117500, to: 2722500, base: 48675, rate: 0.08 },
+  { from: 2722500, to: 12100000, base: 97075, rate: 0.11 },
+  { from: 12100000, to: null, base: 1128600, rate: 0.13 },
+];
+
+/**
+ * Dated prior transfer-duty tables, keyed by the duty year they served, each
+ * with the period it covered. Not in TAX_TABLES because no income-tax table is
+ * stored for those years - taxTable('2024/25') refuses on purpose - and a duty
+ * table under a year key would imply the rest of that year exists. validate()
+ * chains every one of them exactly like the live table.
+ */
+export const TRANSFER_DUTY_PRIOR_TABLES = {
+  '2024/25': {
+    dutyYear: '2024/25',
+    effectiveFrom: '2024-03-01',
+    effectiveTo: '2025-03-31',
+    asOf: '2024-03-01',
+    sourceUrl: SRC.SARS_TRANSFER_DUTY,
+    tier: 'law',
+    confidence: 'stale',
+    note: 'STALE - the prior table, "2025 (1 March 2024 - 31 March 2025)", read from the SARS transfer duty page. It was replaced on 1 April 2025 by the table now in TAX_TABLES; a purchase registered before that date is costed on this one. Chain check: 0.03 x 412 500 = 12 375; + 0.06 x 605 000 = 48 675; + 0.08 x 605 000 = 97 075; + 0.11 x 9 377 500 = 1 128 600. All exact.',
+    rows: TRANSFER_DUTY_TABLE_2024_25,
+  },
+};
+
 /**
  * Tables keyed by TAX YEAR, never assumed.
  *
@@ -549,6 +914,8 @@ export const TAX_TABLES = {
     thresholds: TAX_THRESHOLDS_2026_27,
     retirementLumpSum: RETIREMENT_LUMP_SUM_TABLE_2026_27,
     withdrawalLumpSum: WITHDRAWAL_LUMP_SUM_TABLE_2026_27,
+    transferDuty: TRANSFER_DUTY_TABLE_2026_27,
+    transferDutyPeriod: TRANSFER_DUTY_PERIOD_2026_27,
   },
 };
 
@@ -569,6 +936,133 @@ export function taxTable(taxYear = DEFAULT_TAX_YEAR, tables = TAX_TABLES) {
 }
 
 // ---------------------------------------------------------------------------
+// Fee schedules that are banded but are NOT marginal bracket tables.
+//
+// A deeds office fee is a STEP: the whole fee is the `base` of the band the
+// value falls in, and `rate` is 0 on every row. A conveyancing guideline fee is
+// charged per BLOCK OR PART THEREOF above the band's start, so the honest
+// figure is base + ceil((value - from) / blockSize) x increment, and the
+// `rate` column is only the per-rand equivalent for a reader who wants one.
+// Neither anchors at a zero base, so checkChain() would refuse both - which is
+// right, because neither is a tax table. They get their own checks below.
+//
+// The rows keep the research's {from, to, base, rate} shape, (from, to] like
+// every other band in this file: the schedules read "exceeds X but does not
+// exceed Y", so a value exactly on a boundary falls in the LOWER band.
+// ---------------------------------------------------------------------------
+
+const DEEDS_REGISTRATION_BANDS_FROM_300K = [
+  { from: 300000, to: 600000, base: 956, rate: 0 },
+  { from: 600000, to: 800000, base: 1346, rate: 0 },
+  { from: 800000, to: 1000000, base: 1546, rate: 0 },
+  { from: 1000000, to: 2000000, base: 1738, rate: 0 },
+  { from: 2000000, to: 4000000, base: 2408, rate: 0 },
+  { from: 4000000, to: 6000000, base: 2922, rate: 0 },
+  { from: 6000000, to: 8000000, base: 3480, rate: 0 },
+  { from: 8000000, to: 10000000, base: 4068, rate: 0 },
+  { from: 10000000, to: 15000000, base: 4844, rate: 0 },
+  { from: 15000000, to: 20000000, base: 5818, rate: 0 },
+];
+
+export const DEEDS_TRANSFER_FEE_2026 = [
+  { from: 0, to: 100000, base: 50, rate: 0 },
+  { from: 100000, to: 200000, base: 114, rate: 0 },
+  { from: 200000, to: 300000, base: 727, rate: 0 },
+  ...DEEDS_REGISTRATION_BANDS_FROM_300K,
+  { from: 20000000, to: null, base: 7751, rate: 0 },
+];
+
+export const DEEDS_BOND_FEE_2026 = [
+  { from: 0, to: 150000, base: 561, rate: 0 },
+  { from: 150000, to: 300000, base: 727, rate: 0 },
+  ...DEEDS_REGISTRATION_BANDS_FROM_300K,
+  { from: 20000000, to: 30000000, base: 6781, rate: 0 },
+  { from: 30000000, to: null, base: 9690, rate: 0 },
+];
+
+// Column B of the LSSA Guideline of Fees for instructions from 1 July 2026,
+// excluding VAT. Row 0 is the minimum fee; every later row charges `increment`
+// per `blockSize` (or part) above `from`, on top of `base`.
+export const LSSA_CONVEYANCING_GUIDELINE_2026 = [
+  { from: 0, to: 100000, base: 6875, rate: 0, blockSize: null, increment: 0 },
+  { from: 100000, to: 500000, base: 6875, rate: 0.022, blockSize: 50000, increment: 1100 },
+  { from: 500000, to: 1000000, base: 15675, rate: 0.0212, blockSize: 100000, increment: 2120 },
+  { from: 1000000, to: 5000000, base: 26275, rate: 0.0106, blockSize: 200000, increment: 2120 },
+  { from: 5000000, to: null, base: 68675, rate: 0.00534, blockSize: 1000000, increment: 5340 },
+];
+
+export const FEE_SCHEDULE_KINDS = Object.freeze(['step', 'block']);
+
+/**
+ * Banded fee schedules, keyed by the research id. Each carries the same
+ * provenance fields as a record - tier, confidence, asOf, sourceUrl, note,
+ * editable - plus `kind`, the period it took effect and what it is banded on.
+ * feeSchedule() refuses an unknown id; validate() checks every one.
+ */
+export const FEE_SCHEDULES = {
+  'deeds.transferFee': {
+    id: 'deeds.transferFee',
+    label: 'Deeds Office fee for registering a transfer',
+    kind: 'step',
+    bandedOn: 'the greater of the purchase price and the value of the property',
+    tier: 'law',
+    confidence: 'verified',
+    editable: true,
+    asOf: '2026-04-01',
+    effectiveFrom: '2026-04-01',
+    sourceUrl: SRC.DEEDS_FEES,
+    note: 'Deeds Office fee for registering a transfer, "of which the purchase price/value of property, whichever is the greater" - a STEP fee (rate 0, the whole fee is `base` for the band containing the value), not a marginal one, so there is no chain to check. Read from the deeds.gov.za schedule "effective from 1st April 2026" under s9(9) of the Deeds Registries Act 47 of 1937 (published in GG 54225 of 27 Feb 2026 per practitioner notices; the gazette itself was not read, the department\'s own schedule was); brackets are "exceeds X but does not exceed Y", so a value exactly on a boundary falls in the LOWER band. Regulated law. Add deeds.lodgementFee per deed lodged.',
+    rows: DEEDS_TRANSFER_FEE_2026,
+  },
+  'deeds.bondFee': {
+    id: 'deeds.bondFee',
+    label: 'Deeds Office fee for registering a mortgage bond',
+    kind: 'step',
+    bandedOn: 'the capital amount of the bond',
+    tier: 'law',
+    confidence: 'verified',
+    editable: true,
+    asOf: '2026-04-01',
+    effectiveFrom: '2026-04-01',
+    sourceUrl: SRC.DEEDS_FEES,
+    note: 'Deeds Office fee for registering a mortgage bond, banded on "the capital amount" of the bond. Same schedule and effective date as deeds.transferFee (Deeds Registries Act 47 of 1937, s9(9) schedule effective 1 April 2026); same step-fee semantics (rate 0). The bond is registered by the bank\'s attorney; this is the office fee, not the attorney\'s fee (that is conveyancing.lssa2026 on the bond amount).',
+    rows: DEEDS_BOND_FEE_2026,
+  },
+  'conveyancing.lssa2026': {
+    id: 'conveyancing.lssa2026',
+    label: 'LSSA conveyancing fee guideline, Column B, from 1 July 2026 (excluding VAT)',
+    kind: 'block',
+    bandedOn: 'the purchase price for the transfer attorney, and the bond amount for the bond attorney',
+    // A published, dated recommendation re-issued each 1 July, CPI-adjusted:
+    // that is the statistic tier's shape, and NOT law - the record
+    // conveyancing.feesAreGuidelineOnly says so and the note repeats it.
+    tier: 'statistic',
+    confidence: 'inferred',
+    nextRelease: '2027-07-01',
+    editable: true,
+    asOf: '2026-07-01',
+    effectiveFrom: '2026-07-01',
+    sourceUrl: SRC.TECH4LAW_LSSA_2026,
+    note: 'NOT LAW - the LSSA Guideline of Fees (Column B) for instructions from 1 July 2026, net of VAT, as reproduced by Tech4Law; the LSSA PDF itself was not found on lssa.org.za (that page still links the 2018 and 2019 editions), so confidence is "inferred" and every row ships editable: the guideline\'s own wording is that the fees are "guidelines only - they are not minimum or maximum fees, and conveyancing fees remain fully negotiable between attorney and client". Used for BOTH the transfer attorney (on price) and the bond attorney (on bond amount) - the reproduction says bonds follow the same Column B. Verbatim increments: "R6,875 + R1,100 per R50,000 (or part) above R100,000"; "R15,675 + R2,120 per R100,000 (or part) above R500,000"; "R26,275 + R2,120 per R200,000 (or part) above R1m"; "R68,675 + R5,340 per R1m (or part) above R5m". The `rate` column is the per-rand equivalent (1 100/50 000 = 0.022; 2 120/100 000 = 0.0212; 2 120/200 000 = 0.0106; 5 340/1 000 000 = 0.00534) but the guideline charges per block OR PART THEREOF, i.e. base + ceil((value - from)/blockSize) x increment - implement the ceiling, not the linear rate. Chain check on the blocks: 6 875 + 8 x 1 100 = 15 675; 15 675 + 5 x 2 120 = 26 275; 26 275 + 20 x 2 120 = 68 675. Exact. Add vat.standardRate, the deeds fees, and property.transactionSundries.',
+    rows: LSSA_CONVEYANCING_GUIDELINE_2026,
+  },
+};
+
+/** One fee schedule by id. Refuses an unknown id rather than returning undefined. */
+export function feeSchedule(id, schedules = FEE_SCHEDULES) {
+  const schedule = Object.prototype.hasOwnProperty.call(schedules, id) ? schedules[id] : undefined;
+  if (!schedule) {
+    throw new AssumptionError(
+      `There is no fee schedule called "${id}". A banded fee is registered with its period, its source and what it is ` +
+      `banded on, so an unregistered id is a missing schedule rather than a missing lookup. ` +
+      `Stored schedules: ${Object.keys(schedules).join(', ')}.`,
+      { id, available: Object.keys(schedules) }
+    );
+  }
+  return schedule;
+}
+
+// ---------------------------------------------------------------------------
 // Freezing. A default that can be mutated is not a default, and a registry
 // that a calculator can write to is a registry two calculators will disagree
 // about. Overrides go through withOverrides(), which copies.
@@ -583,6 +1077,8 @@ function deepFreeze(node) {
 
 export const ASSUMPTIONS = deepFreeze(RECORDS);
 deepFreeze(TAX_TABLES);
+deepFreeze(TRANSFER_DUTY_PRIOR_TABLES);
+deepFreeze(FEE_SCHEDULES);
 
 const BY_ID = new Map(ASSUMPTIONS.map((r) => [r.id, r]));
 
@@ -670,7 +1166,7 @@ export function taggedRate(id, set = null) {
 // ---------------------------------------------------------------------------
 // The figures that exist twice.
 //
-// Eight statutory numbers are stored both as an editable RECORD - what the UI
+// Nine statutory numbers are stored both as an editable RECORD - what the UI
 // renders, what withOverrides() accepts, what activeHash() covers - and inside
 // TAX_TABLES, which is what satax.js actually computes with. Two copies of one
 // fact become two facts the moment one is edited: an override of
@@ -710,16 +1206,20 @@ const THRESHOLD_IDS = Object.freeze({
   age75plus: 'tax.threshold.age75plus',
 });
 
-const LUMP_SUM_LINKS = Object.freeze([
-  Object.freeze({ key: 'retirementLumpSum', id: 'lumpSum.retirement.taxFreeAmount', label: 'retirement' }),
-  Object.freeze({ key: 'withdrawalLumpSum', id: 'lumpSum.withdrawal.taxFreeAmount', label: 'pre-retirement withdrawal' }),
+// Records that ARE the ceiling of a table's first band. The two lump-sum
+// tax-free amounts and the transfer-duty zero band share one mechanism: an
+// edit moves rows[0].to and rows[1].from and the bases re-chain above it.
+const FIRST_BAND_LINKS = Object.freeze([
+  Object.freeze({ key: 'retirementLumpSum', id: 'lumpSum.retirement.taxFreeAmount', label: 'retirement lump sum tax-free amount' }),
+  Object.freeze({ key: 'withdrawalLumpSum', id: 'lumpSum.withdrawal.taxFreeAmount', label: 'pre-retirement withdrawal lump sum tax-free amount' }),
+  Object.freeze({ key: 'transferDuty', id: 'transferDuty.zeroBandTop', label: 'transfer duty zero band top' }),
 ]);
 
 /** Record id -> where the same number lives inside a year's table. */
 const TABLE_LINKS = Object.freeze([
   ...Object.entries(REBATE_IDS).map(([key, id]) => Object.freeze({ id, path: Object.freeze(['rebates', key]) })),
   ...Object.entries(THRESHOLD_IDS).map(([key, id]) => Object.freeze({ id, path: Object.freeze(['thresholds', key]) })),
-  ...LUMP_SUM_LINKS.map((l) => Object.freeze({ id: l.id, path: Object.freeze([l.key, 0, 'to']) })),
+  ...FIRST_BAND_LINKS.map((l) => Object.freeze({ id: l.id, path: Object.freeze([l.key, 0, 'to']) })),
 ]);
 
 function readPath(node, path) {
@@ -792,7 +1292,7 @@ function projectIntoTable(table, overrides, taxYear) {
     next.rebates = rebates;
   }
 
-  for (const link of LUMP_SUM_LINKS) {
+  for (const link of FIRST_BAND_LINKS) {
     const rows = next[link.key];
     if (!Array.isArray(rows) || rows.length < 2) continue;
     if (!typed(link.id)) {
@@ -804,7 +1304,7 @@ function projectIntoTable(table, overrides, taxYear) {
     const ceiling = rows[1].to;
     if (ceiling !== null && wanted >= ceiling) {
       throw new AssumptionError(
-        `A ${link.label} lump sum tax-free amount of ${wanted} cannot be pushed into the ${taxYear} table: the tax-free amount ` +
+        `A ${link.label} of ${wanted} cannot be pushed into the ${taxYear} table: it ` +
         `is the first band's ceiling, and ${wanted} is at or above ${ceiling}, the top of the band immediately above it. ` +
         `Moving it there would leave a table with no band between the two boundaries, so the edit is refused rather than ` +
         `applied to the record alone - a record the calculation would never read.`,
@@ -1045,6 +1545,9 @@ export function fnv1a32(str) {
 }
 
 function serializeRows(rows) {
+  // A table a year entry lacks serialises as nothing, so a set built before a
+  // table existed still hashes; validate() is where its absence is refused.
+  if (!Array.isArray(rows)) return '';
   return rows.map((r) => `${r.from},${r.to === null ? '' : r.to},${r.base},${r.rate}`).join('|');
 }
 
@@ -1080,6 +1583,8 @@ function serializeTables(tables) {
         serializeRows(t.withdrawalLumpSum),
         serializeFlatRecord(t.rebates),
         serializeFlatRecord(t.thresholds),
+        serializeRows(t.transferDuty),
+        serializeFlatRecord(t.transferDutyPeriod),
       ].join('~');
     })
     .join('#');
@@ -1111,21 +1616,22 @@ export function canonicalActiveString(set) {
     .map((id) => `${id}=${String(values[id])}`)
     .join(';');
   const year = set.taxYear === undefined || set.taxYear === null ? '' : String(set.taxYear);
-  const head = `av2|y=${year}|${pairs}`;
+  const head = `av3|y=${year}|${pairs}`;
   return set.tables ? `${head}|t|${serializeTables(set.tables)}` : head;
 }
 
 /**
- * A short stable stamp for an active set: 'av2-' plus a zero-padded base-36
- * FNV-1a digest. The 'av2' is the canonicalisation version - if the string
+ * A short stable stamp for an active set: 'av3-' plus a zero-padded base-36
+ * FNV-1a digest. The 'av3' is the canonicalisation version - if the string
  * format above ever changes, the prefix must change with it, or two hashes
  * computed under different rules will be compared as though they meant the
  * same thing. It moved from av1 when the pinned tax year, the rebate age
- * gates and the thresholds joined the string: an av1 digest describes a
- * strictly smaller basis and the two are not comparable.
+ * gates and the thresholds joined the string, and from av2 when the
+ * transfer-duty table and its period did: each earlier digest describes a
+ * strictly smaller basis and is not comparable with the one after it.
  */
 export function activeHash(set) {
-  return `av2-${fnv1a32(canonicalActiveString(set)).toString(36).padStart(7, '0')}`;
+  return `av3-${fnv1a32(canonicalActiveString(set)).toString(36).padStart(7, '0')}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -1292,12 +1798,102 @@ function checkChain(rows, name, problems) {
   });
 }
 
+
+/**
+ * A banded fee schedule: contiguous (from, to] rows from zero to an open top,
+ * and then the check its `kind` calls for. A step schedule's fee may never
+ * fall as the value rises; a block schedule's bases must chain by whole
+ * blocks and its per-rand rate must be the increment over the block.
+ */
+function checkFeeSchedule(schedule, name, problems) {
+  const fail = (msg) => problems.push(`${name}: ${msg}`);
+  if (!schedule || typeof schedule !== 'object') {
+    fail('is not a schedule object');
+    return;
+  }
+  for (const key of ['id', 'label', 'kind', 'bandedOn', 'tier', 'confidence', 'editable', 'asOf', 'effectiveFrom', 'sourceUrl', 'note', 'rows']) {
+    if (!Object.prototype.hasOwnProperty.call(schedule, key)) fail(`is missing "${key}"`);
+  }
+  if (!FEE_SCHEDULE_KINDS.includes(schedule.kind)) fail(`kind "${schedule.kind}" is not one of ${FEE_SCHEDULE_KINDS.join(', ')}`);
+  if (!TIERS.includes(schedule.tier)) fail(`tier "${schedule.tier}" is not one of ${TIERS.join(', ')}`);
+  if (schedule.tier === 'assumption') fail('is a banded schedule with a source and cannot be tier "assumption"; a schedule nobody published is not a schedule');
+  if (!CONFIDENCES.includes(schedule.confidence)) fail(`confidence "${schedule.confidence}" is not one of ${CONFIDENCES.join(', ')}`);
+  if (schedule.editable !== true) fail('must be editable - rule 2 admits no read-only figures');
+  for (const key of ['asOf', 'effectiveFrom']) {
+    if (typeof schedule[key] !== 'string' || !ISO_STAMP.test(schedule[key])) fail(`${key} must be a YYYY-MM-DD stamp`);
+  }
+  if (typeof schedule.sourceUrl !== 'string' || !schedule.sourceUrl.startsWith('https://')) fail('needs an https:// link to the schedule it was read from');
+  if (typeof schedule.note !== 'string' || schedule.note.length < 40) fail('needs a note of at least 40 characters');
+  if (schedule.tier === 'statistic' && (typeof schedule.nextRelease !== 'string' || schedule.nextRelease.length < 4)) {
+    fail('is a statistic and must record when it is next published');
+  }
+  const rows = schedule.rows;
+  if (!Array.isArray(rows) || rows.length === 0) {
+    fail('rows is not a non-empty array of bands');
+    return;
+  }
+  if (rows[0].from !== 0) fail(`row 0: from ${rows[0].from} must be 0`);
+  rows.forEach((row, k) => {
+    const next = rows[k + 1];
+    if (typeof row.base !== 'number' || row.base < 0) fail(`row ${k}: base ${row.base} must be a non-negative fee`);
+    if (next) {
+      if (row.to === null) fail(`row ${k}: only the last row may be open-ended`);
+      if (row.to !== next.from) fail(`row ${k}: to ${row.to} does not meet the next from ${next.from}`);
+    } else if (row.to !== null) {
+      fail(`row ${k}: the last row must be open-ended (to: null)`);
+    }
+    if (schedule.kind === 'step') {
+      if (row.rate !== 0) fail(`row ${k}: a step fee has no marginal rate; rate ${row.rate} must be 0`);
+      if (k > 0 && row.base < rows[k - 1].base) fail(`row ${k}: fee ${row.base} falls below row ${k - 1}'s ${rows[k - 1].base}; a step fee does not decrease with value`);
+    } else if (schedule.kind === 'block') {
+      if (k === 0) {
+        if (row.rate !== 0 || row.increment !== 0) fail('row 0: the minimum-fee band charges no increment');
+      } else {
+        const whole = Number.isInteger(row.blockSize) && row.blockSize > 0;
+        if (!whole) fail(`row ${k}: blockSize ${row.blockSize} must be a positive whole number of rands`);
+        if (typeof row.increment !== 'number' || row.increment < 0) fail(`row ${k}: increment ${row.increment} must be a non-negative fee per block`);
+        // The per-rand rate is the block's increment over its size. Compared
+        // at the cent per million rand so a division that is not exact in
+        // binary is not refused for it.
+        if (whole && roundCents(row.rate * 1e6) !== roundCents((row.increment / row.blockSize) * 1e6)) {
+          fail(`row ${k}: rate ${row.rate} is not increment ${row.increment} over blockSize ${row.blockSize}`);
+        }
+      }
+      if (next && k > 0) {
+        const width = row.to - row.from;
+        if (Number.isInteger(row.blockSize) && row.blockSize > 0) {
+          const blocks = width / row.blockSize;
+          if (!Number.isInteger(blocks)) fail(`row ${k}: width ${width} is not a whole number of ${row.blockSize} blocks, so the next base cannot chain exactly`);
+          const derived = roundCents(row.base * 100 + blocks * row.increment * 100);
+          if (derived !== roundCents(next.base * 100)) fail(`row ${k + 1}: base ${next.base} does not chain from row ${k} by ${blocks} blocks of ${row.increment} (derived ${derived / 100})`);
+        }
+      } else if (next && k === 0 && roundCents(next.base * 100) !== roundCents(row.base * 100)) {
+        fail(`row 1: base ${next.base} must equal the minimum fee ${row.base} the first charged block builds on`);
+      }
+    }
+  });
+}
+
+function checkDutyPeriod(period, name, problems) {
+  if (!period || typeof period !== 'object') {
+    problems.push(`${name}: is missing its effectiveFrom/effectiveTo period - the duty year is not the income-tax year, so the table must say which purchases it covers`);
+    return;
+  }
+  for (const key of ['effectiveFrom', 'effectiveTo']) {
+    if (typeof period[key] !== 'string' || !ISO_STAMP.test(period[key])) problems.push(`${name}: ${key} must be a YYYY-MM-DD stamp`);
+  }
+  if (typeof period.effectiveFrom === 'string' && typeof period.effectiveTo === 'string' && !(period.effectiveFrom < period.effectiveTo)) {
+    problems.push(`${name}: effectiveFrom ${period.effectiveFrom} is not before effectiveTo ${period.effectiveTo}`);
+  }
+}
+
 /**
  * Check the registry, and any user-edited copy of it, against rule 2.
  * Returns a summary on success; throws an AssumptionError listing EVERY
  * problem on failure.
  */
-export function validate(records = ASSUMPTIONS, tables = TAX_TABLES) {
+export function validate(records = ASSUMPTIONS, tables = TAX_TABLES, extras = {}) {
+  const { priorDutyTables = TRANSFER_DUTY_PRIOR_TABLES, feeSchedules = FEE_SCHEDULES } = extras;
   const problems = [];
   if (!Array.isArray(records)) {
     throw new AssumptionError('The registry must be an array of records.', { problems: ['not an array'] });
@@ -1358,6 +1954,10 @@ export function validate(records = ASSUMPTIONS, tables = TAX_TABLES) {
     checkChain(t.income, `${year} income`, problems);
     checkChain(t.retirementLumpSum, `${year} retirement lump sum`, problems);
     checkChain(t.withdrawalLumpSum, `${year} withdrawal lump sum`, problems);
+    // Transfer duty chains like the others and additionally carries its own
+    // period, because the duty year is not the year the entry is keyed by.
+    checkChain(t.transferDuty, `${year} transfer duty`, problems);
+    checkDutyPeriod(t.transferDutyPeriod, `${year} transfer duty`, problems);
     // The thresholds are not independent facts: each is the cumulative rebate
     // divided by the first bracket's rate. If a user edits a rebate and not
     // the threshold, the pair is now inconsistent and the calculator would
@@ -1380,7 +1980,7 @@ export function validate(records = ASSUMPTIONS, tables = TAX_TABLES) {
   }
 
   // The same argument, applied to the OTHER pair it was never applied to:
-  // eight statutory figures live both as a record and inside a table, and the
+  // nine statutory figures live both as a record and inside a table, and the
   // table is the copy the calculation reads. A record that disagrees with it is
   // a number the UI shows, the hash covers, and the answer never used.
   //
@@ -1409,6 +2009,19 @@ export function validate(records = ASSUMPTIONS, tables = TAX_TABLES) {
     }
   }
 
+  // A prior duty table is held to the same chain as the live one - it exists
+  // to re-cost an old purchase, and a stale table that no longer chains would
+  // re-cost it wrongly - and every banded fee schedule to its own kind's check.
+  for (const dutyYear of Object.keys(priorDutyTables)) {
+    const prior = priorDutyTables[dutyYear];
+    checkChain(prior && prior.rows, `prior transfer duty ${dutyYear}`, problems);
+    checkDutyPeriod(prior, `prior transfer duty ${dutyYear}`, problems);
+  }
+  for (const id of Object.keys(feeSchedules)) {
+    checkFeeSchedule(feeSchedules[id], `fee schedule ${id}`, problems);
+    if (feeSchedules[id] && feeSchedules[id].id !== id) problems.push(`fee schedule ${id}: is keyed by "${id}" but says its id is "${feeSchedules[id].id}"`);
+  }
+
   if (problems.length > 0) {
     throw new AssumptionError(
       `${problems.length} figure${problems.length === 1 ? '' : 's'} in the registry break the sourcing rule: ${problems[0]}` +
@@ -1426,6 +2039,8 @@ export function validate(records = ASSUMPTIONS, tables = TAX_TABLES) {
       assumption: records.filter((r) => r.tier === 'assumption').length,
     }),
     taxYears: Object.freeze(Object.keys(tables)),
+    priorDutyYears: Object.freeze(Object.keys(priorDutyTables)),
+    feeSchedules: Object.freeze(Object.keys(feeSchedules)),
   });
 }
 

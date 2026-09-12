@@ -18,10 +18,16 @@
 // instalment itself is a contractual rand amount and is quoted as it will
 // appear on the debit order.
 //
-// Statutory figures the registry does not hold are REFUSED, not invented: the
-// NCA initiation-fee caps (so true-cost-credit prices the fee on the quote),
-// the CGT inclusion rate and the dividends withholding rate (so bond-vs-invest
-// refuses those two comparisons and says why).
+// A statutory figure is never typed here. true-cost-credit prices the
+// initiation fee on the borrower's quote rather than on the NCA caps (which
+// the registry holds as nca.bondInitiationFee* and the buy-to-let calculator
+// applies). The CGT inclusion rate and the dividends withholding rate are in
+// the registry (cgt.inclusionRateIndividual, dividends.withholdingRate), so
+// bond-vs-invest reads them through ctx.set and compares against shares and
+// dividends; an earlier version refused those two comparisons on the claim
+// that the registry lacked them, and a refusal that names an absent record
+// becomes a false statement the day the record ships — test/calcs-debt.test.js
+// now guards the source against that claim.
 
 import { instalment, amortisationSchedule, extraPaymentEffect, lumpSumPrepayment, interestOnlyLoan, trueCostOfCredit, bondPrepaymentHurdle, rateBasisComparison, DAY_COUNT } from '../../lib/amortise.js';
 import { perPeriod } from '../../lib/rates.js';
@@ -202,6 +208,21 @@ function primeLedger(set) {
     tier: rec.tier,
     overridden,
     was: overridden ? P(rec.value) : null,
+  };
+}
+
+/** A ledger row for a statutory fraction (the CGT inclusion rate, the dividends withholding rate), marked if the user moved it. */
+function statutoryLedger(id, set) {
+  const rec = assumptionRecord(id);
+  const v = assumptionValue(id, set);
+  const overridden = Boolean(set && Array.isArray(set.overridden) && set.overridden.includes(id));
+  const doubt = rec.confidence && rec.confidence !== 'verified' ? `; ${rec.confidence}` : '';
+  return {
+    label: `${rec.label} (as of ${rec.asOf}${doubt})`,
+    value: P(v, 0),
+    tier: rec.tier,
+    overridden,
+    was: overridden ? P(rec.value, 0) : null,
   };
 }
 
@@ -991,7 +1012,7 @@ export const CALCULATORS = [
           ? `The fee is added to the loan, so you pay interest on it: the instalment is worked out on ${R(t.financedPrincipal)}, while the rate is solved against the ${R(t.netAdvance)} you actually receive.`
           : `You pay the fee up front, so of the ${R(L.principal)} you walk away with ${R(t.netAdvance)}, and the rate is solved against that.`,
       });
-      notes.push({ tone: 'info', text: 'This page does not work out the largest initiation fee the National Credit Act allows. Those caps are regulated figures and the assumptions registry holds no record of them, so rather than invent one it prices the fee on your quote.' });
+      notes.push({ tone: 'info', text: 'This page does not work out the largest initiation fee the National Credit Act allows; it prices the fee on your quote, which is the figure you will actually be charged. The regulated caps live in the assumptions registry (nca.bondInitiationFee…) and the buy-to-let calculator applies them.' });
       notes.push(...warnNotes(t.warnings));
 
       const segments = [
@@ -1062,26 +1083,19 @@ export const CALCULATORS = [
         return refuse('A negative bond rate', `Prime (${P(prime)}) with your margin is ${P(L.j)}, a negative rate. There is no return on prepaying a loan that pays you.`);
       }
       L.rate = nominalMonthly(L.j);
-      if (vals.wrapper === 'taxable_equity_cgt') {
-        return refuse(
-          'No capital gains inclusion rate on record',
-          "Comparing against shares needs the capital gains tax inclusion rate, a statutory figure that changes. This app's assumptions registry holds no record of it, and this calculator will not invent one: a made-up inclusion rate would move the hurdle by several percentage points in a direction you could not see. Compare against taxable interest or a tax-free savings account, which need only your marginal rate."
-        );
-      }
-      if (vals.wrapper === 'dividends') {
-        return refuse(
-          'No dividends withholding rate on record',
-          "Comparing against dividend income needs the dividends withholding tax rate, a statutory figure. This app's assumptions registry holds no record of it, and this calculator will not invent one. Compare against taxable interest or a tax-free savings account instead."
-        );
-      }
       if (!isNum(vals.income) || vals.income < 0) return refuse('Taxable income', 'Enter your taxable income for the year, zero or more.');
       if (!isNum(vals.exemption) || vals.exemption < 0) return refuse('Interest exemption', 'Enter the unused interest exemption in rands, zero or more.');
 
       const taxData = taxDataFromAssumptions({ taxTable: taxTable(set.taxYear, set.tables), values: set.values });
       const d = taxDelta({ income: vals.income, extra: 1000, age: globals.age, taxData });
       const m = d.effectiveRateOnExtra;
+      // Both statutory rates come from the active set, never from this file;
+      // the lib refuses the comparison if either is missing.
+      const cgtInclusionRate = assumptionValue('cgt.inclusionRateIndividual', set);
+      const dividendsWithholdingRate = assumptionValue('dividends.withholdingRate', set);
       const hurdleFor = (g) => bondPrepaymentHurdle({
         bondRate: L.rate, wrapper: vals.wrapper, propertyUse: vals.use, marginalRate: m,
+        cgtInclusionRate, dividendsWithholdingRate,
         expectedInvestmentReturn: eff(g.ret), investmentFeeRate: g.fee,
         interestExemptionRemaining: vals.exemption,
       });
@@ -1097,6 +1111,8 @@ export const CALCULATORS = [
       const wrapperText = {
         taxable_interest: 'an interest-bearing account taxed at your marginal rate',
         tfsa: 'a tax-free savings account',
+        taxable_equity_cgt: `shares held outside a wrapper, with ${P(cgtInclusionRate, 0)} of the gain included at your marginal rate on disposal`,
+        dividends: `dividend income bearing ${P(dividendsWithholdingRate, 0)} withholding tax at source`,
       }[vals.wrapper] || 'the investment';
 
       const notes = [];
@@ -1155,6 +1171,8 @@ export const CALCULATORS = [
         assumptions: [
           primeLedger(set),
           { label: `Income tax brackets and rebates, ${d.taxYear}`, value: 'SARS tables', tier: 'law' },
+          ...(vals.wrapper === 'taxable_equity_cgt' ? [statutoryLedger('cgt.inclusionRateIndividual', set)] : []),
+          ...(vals.wrapper === 'dividends' ? [statutoryLedger('dividends.withholdingRate', set)] : []),
         ],
         method: "Annual effective rates throughout. The bond's nominal-monthly rate is converted to effective. The investment fee is netted annually as (1 + r)(1 − f) − 1 and tax is then applied as a flat annual drag at the wrapper's effective rate. Marginal tax is the two-computation difference on the next R1 000 of income.",
       };
